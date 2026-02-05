@@ -1,4 +1,4 @@
-package com.B0cka;
+package com.B0cka.garb;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonArray;
@@ -9,7 +9,6 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
-import java.util.List;
 
 public class OpenRouterSolver {
 

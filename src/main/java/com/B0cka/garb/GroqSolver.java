@@ -1,4 +1,4 @@
-package com.B0cka;
+package com.B0cka.garb;
 
 import com.google.gson.*;
 import java.net.URI;

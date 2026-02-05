@@ -1,4 +1,4 @@
-package com.B0cka.sdamGia;
+package com.B0cka.garb.sdamGia; // поправь пакет под свой
 
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
@@ -81,7 +81,7 @@ public class SdamGiaToPostgres {
     private static void initSchema(Connection conn) throws SQLException {
         try (Statement st = conn.createStatement()) {
             String createTable = """
-                CREATE TABLE IF NOT EXISTS tasks (
+                CREATE TABLE IF NOT EXISTS ege_tasks (
                     id           BIGSERIAL PRIMARY KEY,
                     source       TEXT NOT NULL,
                     url          TEXT NOT NULL,
@@ -232,7 +232,7 @@ public class SdamGiaToPostgres {
 
     private static void insertTask(Connection conn, ParsedTask t, String url) throws SQLException {
         String sql = """
-            INSERT INTO tasks (source, url, external_id, text_raw, text_canon, answer, explanation)
+            INSERT INTO ege_tasks (source, url, external_id, text_raw, text_canon, answer, explanation)
             VALUES (?, ?, ?, ?, ?, ?, ?)
             """;
 

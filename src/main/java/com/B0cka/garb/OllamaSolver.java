@@ -1,4 +1,4 @@
-package com.B0cka;
+package com.B0cka.garb;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
@@ -25,12 +25,9 @@ public class OllamaSolver {
         try {
             String instruction = "Ты эксперт ЕГЭ. Твоя цель - дать верный ответ.";
             String taskContext = "";
-
-            // Настройка длины ответа (чтобы не писала поэмы)
             int maxTokens = 20;
 
             switch (type) {
-                // === СЛОВАРНЫЕ ЗАДАНИЯ ===
                 case TASK_4:
                     taskContext = RulesKnowledgeBase.ORTHOEPY_DICT +
                             "\n\nЗадание: Выпиши слово с ошибкой. Ответ - одно слово.\n";
@@ -45,16 +42,14 @@ public class OllamaSolver {
                     maxTokens = 50;
                     break;
 
-                // === ЦИФРОВЫЕ ЗАДАНИЯ (Пунктуация, Орфография) ===
                 case TASK_16_21:
                 case TASK_9_12:
                 case TASK_13:
                 case TASK_14:
                 case TASK_15:
-                    // 🔥 ЖЕСТКИЙ ПРОМПТ ДЛЯ ЦИФР
                     instruction = "Ты решаешь тест ЕГЭ. Из предложенных цифр выбери ТОЛЬКО те, которые являются правильным ответом.";
                     taskContext = "Задание: Напиши только цифры-ответы (слитно, без пробелов и запятых). Не переписывай все цифры из текста! Пример ответа: 124\n";
-                    maxTokens = 10; // Ответ не может быть длиннее 10 символов
+                    maxTokens = 10;
                     break;
 
                 default:
@@ -62,7 +57,8 @@ public class OllamaSolver {
                     break;
             }
 
-            String finalPrompt = instruction + "\n" + taskContext + "\nТекст задания:\n" + questionText + "\n\nОтвет:";
+            String finalPrompt = instruction + "\n" + taskContext +
+                    "\nТекст задания:\n" + questionText + "\n\nОтвет:";
 
             JsonObject payload = new JsonObject();
             payload.addProperty("model", MODEL);
@@ -86,7 +82,7 @@ public class OllamaSolver {
             if (response.statusCode() == 200) {
                 JsonObject jsonResponse = gson.fromJson(response.body(), JsonObject.class);
                 String content = jsonResponse.get("response").getAsString();
-                return formatToEGE(content);
+                return formatToEGE(type, content);
             } else {
                 return "ERROR";
             }
@@ -96,18 +92,52 @@ public class OllamaSolver {
         }
     }
 
-    private static String formatToEGE(String rawAnswer) {
+    private static String formatToEGE(FipiParserFinalBoss.TaskType type, String rawAnswer) {
         if (rawAnswer == null || rawAnswer.isEmpty()) return "ERROR";
+
         String clean = rawAnswer.replace("*", "").trim();
 
-        // Если ответ цифровой
+        // 1. Если есть цифры – это цифровое задание
         if (clean.matches(".*\\d.*")) {
             String digits = clean.replaceAll("[^0-9]", "");
-            // Если цифр слишком много (больше 6 для пунктуации) - это явно бред, обрезаем или помечаем
+            if (digits.isEmpty()) return "ERROR";
+
+            // Ограничение длины, как было
             if (digits.length() > 8) return "ERROR_LONG";
-            return digits;
+
+            // Сортируем и убираем дубликаты – для задач "укажите номера ответов"
+            char[] arr = digits.toCharArray();
+            java.util.Arrays.sort(arr);
+            StringBuilder sb = new StringBuilder();
+            char prev = 0;
+            for (char c : arr) {
+                if (c != prev) {
+                    sb.append(c);
+                    prev = c;
+                }
+            }
+            return sb.toString(); // например, "3211" -> "123"
         }
 
-        return clean.replaceAll("[^а-яА-ЯёЁ]", "").toUpperCase();
+        // 2. Словесные ответы
+
+        // Для фразеологизмов (TASK_24) нужно сохранить несколько слов
+        if (type == FipiParserFinalBoss.TaskType.TASK_24) {
+            // Оставляем только русские буквы, пробелы и дефисы
+            String s = clean.replaceAll("[^А-Яа-яЁё\\s-]", " ");
+            s = s.replaceAll("\\s+", " ").trim();
+            return s.toUpperCase(); // ФИПИ к регистру не придирается
+        }
+
+        // Для остальных словесных задач (4,5, местоимения/союзы и т.д.)
+        // берем ТОЛЬКО первое слово по-русски
+        java.util.regex.Matcher m =
+                java.util.regex.Pattern.compile("[А-Яа-яЁё-]+").matcher(clean);
+        if (m.find()) {
+            return m.group().toUpperCase();
+        }
+
+        // Ничего подходящего не нашли
+        return "ERROR";
     }
 }

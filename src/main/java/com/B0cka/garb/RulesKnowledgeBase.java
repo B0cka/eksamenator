@@ -1,4 +1,4 @@
-package com.B0cka;
+package com.B0cka.garb;
 
 public class RulesKnowledgeBase {
 

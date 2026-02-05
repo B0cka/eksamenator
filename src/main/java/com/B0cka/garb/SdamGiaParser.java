@@ -1,9 +1,8 @@
 
-package com.B0cka;
+package com.B0cka.garb;
 
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
-import org.jsoup.nodes.Element;
 import org.jsoup.select.Elements;
 
 import java.util.ArrayList;
