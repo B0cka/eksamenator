@@ -1,0 +1,78 @@
+package com.B0cka.ege.service.impl;
+
+import com.B0cka.ege.component.TaskDtoMapper;
+import com.B0cka.ege.component.TaskIdCache;
+import com.B0cka.ege.component.UserProgressCache;
+import com.B0cka.ege.dto.TaskDto;
+import com.B0cka.ege.entity.SolvedTaskEntity;
+import com.B0cka.ege.entity.TaskEntity;
+import com.B0cka.ege.repository.SolvedTaskRepository;
+import com.B0cka.ege.repository.TaskRepository;
+import com.B0cka.ege.service.TaskService;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.scheduling.annotation.Async;
+import org.springframework.stereotype.Service;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+@Service
+@RequiredArgsConstructor
+@Slf4j
+public class TaskServiceImpl implements TaskService {
+
+    private final TaskRepository taskRepository;
+    private final SolvedTaskRepository solvedTaskRepository;
+    private final TaskIdCache taskIdCache;
+    private final UserProgressCache userCache;
+
+    @Override
+    public List<TaskDto> generateUniqueVariant(String userId, String type, int count) {
+        List<Long> allIds = taskIdCache.getIdsByType(type);
+
+        if (allIds.isEmpty()) return Collections.emptyList();
+
+        Set<Long> solvedIds = userCache.getSolvedIds(userId);
+
+        List<Long> availableIds = new ArrayList<>(allIds);
+        availableIds.removeAll(solvedIds);
+
+        if (availableIds.isEmpty()) {
+            availableIds = new ArrayList<>(allIds);
+        }
+
+        Collections.shuffle(availableIds);
+        int limit = Math.min(count, availableIds.size());
+        List<Long> selectedIds = availableIds.subList(0, limit);
+
+        userCache.addSolvedToCache(userId, selectedIds);
+
+        saveHistoryAsync(userId, selectedIds);
+
+        List<TaskEntity> tasks = taskRepository.findAllById(selectedIds);
+
+        return tasks.stream()
+                .map(TaskDtoMapper::fromEntity)
+                .collect(Collectors.toList());
+    }
+
+    @Async
+    public void saveHistoryAsync(String userId, List<Long> taskIds) {
+        try {
+            List<SolvedTaskEntity> entities = taskIds.stream()
+                    .map(taskId -> SolvedTaskEntity.builder()
+                            .userId(userId)
+                            .taskId(taskId)
+                            .build())
+                    .toList();
+
+            solvedTaskRepository.saveAll(entities);
+        } catch (Exception e) {
+            log.error("Ошибка при сохранении истории для юзера {}: {}", userId, e.getMessage());
+        }
+    }
+}
