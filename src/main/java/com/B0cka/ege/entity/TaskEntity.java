@@ -32,4 +32,18 @@ public class TaskEntity {
     private String solutionHtml;
 
     private String source;
+
+    @Override
+    public String toString() {
+        return "TaskEntity{" +
+                "id=" + id +
+                ", subject='" + subject + '\'' +
+                ", externalId='" + externalId + '\'' +
+                ", questionHtml='" + questionHtml + '\'' +
+                ", answer='" + answer + '\'' +
+                ", taskType='" + taskType + '\'' +
+                ", solutionHtml='" + solutionHtml + '\'' +
+                ", source='" + source + '\'' +
+                '}';
+    }
 }

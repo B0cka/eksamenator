@@ -1,10 +1,27 @@
 services:
   db:
     image: postgres:16
-    container_name: postgres
+    container_name: ege-postgres
     environment:
+      POSTGRES_DB: ege
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: ege
     ports:
       - "5432:5432"
+    volumes:
+      - ege_pgdata:/var/lib/postgresql/data
+
+  app:
+    build: .
+    container_name: ege-backend
+    depends_on:
+      - db
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/ege
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: postgres
+    ports:
+      - "8080:8080"
+
+volumes:
+  ege_pgdata:

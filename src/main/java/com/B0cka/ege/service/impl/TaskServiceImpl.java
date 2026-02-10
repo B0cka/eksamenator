@@ -6,6 +6,7 @@ import com.B0cka.ege.component.UserProgressCache;
 import com.B0cka.ege.dto.TaskDto;
 import com.B0cka.ege.entity.SolvedTaskEntity;
 import com.B0cka.ege.entity.TaskEntity;
+import com.B0cka.ege.ex.NotFoundExceprion;
 import com.B0cka.ege.repository.SolvedTaskRepository;
 import com.B0cka.ege.repository.TaskRepository;
 import com.B0cka.ege.service.TaskService;
@@ -32,6 +33,7 @@ public class TaskServiceImpl implements TaskService {
 
     @Override
     public List<TaskDto> generateUniqueVariant(String userId, String type, int count) {
+
         List<Long> allIds = taskIdCache.getIdsByType(type);
 
         if (allIds.isEmpty()) return Collections.emptyList();
@@ -46,6 +48,7 @@ public class TaskServiceImpl implements TaskService {
         }
 
         Collections.shuffle(availableIds);
+
         int limit = Math.min(count, availableIds.size());
         List<Long> selectedIds = availableIds.subList(0, limit);
 
@@ -75,4 +78,11 @@ public class TaskServiceImpl implements TaskService {
             log.error("Ошибка при сохранении истории для юзера {}: {}", userId, e.getMessage());
         }
     }
+
+    @Override
+    public TaskDto getTaskById(String taskId) {
+        TaskEntity task = taskRepository.findByExternalId(taskId).orElseThrow(() -> new NotFoundExceprion("Такого задания нет"));
+        return TaskDtoMapper.fromEntity(task);
+    }
+
 }

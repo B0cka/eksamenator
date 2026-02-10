@@ -14,7 +14,9 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
+import java.time.Duration;
 import java.util.List;
+import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -32,22 +34,22 @@ public class ReshuEgeParserService implements AdminServiceLink {
     private static final String USER_AGENT =
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
 
-    // Регулярка для типа (нужна для нашей системы)
-    private static final Pattern TYPE_PATTERN = Pattern.compile("Тип\\s+(\\d+)");
+    private static final Pattern TYPE_PATTERN = Pattern.compile("Тип[\\s\\u00A0]+(\\d+)");
 
     @Async
     @Override
     public void parseAndSaveAsync(List<String> urls) {
-        log.info("Начинаю парсинг {} ссылок (Old Logic)...", urls.size());
+        log.info("Начинаю парсинг {} ссылок...", urls.size());
 
         for (int i = 0; i < urls.size(); i++) {
             String url = urls.get(i);
             log.info("Ссылка [{}/{}]: {}", i + 1, urls.size(), url);
+
             try {
                 parseOnePage(url);
-                Thread.sleep(1500); // Анти-бан
+                Thread.sleep(1500);
             } catch (Exception e) {
-                log.error("Ошибка ссылки {}: {}", url, e.getMessage());
+                log.error("Ошибка ссылки {}: {}", url, e.getMessage(), e);
             }
         }
 
@@ -59,104 +61,103 @@ public class ReshuEgeParserService implements AdminServiceLink {
     private void parseOnePage(String url) throws Exception {
         Document doc = Jsoup.connect(url)
                 .userAgent(USER_AGENT)
-                .header("Cookie", COOKIES)
-                .timeout(30000)
+                .header("Cookie", COOKIES == null ? "" : COOKIES)
+                .maxBodySize(0)
+                .timeout((int) Duration.ofSeconds(60).toMillis())
                 .get();
 
         Elements blocks = doc.select(".prob_maindiv");
+        log.info("Найдено заданий: {}", blocks.size());
+
         if (blocks.isEmpty()) {
-            log.warn("Пусто! Проверь куки.");
+            log.warn("Пусто! Возможно, куки/защита.");
             return;
         }
 
         for (Element block : blocks) {
             try {
-                // Вызываем ТВОЮ старую логику разбора
-                TaskData t = parseBlockOldLogic(block, doc);
+                TaskData t = parseBlock(block, doc);
+                if (t == null || t.externalId == null || t.externalId.isBlank()) continue;
+                if (t.text == null || t.text.length() < 5) continue;
 
-                if (t == null || t.text == null || t.text.length() < 5) continue;
+                // если хочешь только insert — оставь exists + continue.
+                // если хочешь обновлять — используй findByExternalId.
+                Optional<TaskEntity> existing = taskRepository.findByExternalId(t.externalId);
 
-                if (taskRepository.existsByExternalId(t.externalId)) continue;
-
-                TaskEntity entity = TaskEntity.builder()
+                TaskEntity entity = existing.orElseGet(() -> TaskEntity.builder()
                         .source("RESHU")
                         .subject("rus")
                         .externalId(t.externalId)
-                        .questionHtml(t.text)       // Твой форматированный текст
-                        .answer(t.answer)
-                        .solutionHtml(t.explanation) // Твое очищенное пояснение
-                        .taskType(t.taskType)       // Тип (добавлен через Regex)
-                        .build();
+                        .build()
+                );
+
+                entity.setSource("RESHU");
+                entity.setSubject("rus");
+                entity.setExternalId(t.externalId);
+
+                entity.setTaskType(t.taskType);
+                entity.setQuestionHtml(t.text);
+                entity.setAnswer(t.answer);
+                entity.setSolutionHtml(t.explanation);
 
                 taskRepository.save(entity);
-                log.info("Saved: ID={} Type={}", t.externalId, t.taskType);
+                log.info("Saved/Updated extId={} type={}", t.externalId, t.taskType);
 
             } catch (Exception ex) {
-                log.error("Ошибка парсинга блока: {}", ex.getMessage());
+                log.error("Ошибка парсинга блока: {}", ex.getMessage(), ex);
             }
         }
     }
 
-    // === ТВОЯ СТАРАЯ ЛОГИКА (Адаптированная) ===
-    private TaskData parseBlockOldLogic(Element block, Document doc) {
-        // 1. ID и ТИП
-        String realId = "???";
-        String taskType = "UNKNOWN";
+    private TaskData parseBlock(Element block, Document doc) {
+        // ===== 1) externalId =====
+        String externalId = "???";
+        Element idEl = block.selectFirst(".prob_nums a");
+        if (idEl != null) externalId = cleanText(idEl.text());
 
-        Element numEl = block.selectFirst(".prob_nums");
-        if (numEl != null) {
-            String rawText = numEl.text();
-
-            // Тип (Регулярка, которой не было в старом коде, но она нужна нам)
-            Matcher matcher = TYPE_PATTERN.matcher(rawText);
-            if (matcher.find()) taskType = matcher.group(1);
-
-            // ID
-            Element link = numEl.selectFirst("a");
-            if (link != null) realId = cleanText(link.text());
+        // ===== 2) taskType =====
+        String taskType = null;
+        Element numsEl = block.selectFirst(".prob_nums");
+        if (numsEl != null) {
+            String txt = numsEl.text();
+            if (txt != null) {
+                txt = txt.replace('\u00A0', ' ');
+                Matcher m = TYPE_PATTERN.matcher(txt);
+                if (m.find()) taskType = m.group(1);
+            }
         }
 
-        // 2. ТЕКСТ ЗАДАНИЯ (Твой алгоритм с таблицами)
-        String blockId = block.id();
+        // ===== 3) instruction (формулировка) из #body<num> =====
+        String instruction = "";
+        String blockId = block.id(); // maindivNNN
         String num = blockId.replace("maindiv", "");
         Element bodyEl = doc.selectFirst("#body" + num);
 
-        String qText = "";
         if (bodyEl != null) {
-            Element clone = bodyEl.clone();
-            clone.select(".solution, .probtext, .prob_nums, .minor, .prob_answer").remove();
-
-            Element flexTable = clone.selectFirst(".wrap_flex_table");
-            if (flexTable != null) {
-                StringBuilder sb = new StringBuilder();
-                Elements columns = flexTable.select(".wrap_flex_table_col");
-                flexTable.remove();
-
-                clone.select("p").prepend("\\n");
-                String instruction = cleanText(clone.text());
-                if (!instruction.isEmpty()) sb.append(instruction).append("\n\n");
-
-                for (Element col : columns) {
-                    String colName = cleanText(col.select(".col_name").text());
-                    sb.append(colName).append(":\n");
-                    Element colContent = col.selectFirst(".col_content");
-                    if (colContent != null) {
-                        colContent.select("p").prepend("\\n");
-                        colContent.select("br").append("\\n");
-                        sb.append(cleanText(colContent.text())).append("\n\n");
-                    }
-                }
-                qText = sb.toString();
-            } else {
-                clone.select("p").prepend("\\n");
-                clone.select("br").append("\\n");
-                clone.select(".left_margin").prepend("\\n");
-                qText = clone.text();
-            }
-            qText = cleanText(qText).replace("\\n", "\n").replace("\n ", "\n").trim();
+            instruction = extractInstructionFromBody(bodyEl);
         }
 
-        // 3. ОТВЕТ и ПОЯСНЕНИЕ (Твой алгоритм)
+        // ===== 4) context (большой текст) =====
+        // Самый надёжный путь: #text<externalId> (как на твоих скринах)
+        String context = "";
+        if (externalId != null && !externalId.isBlank() && !"???".equals(externalId)) {
+            Element ctx = block.selectFirst("#text" + externalId + " .pbody");
+            if (ctx == null) ctx = block.selectFirst("#text" + externalId);
+            if (ctx == null) ctx = doc.selectFirst("#text" + externalId + " .pbody");
+            if (ctx == null) ctx = doc.selectFirst("#text" + externalId);
+            context = extractNiceText(ctx);
+        }
+
+        // fallback (если нет #text<id>)
+        if (context.isBlank()) context = extractNiceText(block.selectFirst(".probtext[data-text_id] .pbody"));
+        if (context.isBlank()) context = extractNiceText(block.selectFirst(".probtext[data-text_id]"));
+        if (context.isBlank()) context = extractNiceText(block.selectFirst(".probtext .pbody"));
+        if (context.isBlank()) context = extractNiceText(block.selectFirst(".probtext"));
+
+        // ===== 5) итоговый текст: СНАЧАЛА instruction, ПОТОМ context =====
+        String text = mergeNoDupTopBottom(instruction, context);
+
+        // ===== 6) answer + explanation =====
         String answer = "СКРЫТ";
         String explanation = null;
 
@@ -167,9 +168,11 @@ public class ReshuEgeParserService implements AdminServiceLink {
 
         Element solEl = block.selectFirst(".solution");
         if (solEl != null) {
-            if (answerEl == null && solEl.text().contains("Ответ:")) {
+            if ((answerEl == null) && solEl.text().contains("Ответ:")) {
                 String txt = solEl.text();
-                answer = txt.substring(txt.lastIndexOf("Ответ:")).replace("Ответ:", "").trim();
+                answer = txt.substring(txt.lastIndexOf("Ответ:"))
+                        .replace("Ответ:", "")
+                        .trim();
             }
 
             Element solClone = solEl.clone();
@@ -180,21 +183,92 @@ public class ReshuEgeParserService implements AdminServiceLink {
             if (rawSol.contains("Ответ:")) {
                 rawSol = rawSol.substring(0, rawSol.lastIndexOf("Ответ:"));
             }
-
             explanation = cutJunkTheory(rawSol);
         }
 
-        // Небольшая чистка ответа от лишних символов
-        if (answer.endsWith(".")) answer = answer.substring(0, answer.length() - 1);
-        if (answer.contains("|")) answer = answer.split("\\|")[0];
+        if (answer != null) {
+            if (answer.endsWith(".")) answer = answer.substring(0, answer.length() - 1);
+            if (answer.contains("|")) answer = answer.split("\\|")[0];
+            answer = answer.trim();
+        }
 
-        return new TaskData(realId, qText, answer, explanation, taskType);
+        return new TaskData(externalId, text, answer, explanation, taskType);
     }
 
-    // === ТВОИ ВСПОМОГАТЕЛЬНЫЕ МЕТОДЫ ===
+    private String extractInstructionFromBody(Element bodyEl) {
+        Element clone = bodyEl.clone();
+        // здесь не трогаем probtext — он обычно отдельно (#text<id>)
+        clone.select(".solution, .prob_nums, .minor, .prob_answer, .answer").remove();
+
+        Element flexTable = clone.selectFirst(".wrap_flex_table");
+        if (flexTable != null) {
+            StringBuilder sb = new StringBuilder();
+            Elements columns = flexTable.select(".wrap_flex_table_col");
+            flexTable.remove();
+
+            clone.select("p").prepend("\\n");
+            String head = cleanText(clone.text());
+            if (!head.isEmpty()) sb.append(head).append("\n\n");
+
+            for (Element col : columns) {
+                String colName = cleanText(col.select(".col_name").text());
+                if (!colName.isEmpty()) sb.append(colName).append(":\n");
+
+                Element colContent = col.selectFirst(".col_content");
+                if (colContent != null) {
+                    colContent.select("p").prepend("\\n");
+                    colContent.select("br").append("\\n");
+                    sb.append(cleanText(colContent.text())).append("\n\n");
+                }
+            }
+            return normalizeNewlines(sb.toString());
+        }
+
+        clone.select("p").prepend("\\n");
+        clone.select("br").append("\\n");
+        clone.select(".left_margin").prepend("\\n");
+
+        return normalizeNewlines(clone.text());
+    }
+
+    private String extractNiceText(Element el) {
+        if (el == null) return "";
+        Element c = el.clone();
+        c.select("p").prepend("\\n");
+        c.select("br").append("\\n");
+        c.select(".left_margin").prepend("\\n");
+        return normalizeNewlines(c.text());
+    }
+
+    private String mergeNoDupTopBottom(String top, String bottom) {
+        String a = normalizeNewlines(top);
+        String b = normalizeNewlines(bottom);
+
+        if (a.isBlank()) return b;
+        if (b.isBlank()) return a;
+
+        String aCmp = a.replaceAll("\\s+", " ").trim();
+        String bCmp = b.replaceAll("\\s+", " ").trim();
+
+        if (aCmp.contains(bCmp)) return a;
+        if (bCmp.contains(aCmp)) return b;
+
+        return (a + "\n\n" + b).trim();
+    }
+
+    private String normalizeNewlines(String s) {
+        if (s == null) return "";
+        String t = cleanText(s)
+                .replace("\\n", "\n")
+                .replace("\r", "")
+                .replace("\n ", "\n")
+                .trim();
+        t = t.replaceAll("\n{3,}", "\n\n");
+        return t;
+    }
 
     private String cleanText(String text) {
-        if (text == null) return null;
+        if (text == null) return "";
         return text
                 .replace("\u00AD", "")
                 .replace("\u00A0", " ")

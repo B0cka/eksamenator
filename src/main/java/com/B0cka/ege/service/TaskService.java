@@ -8,6 +8,5 @@ public interface TaskService {
 
     List<TaskDto> generateUniqueVariant(String userId, String type, int count);
 
-
-
+    TaskDto getTaskById(String taskId);
 }

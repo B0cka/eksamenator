@@ -1,4 +1,4 @@
-//package com.B0cka.garb.sdamGia; // поправь пакет под свой
+//package com.B0cka.garb.sdamGia; // лучше сделать lower-case: com.b0cka.garb.sdamgia
 //
 //import org.jsoup.Jsoup;
 //import org.jsoup.nodes.Document;
@@ -9,6 +9,8 @@
 //import java.time.Duration;
 //import java.util.ArrayList;
 //import java.util.List;
+//import java.util.regex.Matcher;
+//import java.util.regex.Pattern;
 //
 //public class SdamGiaToPostgres {
 //
@@ -27,6 +29,9 @@
 //                    "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
 //
 //    private static final List<String> URLS = new ArrayList<>();
+//
+//    // Регулярка для типа (Тип 1, Тип 2, ...)
+//    private static final Pattern TYPE_PATTERN = Pattern.compile("Тип\\s+(\\d+)");
 //
 //    static {
 //        URLS.add("https://rus-ege.sdamgia.ru/test?id=52708724&nt=True&pub=False&print=true");
@@ -117,15 +122,14 @@
 //            for (Element block : blocks) {
 //                try {
 //                    ParsedTask t = parseBlock(block, doc);
-//                    if (t == null || t.text == null || t.text.length() < 5) {
-//                        continue;
-//                    }
+//                    if (t == null || t.text == null || t.text.length() < 5) continue;
 //
 //                    insertTask(conn, t, url);
 //
 //                    System.out.println("\n------------------------------");
-//                    System.out.println("ID в варианте: " + t.externalId);
-//                    System.out.println("[ЗАДАНИЕ]:\n" + truncate(t.text, 300));
+//                    System.out.println("ID в варианте: " + t.externalId + " | type=" + t.taskType);
+//                    System.out.println("[ЗАДАНИЕ HEAD]:\n" + truncateHead(t.text, 300));
+//                    System.out.println("[ЗАДАНИЕ TAIL]:\n" + truncateTail(t.text, 300));
 //                    System.out.println("ОТВЕТ: " + t.answer);
 //                    if (t.explanation != null && !t.explanation.isEmpty()) {
 //                        System.out.println("ПОЯСНЕНИЕ: " + truncate(t.explanation, 200));
@@ -145,24 +149,50 @@
 //        }
 //    }
 //
+//
+//    private static String truncateHead(String text, int len) {
+//        if (text == null) return "";
+//        String s = text.replace("\n", " ");
+//        return s.length() <= len ? s : s.substring(0, len) + "...";
+//    }
+//
+//    private static String truncateTail(String text, int len) {
+//        if (text == null) return "";
+//        String s = text.replace("\n", " ");
+//        return s.length() <= len ? s : "..." + s.substring(s.length() - len);
+//    }
+//
 //    private static ParsedTask parseBlock(Element block, Document doc) {
 //        ParsedTask res = new ParsedTask();
 //
-//        // ID в варианте
+//        // ===== ID в варианте =====
 //        String realId = "???";
-//        Element numEl = block.selectFirst(".prob_nums a");
-//        if (numEl != null) realId = cleanText(numEl.text());
+//        Element idEl = block.selectFirst(".prob_nums a");
+//        if (idEl != null) realId = cleanText(idEl.text());
 //        res.externalId = realId;
 //
-//        // текст задания
+//        // ===== TYPE (Тип 1/2/...) =====
+//        String taskType = null;
+//        Element numsEl = block.selectFirst(".prob_nums");
+//        if (numsEl != null) {
+//            String numsText = numsEl.text();
+//            if (numsText != null) {
+//                numsText = numsText.replace('\u00A0', ' '); // NBSP -> space
+//                Matcher m = TYPE_PATTERN.matcher(numsText);
+//                if (m.find()) taskType = m.group(1);
+//            }
+//        }
+//        res.taskType = taskType; // теперь не будет null, если матчится
+//
+//        // ===== FORMULATION / instruction из #body<num> =====
 //        String blockId = block.id();          // maindivNNN
 //        String num = blockId.replace("maindiv", "");
 //        Element bodyEl = doc.selectFirst("#body" + num);
 //
-//        String qText = "";
+//        String instruction = "";
 //        if (bodyEl != null) {
 //            Element clone = bodyEl.clone();
-//            clone.select(".solution, .probtext, .prob_nums, .minor, .prob_answer").remove();
+//            clone.select(".solution, .prob_nums, .minor, .prob_answer").remove();
 //
 //            Element flexTable = clone.selectFirst(".wrap_flex_table");
 //            if (flexTable != null) {
@@ -171,12 +201,13 @@
 //                flexTable.remove();
 //
 //                clone.select("p").prepend("\\n");
-//                String instruction = cleanText(clone.text());
-//                if (!instruction.isEmpty()) sb.append(instruction).append("\n\n");
+//                String head = cleanText(clone.text());
+//                if (!head.isEmpty()) sb.append(head).append("\n\n");
 //
 //                for (Element col : columns) {
 //                    String colName = cleanText(col.select(".col_name").text());
-//                    sb.append(colName).append(":\n");
+//                    if (!colName.isEmpty()) sb.append(colName).append(":\n");
+//
 //                    Element colContent = col.selectFirst(".col_content");
 //                    if (colContent != null) {
 //                        colContent.select("p").prepend("\\n");
@@ -184,19 +215,44 @@
 //                        sb.append(cleanText(colContent.text())).append("\n\n");
 //                    }
 //                }
-//                qText = sb.toString();
+//                instruction = sb.toString();
 //            } else {
 //                clone.select("p").prepend("\\n");
 //                clone.select("br").append("\\n");
 //                clone.select(".left_margin").prepend("\\n");
-//                qText = clone.text();
+//                instruction = clone.text();
 //            }
-//            qText = cleanText(qText).replace("\\n", "\n").replace("\n ", "\n").trim();
+//
+//            instruction = cleanText(instruction)
+//                    .replace("\\n", "\n")
+//                    .replace("\n ", "\n")
+//                    .trim();
 //        }
+//
+//        // ===== CONTEXT / большой текст =====
+//        // САМЫЙ НАДЁЖНЫЙ: #text<externalId> (как на твоём скрине text49955)
+//        String context = "";
+//        if (realId != null && !realId.isBlank() && !"???".equals(realId)) {
+//            Element ctxEl = block.selectFirst("#text" + realId);
+//            if (ctxEl == null) ctxEl = doc.selectFirst("#text" + realId); // на всякий
+//            context = extractNiceText(ctxEl);
+//        }
+//
+//        // fallback (если вдруг нет #text<id>)
+//        if (context.isBlank()) {
+//            context = extractNiceText(block.selectFirst(".probtext[data-text_id]"));
+//        }
+//        if (context.isBlank()) {
+//            context = extractNiceText(block.selectFirst(".probtext"));
+//        }
+//
+//        // ===== СКЛЕЙКА как ты хотел: сначала формулировка, потом большой текст =====
+//        String qText = mergeNoDupTopBottom(instruction, context);
+//
 //        res.text = qText;
 //        res.textCanon = canonicalize(qText);
 //
-//        // ответ и объяснение
+//        // ===== ANSWER + EXPLANATION (как было) =====
 //        String answer = "СКРЫТ";
 //        String explanation = null;
 //
@@ -224,10 +280,58 @@
 //            explanation = cutJunkTheory(rawSol);
 //        }
 //
+//        if (answer != null) {
+//            if (answer.endsWith(".")) answer = answer.substring(0, answer.length() - 1);
+//            if (answer.contains("|")) answer = answer.split("\\|")[0];
+//            answer = answer.trim();
+//        }
+//
 //        res.answer = answer;
 //        res.explanation = explanation;
 //
 //        return res;
+//    }
+//
+//    private static String extractNiceText(Element el) {
+//        if (el == null) return "";
+//        Element c = el.clone();
+//        c.select("p").prepend("\\n");
+//        c.select("br").append("\\n");
+//        c.select(".left_margin").prepend("\\n");
+//        return cleanText(c.text())
+//                .replace("\\n", "\n")
+//                .replace("\n ", "\n")
+//                .trim();
+//    }
+//
+//    private static String mergeNoDupTopBottom(String top, String bottom) {
+//        String a = (top == null) ? "" : top.trim();
+//        String b = (bottom == null) ? "" : bottom.trim();
+//        if (a.isEmpty()) return b;
+//        if (b.isEmpty()) return a;
+//
+//        String aCmp = a.replaceAll("\\s+", " ").trim();
+//        String bCmp = b.replaceAll("\\s+", " ").trim();
+//
+//        if (aCmp.contains(bCmp)) return a;
+//        if (bCmp.contains(aCmp)) return b;
+//
+//        return (a + "\n\n" + b).trim();
+//    }
+//
+//    private static String mergeNoDup(String a, String b) {
+//        String aa = (a == null) ? "" : a.trim();
+//        String bb = (b == null) ? "" : b.trim();
+//        if (aa.isEmpty()) return bb;
+//        if (bb.isEmpty()) return aa;
+//
+//        String aCmp = aa.replaceAll("\\s+", " ");
+//        String bCmp = bb.replaceAll("\\s+", " ");
+//
+//        if (aCmp.contains(bCmp)) return aa;
+//        if (bCmp.contains(aCmp)) return bb;
+//
+//        return (aa + "\n\n" + bb).trim();
 //    }
 //
 //    private static void insertTask(Connection conn, ParsedTask t, String url) throws SQLException {
@@ -249,7 +353,7 @@
 //    }
 //
 //    private static String cleanText(String text) {
-//        if (text == null) return null;
+//        if (text == null) return "";
 //        return text
 //                .replace("\u00AD", "")
 //                .replace("\u00A0", " ")
@@ -300,6 +404,7 @@
 //
 //    private static class ParsedTask {
 //        String externalId;
+//        String taskType;
 //        String text;
 //        String textCanon;
 //        String answer;
