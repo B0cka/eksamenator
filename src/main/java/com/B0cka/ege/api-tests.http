@@ -1,0 +1,53 @@
+### 1. АДМИН: Загружаем задачи с РешуЕГЭ (чтобы было что решать)
+# Мы берем ссылку на категорию "Ударения" (Тип 4).
+POST http://localhost:8080/api/admin/load-reshu
+Content-Type: application/json
+
+{
+  "links": [
+    "https://rus-ege.sdamgia.ru/test?theme=326"
+  ]
+}
+
+### (Ждем пару секунд, пока парсер отработает и сохранит в БД и Redis)
+
+---
+
+### 2. АВТОРИЗАЦИЯ: Создаем гостя
+# Запомни userId, который придет в ответе! (например "123e4567...")
+POST http://localhost:8080/api/auth/guest
+Content-Type: application/json
+
+> {%
+    // Этот скрипт автоматически сохранит userId из ответа в переменную,
+    // чтобы не копировать руками в следующие запросы. Магия IDEA!
+    client.global.set("auth_token", response.body.userId);
+    client.log("User ID saved: " + response.body.userId);
+%}
+
+---
+
+### 3. ПОЛУЧЕНИЕ ЗАДАЧ: Дай 5 задач типа "4"
+# Используем сохраненный токен автоматически
+GET http://localhost:8080/ege/4/5
+X-User-Id: {{auth_token}}
+
+---
+
+### 4. ПРОВЕРКА УНИКАЛЬНОСТИ: Дай ЕЩЕ 5 задач типа "4"
+# Они НЕ должны повторяться с предыдущим запросом.
+# Если задач мало, список может быть пустой или меньше 5.
+GET http://localhost:8080/ege/4/5
+X-User-Id: {{auth_token}}
+
+---
+
+### 5. ПРОФИЛЬ: Смена имени
+PUT http://localhost:8080/api/auth/me
+Content-Type: application/json
+X-User-Id: {{auth_token}}
+
+{
+  "username": "Super_Hacker_2024",
+  "password": "new_secret_password"
+}

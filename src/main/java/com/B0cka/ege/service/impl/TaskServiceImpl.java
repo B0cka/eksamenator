@@ -9,6 +9,7 @@ import com.B0cka.ege.entity.TaskEntity;
 import com.B0cka.ege.ex.NotFoundExceprion;
 import com.B0cka.ege.repository.SolvedTaskRepository;
 import com.B0cka.ege.repository.TaskRepository;
+import com.B0cka.ege.repository.UserRepository;
 import com.B0cka.ege.service.TaskService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -30,11 +31,16 @@ public class TaskServiceImpl implements TaskService {
     private final SolvedTaskRepository solvedTaskRepository;
     private final TaskIdCache taskIdCache;
     private final UserProgressCache userCache;
+    private final UserRepository userRepository;
 
     @Override
     public List<TaskDto> generateUniqueVariant(String userId, String type, int count) {
 
-        List<Long> allIds = taskIdCache.getIdsByType(type);
+        if(userRepository.findByExternalId(userId).isEmpty()){
+            throw new NotFoundExceprion("Юзера с id " + userId + "не существует!");
+        }
+
+        Set<Long> allIds = taskIdCache.getIdsByType(type);
 
         if (allIds.isEmpty()) return Collections.emptyList();
 

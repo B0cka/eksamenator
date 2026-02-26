@@ -1,0 +1,65 @@
+package com.B0cka.ege.service.impl;
+
+import com.B0cka.ege.component.CredentialGenerator;
+import com.B0cka.ege.service.UserService;
+import com.B0cka.ege.dto.AuthResponseDto;
+import com.B0cka.ege.dto.UpdateProfileDto;
+import com.B0cka.ege.entity.UserEntity;
+import com.B0cka.ege.ex.NotFoundExceprion;
+import com.B0cka.ege.repository.UserRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.UUID;
+
+@Service
+@RequiredArgsConstructor
+public class UserServiceImpl implements UserService {
+
+    private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
+
+    @Override
+    @Transactional
+    public AuthResponseDto  registerGuest() {
+        String uuid = UUID.randomUUID().toString();
+        String rawPassword = CredentialGenerator.generatePassword(8);
+        String username = CredentialGenerator.generateUsername();
+
+        UserEntity user = UserEntity.builder()
+                .externalId(uuid)
+                .username(username)
+                .passwordHash(passwordEncoder.encode(rawPassword))
+                .build();
+
+        userRepository.save(user);
+
+        return AuthResponseDto.builder()
+                .userId(uuid)
+                .username(username)
+                .password(rawPassword)
+                .build();
+    }
+
+    @Override
+    @Transactional
+    public AuthResponseDto updateProfile(String userId, UpdateProfileDto dto) {
+        UserEntity user = userRepository.findByExternalId(userId)
+                .orElseThrow(() -> new NotFoundExceprion("User not found"));
+
+        if (dto.getUsername() != null && !dto.getUsername().isBlank()) {
+            user.setUsername(dto.getUsername());
+        }
+
+        if (dto.getPassword() != null && !dto.getPassword().isBlank()) {
+            user.setPasswordHash(passwordEncoder.encode(dto.getPassword()));
+        }
+
+        return AuthResponseDto.builder()
+                .userId(user.getExternalId())
+                .username(user.getUsername())
+                .build();
+    }
+}

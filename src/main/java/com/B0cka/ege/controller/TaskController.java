@@ -21,11 +21,7 @@ public class TaskController {
             @PathVariable String type,
             @PathVariable int count
     ) {
-        String effectiveUserId = (headerUserId != null && !headerUserId.isBlank())
-                ? headerUserId
-                : userId;
-
-        return taskService.generateUniqueVariant(effectiveUserId, type, count);
+        return taskService.generateUniqueVariant(headerUserId, type, count);
 
     }
 
