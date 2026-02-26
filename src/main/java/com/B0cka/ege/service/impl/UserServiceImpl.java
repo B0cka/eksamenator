@@ -1,6 +1,9 @@
 package com.B0cka.ege.service.impl;
 
 import com.B0cka.ege.component.CredentialGenerator;
+import com.B0cka.ege.component.security.JwtService;
+import com.B0cka.ege.component.security.RefreshTokenService;
+import com.B0cka.ege.dto.AuthResponseDtoWIthDet;
 import com.B0cka.ege.service.UserService;
 import com.B0cka.ege.dto.AuthResponseDto;
 import com.B0cka.ege.dto.UpdateProfileDto;
@@ -8,6 +11,7 @@ import com.B0cka.ege.entity.UserEntity;
 import com.B0cka.ege.ex.NotFoundExceprion;
 import com.B0cka.ege.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,10 +24,12 @@ public class UserServiceImpl implements UserService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final JwtService jwtService;
+    private final RefreshTokenService refreshTokenService;
 
     @Override
     @Transactional
-    public AuthResponseDto  registerGuest() {
+    public AuthResponseDtoWIthDet registerGuest() {
         String uuid = UUID.randomUUID().toString();
         String rawPassword = CredentialGenerator.generatePassword(8);
         String username = CredentialGenerator.generateUsername();
@@ -35,9 +41,11 @@ public class UserServiceImpl implements UserService {
                 .build();
 
         userRepository.save(user);
-
-        return AuthResponseDto.builder()
+        return AuthResponseDtoWIthDet.builder()
                 .userId(uuid)
+                .accessToken(jwtService.generateToken(user.getExternalId()))
+                .refreshToken(refreshTokenService.createRefreshToken(user.getExternalId()))
+                .BEARER_TOKEN(jwtService.generateToken(user.getExternalId()))
                 .username(username)
                 .password(rawPassword)
                 .build();
@@ -45,7 +53,13 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional
-    public AuthResponseDto updateProfile(String userId, UpdateProfileDto dto) {
+    public AuthResponseDto updateProfile(UpdateProfileDto dto) {
+
+        String userId = (String) SecurityContextHolder
+                .getContext()
+                .getAuthentication()
+                .getPrincipal();
+
         UserEntity user = userRepository.findByExternalId(userId)
                 .orElseThrow(() -> new NotFoundExceprion("User not found"));
 
@@ -62,4 +76,6 @@ public class UserServiceImpl implements UserService {
                 .username(user.getUsername())
                 .build();
     }
+
+
 }

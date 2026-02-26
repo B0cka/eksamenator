@@ -14,6 +14,7 @@ import com.B0cka.ege.service.TaskService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Async;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -33,8 +34,11 @@ public class TaskServiceImpl implements TaskService {
     private final UserProgressCache userCache;
     private final UserRepository userRepository;
 
+
     @Override
-    public List<TaskDto> generateUniqueVariant(String userId, String type, int count) {
+    public List<TaskDto> generateUniqueVariant(String type, int count) {
+
+        String userId = getCurrentUserId();
 
         if(userRepository.findByExternalId(userId).isEmpty()){
             throw new NotFoundExceprion("Юзера с id " + userId + "не существует!");
@@ -71,7 +75,9 @@ public class TaskServiceImpl implements TaskService {
 
     @Async
     public void saveHistoryAsync(String userId, List<Long> taskIds) {
+
         try {
+
             List<SolvedTaskEntity> entities = taskIds.stream()
                     .map(taskId -> SolvedTaskEntity.builder()
                             .userId(userId)
@@ -89,6 +95,13 @@ public class TaskServiceImpl implements TaskService {
     public TaskDto getTaskById(String taskId) {
         TaskEntity task = taskRepository.findByExternalId(taskId).orElseThrow(() -> new NotFoundExceprion("Такого задания нет"));
         return TaskDtoMapper.fromEntity(task);
+    }
+
+    private String getCurrentUserId() {
+        return (String) SecurityContextHolder
+                .getContext()
+                .getAuthentication()
+                .getPrincipal();
     }
 
 }

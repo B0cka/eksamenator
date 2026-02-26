@@ -1,13 +1,22 @@
 package com.B0cka.ege.controller;
 
+import com.B0cka.ege.component.security.JwtService;
+import com.B0cka.ege.component.security.RefreshTokenService;
 import com.B0cka.ege.dto.AuthResponseDto;
+import com.B0cka.ege.dto.AuthResponseDtoWIthDet;
 import com.B0cka.ege.dto.UpdateProfileDto;
 import com.B0cka.ege.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
+import java.time.Duration;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -16,6 +25,8 @@ import org.springframework.web.bind.annotation.*;
 public class AuthController {
 
     private final UserService userService;
+    private final RefreshTokenService refreshTokenService;
+    private final JwtService jwtService;
 
     @PostMapping("/guest")
     @Operation(
@@ -23,15 +34,51 @@ public class AuthController {
             description = "Генерирует уникальный userId, логин и пароль. Пароль отдать юзеру, сохранить в localStorage!"
     )
     public ResponseEntity<AuthResponseDto> registerGuest() {
-        return ResponseEntity.ok(userService.registerGuest());
+        AuthResponseDtoWIthDet authResponseDtoWIthDet = userService.registerGuest();
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE,
+                        ResponseCookie.from("refreshToken", authResponseDtoWIthDet.getRefreshToken())
+                                .httpOnly(true)
+                                .path("/")
+                                .maxAge(Duration.ofDays(60))
+                                .build()
+                                .toString())
+                .body(authResponseDtoWIthDet);
     }
 
     @PutMapping("/me")
     @Operation(summary = "Обновить профиль", description = "Меняет имя или пароль юзера")
     public ResponseEntity<AuthResponseDto> updateProfile(
-            @RequestHeader("X-User-Id") String userId,
             @RequestBody UpdateProfileDto dto
     ) {
-        return ResponseEntity.ok(userService.updateProfile(userId, dto));
+        return ResponseEntity.ok(userService.updateProfile(dto));
+    }
+
+    @PostMapping("/refresh")
+    public ResponseEntity<?> refresh(
+            @CookieValue("refreshToken") String refreshToken
+    ) {
+
+        String userId = refreshTokenService.validateRefreshToken(refreshToken);
+
+        if (userId == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+
+        refreshTokenService.deleteRefreshToken(refreshToken);
+
+        String newAccess = jwtService.generateToken(userId);
+        String newRefresh = refreshTokenService.createRefreshToken(userId);
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE,
+                        ResponseCookie.from("refreshToken", newRefresh)
+                                .httpOnly(true)
+                                .path("/")
+                                .maxAge(Duration.ofDays(60))
+                                .build()
+                                .toString())
+                .body(Map.of("accessToken", newAccess));
     }
 }
