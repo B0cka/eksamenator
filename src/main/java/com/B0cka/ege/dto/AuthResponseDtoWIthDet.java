@@ -4,12 +4,14 @@ import lombok.*;
 
 @Data
 @Builder
-public class AuthResponseDtoWIthDet extends AuthResponseDto{
+@NoArgsConstructor
+@AllArgsConstructor
+public class AuthResponseDtoWIthDet{
 
     private String accessToken;
     private String refreshToken;
     private String userId;
     private String username;
     private String password;
-    private String BEARER_TOKEN;
+
 }

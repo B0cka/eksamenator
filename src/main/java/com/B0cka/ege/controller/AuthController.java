@@ -33,7 +33,7 @@ public class AuthController {
             summary = "Создать гостя",
             description = "Генерирует уникальный userId, логин и пароль. Пароль отдать юзеру, сохранить в localStorage!"
     )
-    public ResponseEntity<AuthResponseDto> registerGuest() {
+    public ResponseEntity<AuthResponseDtoWIthDet> registerGuest() {
         AuthResponseDtoWIthDet authResponseDtoWIthDet = userService.registerGuest();
 
         return ResponseEntity.ok()

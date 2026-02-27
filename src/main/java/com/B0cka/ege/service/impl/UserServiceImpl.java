@@ -45,7 +45,6 @@ public class UserServiceImpl implements UserService {
                 .userId(uuid)
                 .accessToken(jwtService.generateToken(user.getExternalId()))
                 .refreshToken(refreshTokenService.createRefreshToken(user.getExternalId()))
-                .BEARER_TOKEN(jwtService.generateToken(user.getExternalId()))
                 .username(username)
                 .password(rawPassword)
                 .build();
