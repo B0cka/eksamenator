@@ -5,6 +5,8 @@ import com.B0cka.ege.component.security.RefreshTokenService;
 import com.B0cka.ege.dto.AuthResponseDto;
 import com.B0cka.ege.dto.AuthResponseDtoWIthDet;
 import com.B0cka.ege.dto.UpdateProfileDto;
+import com.B0cka.ege.entity.UserEntity;
+import com.B0cka.ege.repository.UserRepository;
 import com.B0cka.ege.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -27,6 +29,7 @@ public class AuthController {
     private final UserService userService;
     private final RefreshTokenService refreshTokenService;
     private final JwtService jwtService;
+    private final UserRepository userRepository;
 
     @PostMapping("/guest")
     @Operation(
@@ -41,6 +44,8 @@ public class AuthController {
                         ResponseCookie.from("refreshToken", authResponseDtoWIthDet.getRefreshToken())
                                 .httpOnly(true)
                                 .path("/")
+                                .secure(true)
+                                .sameSite("None")
                                 .maxAge(Duration.ofDays(60))
                                 .build()
                                 .toString())
@@ -66,9 +71,11 @@ public class AuthController {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
 
+        UserEntity user = userRepository.findByExternalId(userId).orElseThrow();
+
         refreshTokenService.deleteRefreshToken(refreshToken);
 
-        String newAccess = jwtService.generateToken(userId);
+        String newAccess = jwtService.generateToken(user.getExternalId(), user.getRoles());
         String newRefresh = refreshTokenService.createRefreshToken(userId);
 
         return ResponseEntity.ok()
@@ -76,9 +83,33 @@ public class AuthController {
                         ResponseCookie.from("refreshToken", newRefresh)
                                 .httpOnly(true)
                                 .path("/")
+                                .secure(true)
+                                .sameSite("Strict")
                                 .maxAge(Duration.ofDays(60))
                                 .build()
                                 .toString())
                 .body(Map.of("accessToken", newAccess));
+    }
+
+    @PostMapping("/logout")
+    public ResponseEntity<?> logout(
+            @CookieValue(value = "refreshToken", required = false) String refreshToken
+    ) {
+
+        if (refreshToken != null) {
+            refreshTokenService.deleteRefreshToken(refreshToken);
+        }
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE,
+                        ResponseCookie.from("refreshToken", "")
+                                .httpOnly(true)
+                                .secure(true)
+                                .sameSite("Strict")
+                                .path("/")
+                                .maxAge(0)
+                                .build()
+                                .toString())
+                .build();
     }
 }

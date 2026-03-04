@@ -3,6 +3,7 @@ package com.B0cka.ege.controller;
 import com.B0cka.ege.dto.TaskDto;
 import com.B0cka.ege.service.TaskService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
@@ -15,6 +16,7 @@ public class TaskController {
 
     private final TaskService taskService;
 
+    @PreAuthorize("hasRole('USER')")
     @GetMapping("/userId/{type}/{count}")
     public List<TaskDto> getTasks(
             @PathVariable String type,
@@ -24,12 +26,18 @@ public class TaskController {
         return taskService.generateUniqueVariant(type, count);
 
     }
-
+    @PreAuthorize("hasRole('USER')")
     @GetMapping("/tasks/{taskId}")
     public TaskDto getTaskById(
             @PathVariable String taskId
     ) {
 
         return taskService.getTaskById(taskId);
+    }
+
+    @PreAuthorize("hasRole('ADMIN')")
+    @GetMapping("/admin/test")
+    public String adminTest() {
+        return "admin";
     }
 }

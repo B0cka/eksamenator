@@ -16,6 +16,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -30,6 +31,7 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional
     public AuthResponseDtoWIthDet registerGuest() {
+
         String uuid = UUID.randomUUID().toString();
         String rawPassword = CredentialGenerator.generatePassword(8);
         String username = CredentialGenerator.generateUsername();
@@ -38,12 +40,13 @@ public class UserServiceImpl implements UserService {
                 .externalId(uuid)
                 .username(username)
                 .passwordHash(passwordEncoder.encode(rawPassword))
+                .roles(List.of("ROLE_USER"))
                 .build();
 
         userRepository.save(user);
         return AuthResponseDtoWIthDet.builder()
                 .userId(uuid)
-                .accessToken(jwtService.generateToken(user.getExternalId()))
+                .accessToken(jwtService.generateToken(user.getExternalId(), user.getRoles()))
                 .refreshToken(refreshTokenService.createRefreshToken(user.getExternalId()))
                 .username(username)
                 .password(rawPassword)

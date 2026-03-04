@@ -11,21 +11,22 @@ services:
     volumes:
       - ege_pgdata:/var/lib/postgresql/data
 
-#  app:
-#    image: b0cka/ege-backend.0.1:latest
-#    container_name: ege-backend
-#    restart: always
-#    depends_on:
-#      - db
-#      - redis
-#    environment:
-#      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/ege
-#      SPRING_DATASOURCE_USERNAME: postgres
-#      SPRING_DATASOURCE_PASSWORD: postgres
-#      SPRING_DATA_REDIS_HOST: redis
-#      SPRING_DATA_REDIS_PORT: 6379
-#    ports:
-#      - "8080:8080"
+  app:
+    image: b0cka/ege-backend-security.0.2:latest
+    container_name: ege-backend
+    restart: always
+    depends_on:
+      - db
+      - redis
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/ege
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: postgres
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
+      SPRING_PROFILES_ACTIVE: dev
+    ports:
+      - "8080:8080"
 
   redis:
     image: redis:alpine

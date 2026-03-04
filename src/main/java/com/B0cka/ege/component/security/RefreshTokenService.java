@@ -1,6 +1,7 @@
 package com.B0cka.ege.component.security;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 
@@ -13,7 +14,8 @@ public class RefreshTokenService {
 
     private final RedisTemplate<String, String> redisTemplate;
 
-    private static final long REFRESH_TTL_DAYS = 60;
+    @Value("${refresh.token.days}")
+    private long REFRESH_TTL_DAYS;
 
     public String createRefreshToken(String userId) {
         String refreshToken = UUID.randomUUID().toString();
