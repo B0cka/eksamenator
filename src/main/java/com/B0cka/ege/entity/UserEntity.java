@@ -1,6 +1,7 @@
 package com.B0cka.ege.entity;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.Email;
 import lombok.*;
 import jakarta.persistence.Id;
 
@@ -31,4 +32,10 @@ public class UserEntity {
     @CollectionTable(name = "user_roles", joinColumns = @JoinColumn(name = "user_id"))
     @Column(name = "role")
     private List<String> roles = new ArrayList<>();
+
+    @Email
+    private String email;
+
+    @Transient
+    private boolean enabled = false;
 }

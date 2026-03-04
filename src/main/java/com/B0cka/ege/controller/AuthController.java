@@ -4,17 +4,20 @@ import com.B0cka.ege.component.security.JwtService;
 import com.B0cka.ege.component.security.RefreshTokenService;
 import com.B0cka.ege.dto.AuthResponseDto;
 import com.B0cka.ege.dto.AuthResponseDtoWIthDet;
+import com.B0cka.ege.dto.ConUserDto;
 import com.B0cka.ege.dto.UpdateProfileDto;
 import com.B0cka.ege.entity.UserEntity;
 import com.B0cka.ege.repository.UserRepository;
 import com.B0cka.ege.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.Duration;
@@ -24,6 +27,7 @@ import java.util.Map;
 @RequestMapping("/api/auth")
 @RequiredArgsConstructor
 @Tag(name = "Аутентификация", description = "Управление гостевым входом и профилем")
+@Validated
 public class AuthController {
 
     private final UserService userService;
@@ -112,4 +116,10 @@ public class AuthController {
                                 .toString())
                 .build();
     }
+
+    @PostMapping("/conscious/login")
+    public ResponseEntity<?> createConUser(@Valid ConUserDto conUserDto){
+
+    }
+
 }
