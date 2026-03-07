@@ -6,6 +6,7 @@ import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.serializer.GenericToStringSerializer;
 import org.springframework.data.redis.serializer.StringRedisSerializer;
+import org.springframework.web.reactive.function.client.WebClient;
 
 @Configuration
 public class RedisConfig {
@@ -22,4 +23,8 @@ public class RedisConfig {
         return template;
     }
 
+    @Bean
+    public WebClient webClient() {
+        return WebClient.builder().build();
+    }
 }
