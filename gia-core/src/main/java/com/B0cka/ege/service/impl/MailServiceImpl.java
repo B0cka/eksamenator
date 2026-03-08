@@ -3,13 +3,15 @@ package com.B0cka.ege.service.impl;
 import com.B0cka.ege.dto.EmailRequest;
 import com.B0cka.ege.service.MailService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class MailServiceImpl implements MailService {
 
     private final WebClient webClient;
@@ -17,7 +19,7 @@ public class MailServiceImpl implements MailService {
     @Value("${mail.service.url}")
     private String mailServiceUrl;
 
-    @Override
+    @Async
     public void sendEmail(EmailRequest request) {
 
         webClient.post()
@@ -25,6 +27,7 @@ public class MailServiceImpl implements MailService {
                 .bodyValue(request)
                 .retrieve()
                 .bodyToMono(String.class)
-                .block();
+                .doOnError(error -> log.error("Mail send failed", error))
+                .subscribe();
     }
 }

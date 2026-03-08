@@ -7,6 +7,7 @@ import com.B0cka.ege.service.AuthService;
 import com.B0cka.ege.service.UserService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
@@ -14,6 +15,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.time.Duration;
 
+@Slf4j
 @RestController
 @RequestMapping("/api/auth")
 @RequiredArgsConstructor
@@ -24,7 +26,9 @@ public class AuthController {
     @PostMapping("/guest")
     public ResponseEntity<AuthResponseDtoWIthDet> registerGuest() {
         AuthResponseDtoWIthDet response = authService.registerGuest();
-        return buildAuthResponse(response);
+        String token = response.getRefreshToken();
+        response.setRefreshToken("");
+        return buildAuthResponse(response, token);
     }
 
     @PostMapping("/conscious")
@@ -32,7 +36,9 @@ public class AuthController {
             @Valid @RequestBody ConUserDto dto
     ) {
         AuthResponseDtoWIthDet response = authService.createConUser(dto);
-        return buildAuthResponse(response);
+        String token = response.getRefreshToken();
+        response.setRefreshToken("");
+        return buildAuthResponse(response, token);
     }
 
     @GetMapping("/verify")
@@ -40,15 +46,33 @@ public class AuthController {
             @RequestParam String token
     ) {
         AuthResponseDtoWIthDet response = authService.verifyEmail(token);
-        return buildAuthResponse(response);
+        log.info("RESPONSE {}" , response);
+        String tokenService = response.getRefreshToken();
+        response.setRefreshToken("");
+        return buildAuthResponse(response, tokenService);
     }
 
     @PostMapping("/refresh")
-    public ResponseEntity<AuthResponseDto> refresh(
+    public ResponseEntity<AuthResponseDtoWIthDet> refresh(
             @CookieValue("refreshToken") String refreshToken
     ) {
-        AuthResponseDto response = authService.refresh(refreshToken);
-        return ResponseEntity.ok(response);
+
+        AuthResponseDtoWIthDet response = authService.refresh(refreshToken);
+
+        String newRefresh = response.getRefreshToken();
+        response.setRefreshToken("");
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE,
+                        ResponseCookie.from("refreshToken", newRefresh)
+                                .httpOnly(true)
+                                .secure(true)
+                                .sameSite("None")
+                                .path("/")
+                                .maxAge(Duration.ofDays(60))
+                                .build()
+                                .toString())
+                .body(response);
     }
 
     @PostMapping("/logout")
@@ -70,11 +94,11 @@ public class AuthController {
                 .build();
     }
 
-    private ResponseEntity<AuthResponseDtoWIthDet> buildAuthResponse(AuthResponseDtoWIthDet response) {
+    private ResponseEntity<AuthResponseDtoWIthDet> buildAuthResponse(AuthResponseDtoWIthDet response, String token) {
 
         return ResponseEntity.ok()
                 .header(HttpHeaders.SET_COOKIE,
-                        ResponseCookie.from("refreshToken", response.getRefreshToken())
+                        ResponseCookie.from("refreshToken", token)
                                 .httpOnly(true)
                                 .secure(true)
                                 .sameSite("None")

@@ -25,6 +25,9 @@ databaseChangeLog:
                   name: password_hash
                   type: varchar(500)
               - column:
+                  name: email
+                  type: varchar(500)
+              - column:
                   name: roles
                   type: varchar(500)
 

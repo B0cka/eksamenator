@@ -14,6 +14,7 @@ import com.B0cka.ege.service.AuthService;
 import com.B0cka.ege.service.MailService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -22,7 +23,9 @@ import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 @Transactional
@@ -35,7 +38,7 @@ public class AuthServiceImpl implements AuthService {
     private final EmailVerify emailVerify;
     private final MailService mailService;
 
-    @Value("${email.path}")
+    @Value("${site.path}")
     private String SITE_PATH;
 
     @Override
@@ -54,7 +57,7 @@ public class AuthServiceImpl implements AuthService {
 
         userRepository.save(user);
 
-        return buildAuthResponse(user, rawPassword);
+        return buildAuthResponse(user, null);
     }
 
     @Override
@@ -64,15 +67,18 @@ public class AuthServiceImpl implements AuthService {
 
         user.setEmail(dto.getEmail());
         user.setPasswordHash(passwordEncoder.encode(dto.getPassword()));
+        log.info("LOGIN {}, DTO {} ", dto.getLogin(), dto);
+        user.setUsername(dto.getLogin());
 
         String token = UUID.randomUUID().toString();
         emailVerify.saveToken(token, user.getExternalId());
 
-        String link = SITE_PATH + "/verify?token=" + token;
+        String link = SITE_PATH + "/api/auth/verify?token=" + token;
 
         mailService.sendEmail(
                 new EmailRequest(dto.getEmail(), "VERIFY", link)
         );
+
 
         userRepository.save(user);
 
@@ -104,7 +110,7 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
-    public AuthResponseDto refresh(String refreshToken) {
+    public AuthResponseDtoWIthDet refresh(String refreshToken) {
 
         String userId = refreshTokenService.validateRefreshToken(refreshToken);
 
@@ -114,13 +120,17 @@ public class AuthServiceImpl implements AuthService {
 
         UserEntity user = userRepository.findByExternalId(userId).orElseThrow();
 
+        refreshTokenService.deleteRefreshToken(refreshToken);
+        String newRefresh = refreshTokenService.createRefreshToken(userId);
+
         String newAccess = jwtService.generateToken(user.getExternalId(), user.getRoles());
 
-        return new AuthResponseDto(
-                user.getExternalId(),
-                user.getUsername(),
-                newAccess
-        );
+        return AuthResponseDtoWIthDet.builder()
+                .userId(user.getExternalId())
+                .username(user.getUsername())
+                .accessToken(newAccess)
+                .refreshToken(newRefresh)
+                .build();
     }
 
     @Override

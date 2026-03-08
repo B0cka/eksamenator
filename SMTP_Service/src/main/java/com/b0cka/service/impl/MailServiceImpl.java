@@ -2,12 +2,14 @@ package com.b0cka.service.impl;
 
 import com.b0cka.service.MailService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class MailServiceImpl implements MailService {
 
     private final JavaMailSender mailSender;
@@ -19,6 +21,8 @@ public class MailServiceImpl implements MailService {
         message.setText(text);
         message.setFrom("your_email@gmail.com");
 
-        mailSender.send(message);
+        log.info("MESSAGE {}", message);
+
+//        mailSender.send(message);
     }
 }

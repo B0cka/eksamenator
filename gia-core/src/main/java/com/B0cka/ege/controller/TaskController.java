@@ -16,7 +16,7 @@ public class TaskController {
 
     private final TaskService taskService;
 
-    @PreAuthorize("hasRole('USER')")
+    @PreAuthorize("hasRole('USER') or hasRole('CONUSER')")
     @GetMapping("/userId/{type}/{count}")
     public List<TaskDto> getTasks(
             @PathVariable String type,
@@ -26,7 +26,7 @@ public class TaskController {
         return taskService.generateUniqueVariant(type, count);
 
     }
-    @PreAuthorize("hasRole('USER')")
+    @PreAuthorize("hasRole('USER') or hasRole('CONUSER')")
     @GetMapping("/tasks/{taskId}")
     public TaskDto getTaskById(
             @PathVariable String taskId
@@ -35,7 +35,7 @@ public class TaskController {
         return taskService.getTaskById(taskId);
     }
 
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('ADMIN') or hasRole('CONUSER')")
     @GetMapping("/admin/test")
     public String adminTest() {
         return "admin";
