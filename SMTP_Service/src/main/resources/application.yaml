@@ -1,18 +1,18 @@
 server:
   port: 8081
-spring:
 
+spring:
   mail:
-    host: smtp.gmail.com
-    port: 587
-    username: examinator@gmail.com
-    password: your_app_password
+    host: smtp.spaceweb.ru
+    port: 465
+    username: noreply@eksamenator.ru
+    password: 93hUwSH1mlrtOu
+    protocol: smtps        # <-- ВАЖНО: явно указываем smtps
     properties:
       mail:
-        smtp:
+        debug: true        # <-- Включит логи
+        smtps:             # <-- Настройки именно для smtps
           auth: true
-          starttls:
+          ssl:
             enable: true
-          connectiontimeout: 5000
-          timeout: 5000
-          writetimeout: 5000
+            trust: "*"

@@ -9,4 +9,6 @@ import java.util.Optional;
 @Repository
 public interface UserRepository extends JpaRepository<UserEntity, Long> {
     Optional<UserEntity> findByExternalId(String externalId);
+
+    Optional<UserEntity> findByUsername(String username);
 }

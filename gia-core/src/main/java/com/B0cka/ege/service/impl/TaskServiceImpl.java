@@ -6,7 +6,7 @@ import com.B0cka.ege.component.UserProgressCache;
 import com.B0cka.ege.dto.TaskDto;
 import com.B0cka.ege.entity.SolvedTaskEntity;
 import com.B0cka.ege.entity.TaskEntity;
-import com.B0cka.ege.ex.NotFoundExceprion;
+import com.B0cka.ege.ex.NotFoundException;
 import com.B0cka.ege.repository.SolvedTaskRepository;
 import com.B0cka.ege.repository.TaskRepository;
 import com.B0cka.ege.repository.UserRepository;
@@ -41,7 +41,7 @@ public class TaskServiceImpl implements TaskService {
         String userId = getCurrentUserId();
 
         if(userRepository.findByExternalId(userId).isEmpty()){
-            throw new NotFoundExceprion("Юзера с id " + userId + "не существует!");
+            throw new NotFoundException("Юзера с id " + userId + "не существует!");
         }
 
         Set<Long> allIds = taskIdCache.getIdsByType(type);
@@ -93,7 +93,7 @@ public class TaskServiceImpl implements TaskService {
 
     @Override
     public TaskDto getTaskById(String taskId) {
-        TaskEntity task = taskRepository.findByExternalId(taskId).orElseThrow(() -> new NotFoundExceprion("Такого задания нет"));
+        TaskEntity task = taskRepository.findByExternalId(taskId).orElseThrow(() -> new NotFoundException("Такого задания нет"));
         return TaskDtoMapper.fromEntity(task);
     }
 

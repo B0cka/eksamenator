@@ -9,6 +9,8 @@ import com.B0cka.ege.dto.AuthResponseDtoWIthDet;
 import com.B0cka.ege.dto.ConUserDto;
 import com.B0cka.ege.dto.EmailRequest;
 import com.B0cka.ege.entity.UserEntity;
+import com.B0cka.ege.ex.NotFoundException;
+import com.B0cka.ege.ex.UnauthorizedException;
 import com.B0cka.ege.repository.UserRepository;
 import com.B0cka.ege.service.AuthService;
 import com.B0cka.ege.service.MailService;
@@ -128,6 +130,7 @@ public class AuthServiceImpl implements AuthService {
         return AuthResponseDtoWIthDet.builder()
                 .userId(user.getExternalId())
                 .username(user.getUsername())
+                .roles(user.getRoles())
                 .accessToken(newAccess)
                 .refreshToken(newRefresh)
                 .build();
@@ -138,6 +141,19 @@ public class AuthServiceImpl implements AuthService {
         if (refreshToken != null) {
             refreshTokenService.deleteRefreshToken(refreshToken);
         }
+    }
+
+    @Override
+    public AuthResponseDtoWIthDet authoriseUser(ConUserDto dto) {
+
+        UserEntity user = userRepository.findByUsername(dto.getLogin())
+                .orElseThrow(() -> new UnauthorizedException("Неверные учетные данные"));
+
+        if (!passwordEncoder.matches(dto.getPassword(), user.getPasswordHash())) {
+            throw new UnauthorizedException("Неверные учетные данные");
+        }
+
+        return buildAuthResponse(user, null);
     }
 
     private UserEntity getCurrentUser() {
@@ -157,6 +173,7 @@ public class AuthServiceImpl implements AuthService {
         return AuthResponseDtoWIthDet.builder()
                 .userId(user.getExternalId())
                 .accessToken(access)
+                .roles(user.getRoles())
                 .refreshToken(refresh)
                 .username(user.getUsername())
                 .password(rawPassword)

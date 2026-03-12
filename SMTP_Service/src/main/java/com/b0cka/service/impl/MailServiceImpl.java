@@ -19,10 +19,10 @@ public class MailServiceImpl implements MailService {
         message.setTo(to);
         message.setSubject(subject);
         message.setText(text);
-        message.setFrom("your_email@gmail.com");
+        message.setFrom("noreply@eksamenator.ru");
 
         log.info("MESSAGE {}", message);
 
-//        mailSender.send(message);
+        mailSender.send(message);
     }
 }

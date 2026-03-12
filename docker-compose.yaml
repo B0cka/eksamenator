@@ -24,7 +24,7 @@ services:
 #    build:
 #      context: .
 #      dockerfile: Dockerfile.backend
-    image: b0cka/ege-backend-security:0.3
+    image: b0cka/ege-backend-security:latest
     restart: always
     depends_on:
       - db
@@ -46,12 +46,12 @@ services:
 #      context: .
 #      dockerfile: Dockerfile.mail
   mail:
-    image: b0cka/ege-mail-service:0.3
+    image: b0cka/ege-mail-service:latest
     container_name: ege-mail-service
     restart: always
     environment:
-      MAIL_USERNAME: your_email@gmail.com
-      MAIL_PASSWORD: your_app_password
+      MAIL_USERNAME: noreply@eksamenator.ru
+      MAIL_PASSWORD: 93hUwSH1mlrtOu
     ports:
       - "8081:8081"
 

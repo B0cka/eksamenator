@@ -2,6 +2,8 @@ package com.B0cka.ege.dto;
 
 import lombok.*;
 
+import java.util.List;
+
 @Data
 @Builder
 @NoArgsConstructor
@@ -13,5 +15,6 @@ public class AuthResponseDtoWIthDet{
     private String userId;
     private String username;
     private String password;
+    private List<String> roles;
 
 }

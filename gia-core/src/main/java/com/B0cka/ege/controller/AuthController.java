@@ -1,10 +1,8 @@
 package com.B0cka.ege.controller;
 
-import com.B0cka.ege.dto.AuthResponseDto;
 import com.B0cka.ege.dto.AuthResponseDtoWIthDet;
 import com.B0cka.ege.dto.ConUserDto;
 import com.B0cka.ege.service.AuthService;
-import com.B0cka.ege.service.UserService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -92,6 +90,18 @@ public class AuthController {
                                 .build()
                                 .toString())
                 .build();
+    }
+
+    @PostMapping("/authorise")
+    public ResponseEntity<AuthResponseDtoWIthDet> authoriseUser(ConUserDto conUserDto){
+
+        AuthResponseDtoWIthDet response = authService.authoriseUser(conUserDto);
+
+        String newRefresh = response.getRefreshToken();
+        response.setRefreshToken("");
+
+        return buildAuthResponse(response, newRefresh);
+
     }
 
     private ResponseEntity<AuthResponseDtoWIthDet> buildAuthResponse(AuthResponseDtoWIthDet response, String token) {

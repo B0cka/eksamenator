@@ -14,4 +14,6 @@ public interface AuthService {
     AuthResponseDtoWIthDet refresh(String refreshToken);
 
     void logout(String refreshToken);
+
+    AuthResponseDtoWIthDet authoriseUser(ConUserDto conUserDto);
 }
