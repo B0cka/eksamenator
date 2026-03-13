@@ -75,7 +75,7 @@ public class AuthServiceImpl implements AuthService {
         String token = UUID.randomUUID().toString();
         emailVerify.saveToken(token, user.getExternalId());
 
-        String link = SITE_PATH + "/api/auth/verify?token=" + token;
+        String link = SITE_PATH + "/api/auth/verify/" + token;
 
         mailService.sendEmail(
                 new EmailRequest(dto.getEmail(), "VERIFY", link)
