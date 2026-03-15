@@ -20,7 +20,7 @@ services:
 #    build:
 #      context: .
 #      dockerfile: Dockerfile.backend
-    image: b0cka/ege-backend-security:0.6
+    image: b0cka/ege-backend-security:0.9
     restart: always
     depends_on:
       - db
@@ -36,6 +36,7 @@ services:
       MAIL_SERVICE_URL: http://mail:8081
       SITE_PATH: http://localhost:3000
       PARSER_SERVICE_PATH: http://parser:8082
+      FRONTEND_SITE_PATH: "/email-verify?token="
 
     ports:
       - "8080:8080"

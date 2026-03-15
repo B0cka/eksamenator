@@ -4,10 +4,7 @@ import com.B0cka.ege.component.CredentialGenerator;
 import com.B0cka.ege.component.EmailVerify;
 import com.B0cka.ege.component.security.JwtService;
 import com.B0cka.ege.component.security.RefreshTokenService;
-import com.B0cka.ege.dto.AuthResponseDto;
-import com.B0cka.ege.dto.AuthResponseDtoWIthDet;
-import com.B0cka.ege.dto.ConUserDto;
-import com.B0cka.ege.dto.EmailRequest;
+import com.B0cka.ege.dto.*;
 import com.B0cka.ege.entity.UserEntity;
 import com.B0cka.ege.ex.NotFoundException;
 import com.B0cka.ege.ex.UnauthorizedException;
@@ -43,6 +40,9 @@ public class AuthServiceImpl implements AuthService {
     @Value("${site.path}")
     private String SITE_PATH;
 
+    @Value("${frontend.site.path}")
+    private String FRONTEND_PATH;
+
     @Override
     public AuthResponseDtoWIthDet registerGuest() {
 
@@ -75,7 +75,7 @@ public class AuthServiceImpl implements AuthService {
         String token = UUID.randomUUID().toString();
         emailVerify.saveToken(token, user.getExternalId());
 
-        String link = SITE_PATH + "/api/auth/verify/" + token;
+        String link = SITE_PATH + FRONTEND_PATH + token;
 
         mailService.sendEmail(
                 new EmailRequest(dto.getEmail(), "VERIFY", link)
@@ -144,10 +144,23 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
-    public AuthResponseDtoWIthDet authoriseUser(ConUserDto dto) {
+    public AuthResponseDtoWIthDet authoriseUser(LoginRequestDto dto) {
 
-        UserEntity user = userRepository.findByUsername(dto.getLogin())
-                .orElseThrow(() -> new UnauthorizedException("Неверные учетные данные"));
+        UserEntity user;
+
+        if (dto.getIdentifier().contains("@")) {
+            user = userRepository.findByEmail(dto.getIdentifier())
+                    .orElseThrow(() -> new UnauthorizedException("Неверные учетные данные"));
+            log.info("user from db {}, {}, from dto {}", user.getEmail(), user.isEnabled(), dto);
+            if(!user.isEnabled()){
+                log.info("BAD");
+               throw new UnauthorizedException("Неверные учетные данные");
+            }
+        } else {
+            user = userRepository.findByUsername(dto.getIdentifier())
+                    .orElseThrow(() -> new UnauthorizedException("Неверные учетные данные"));
+            log.info("user from db {}, from dto {}", user, dto);
+        }
 
         if (!passwordEncoder.matches(dto.getPassword(), user.getPasswordHash())) {
             throw new UnauthorizedException("Неверные учетные данные");
@@ -155,6 +168,7 @@ public class AuthServiceImpl implements AuthService {
 
         return buildAuthResponse(user, null);
     }
+
 
     private UserEntity getCurrentUser() {
         String userId = (String) SecurityContextHolder

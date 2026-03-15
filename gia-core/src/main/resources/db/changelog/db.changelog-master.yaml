@@ -143,3 +143,16 @@ databaseChangeLog:
                   name: user_id
               - column:
                   name: task_id
+  - changeSet:
+      id: add-enabled-to-users
+      author: timur
+      changes:
+        - addColumn:
+            tableName: users
+            columns:
+              - column:
+                  name: enabled
+                  type: boolean
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false

@@ -2,6 +2,7 @@ package com.B0cka.ege.controller;
 
 import com.B0cka.ege.dto.AuthResponseDtoWIthDet;
 import com.B0cka.ege.dto.ConUserDto;
+import com.B0cka.ege.dto.LoginRequestDto;
 import com.B0cka.ege.service.AuthService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -93,7 +94,7 @@ public class AuthController {
     }
 
     @PostMapping("/authorise")
-    public ResponseEntity<AuthResponseDtoWIthDet> authoriseUser(@RequestBody @Valid ConUserDto conUserDto){
+    public ResponseEntity<AuthResponseDtoWIthDet> authoriseUser(@RequestBody @Valid LoginRequestDto conUserDto){
 
         AuthResponseDtoWIthDet response = authService.authoriseUser(conUserDto);
 

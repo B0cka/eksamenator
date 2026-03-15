@@ -36,6 +36,6 @@ public class UserEntity {
     @Email
     private String email;
 
-    @Transient
+    @Builder.Default
     private boolean enabled = false;
 }
