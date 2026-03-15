@@ -93,7 +93,7 @@ public class AuthController {
     }
 
     @PostMapping("/authorise")
-    public ResponseEntity<AuthResponseDtoWIthDet> authoriseUser(ConUserDto conUserDto){
+    public ResponseEntity<AuthResponseDtoWIthDet> authoriseUser(@RequestBody @Valid ConUserDto conUserDto){
 
         AuthResponseDtoWIthDet response = authService.authoriseUser(conUserDto);
 
