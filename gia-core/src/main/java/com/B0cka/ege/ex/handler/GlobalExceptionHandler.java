@@ -4,14 +4,19 @@ import com.B0cka.ege.dto.ErrorResponse;
 import com.B0cka.ege.ex.NotFoundException;
 import com.B0cka.ege.ex.UnauthorizedException;
 import jakarta.servlet.http.HttpServletRequest;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
+import org.springframework.web.bind.MissingRequestCookieException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import java.nio.file.AccessDeniedException;
 import java.time.LocalDateTime;
 
+@Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
@@ -20,7 +25,7 @@ public class GlobalExceptionHandler {
             UnauthorizedException ex,
             HttpServletRequest request
     ) {
-
+        log.warn("Unauthorized error path={} message={}", request.getRequestURI(), ex.getMessage());
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                 .body(new ErrorResponse(
                         LocalDateTime.now(),
@@ -37,7 +42,7 @@ public class GlobalExceptionHandler {
             NotFoundException ex,
             HttpServletRequest request
     ) {
-
+        log.warn("NotFound path={} message={}", request.getRequestURI(), ex.getMessage());
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body(new ErrorResponse(
                         LocalDateTime.now(),
@@ -48,34 +53,82 @@ public class GlobalExceptionHandler {
                 ));
     }
 
-    @ExceptionHandler(Exception.class)
-    public ResponseEntity<ErrorResponse> handleGeneric(
-            Exception ex,
-            HttpServletRequest request
-    ) {
-
-        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(new ErrorResponse(
-                        LocalDateTime.now(),
-                        500,
-                        "INTERNAL_SERVER_ERROR",
-                        "Что-то пошло не так",
-                        request.getRequestURI()
-                ));
-    }
-
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ErrorResponse> handleAccessDenied(
             AccessDeniedException ex,
             HttpServletRequest request
     ) {
-
+        log.error("Недостаточно прав={}", request.getRequestURI(), ex);
         return ResponseEntity.status(HttpStatus.FORBIDDEN)
                 .body(new ErrorResponse(
                         LocalDateTime.now(),
                         HttpStatus.FORBIDDEN.value(),
                         "FORBIDDEN",
                         "Недостаточно прав для доступа",
+                        request.getRequestURI()
+                ));
+    }
+
+    @ExceptionHandler(DataAccessException.class)
+    public ResponseEntity<ErrorResponse> handleDatabaseError(DataAccessException e, HttpServletRequest request) {
+        log.error("Database error path={}", request.getRequestURI(), e);
+        return ResponseEntity
+                .status(HttpStatus.SERVICE_UNAVAILABLE)
+                .body(new ErrorResponse(
+                        LocalDateTime.now(),
+                                HttpStatus.INTERNAL_SERVER_ERROR.value(),
+                        "DATABASE_ERROR",
+                        "Временные проблемы с базой данных. Попробуйте позже.",
+                        request.getRequestURI()
+
+                ));
+    }
+
+    @ExceptionHandler(MissingRequestCookieException.class)
+    public ResponseEntity<ErrorResponse> handleMissingCookie(MissingRequestCookieException e, HttpServletRequest request) {
+        log.warn("Missing cookie path={} cookie={}", request.getRequestURI(), e.getCookieName());
+        return ResponseEntity
+                .status(HttpStatus.UNAUTHORIZED)
+                .body(new ErrorResponse(
+                        LocalDateTime.now(),
+                        HttpStatus.UNAUTHORIZED.value(),
+                        "MISSING_COOKIE",
+                        "Отсутствует cookie: " + e.getCookieName(),
+                        request.getRequestURI()
+                ));
+    }
+
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<ErrorResponse> handleMethodNotSupported(HttpRequestMethodNotSupportedException e,
+                                                                  HttpServletRequest request) {
+        log.warn("Method not supported path={} method={} supported={}",
+                request.getRequestURI(),
+                request.getMethod(),
+                e.getSupportedHttpMethods());
+
+        return ResponseEntity
+                .status(HttpStatus.METHOD_NOT_ALLOWED)
+                .body(new ErrorResponse(
+                        LocalDateTime.now(),
+                        HttpStatus.METHOD_NOT_ALLOWED.value(),
+                        "METHOD_NOT_ALLOWED",
+                        "Метод запроса не поддерживается",
+                        request.getRequestURI()
+                ));
+    }
+
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<ErrorResponse> handleGeneric(
+            Exception ex,
+            HttpServletRequest request
+    ) {
+        log.error("Unexpected error path={}", request.getRequestURI(), ex);
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(new ErrorResponse(
+                        LocalDateTime.now(),
+                        500,
+                        "INTERNAL_SERVER_ERROR",
+                        "Что-то пошло не так",
                         request.getRequestURI()
                 ));
     }

@@ -53,8 +53,28 @@ public class TaskIdCache {
     }
 
     public Set<Long> getIdsByType(String type) {
-        Set<Long> ids = redisTemplate.opsForSet().members(KEY_PREFIX + type);
-        return ids != null ? ids : Collections.emptySet();
+        String key = KEY_PREFIX + type;
+
+        Set<Long> ids = redisTemplate.opsForSet().members(key);
+        if (ids != null && !ids.isEmpty()) {
+            log.info("TaskIdCache hit for type {}: {} ids", type, ids.size());
+            return ids;
+        }
+
+        log.warn("TaskIdCache miss for type {}, loading from DB", type);
+
+        List<Long> fromDb = taskRepository.findIdsByTaskType(type);
+        if (fromDb == null || fromDb.isEmpty()) {
+            log.warn("В БД нет задач для type={}", type);
+            return Collections.emptySet();
+        }
+
+        redisTemplate.delete(key);
+        redisTemplate.opsForSet().add(key, fromDb.toArray(new Long[0]));
+        redisTemplate.expire(key, 2, TimeUnit.HOURS);
+
+        log.info("TaskIdCache restored for type {} from DB: {} ids", type, fromDb.size());
+        return new HashSet<>(fromDb);
     }
 
 }

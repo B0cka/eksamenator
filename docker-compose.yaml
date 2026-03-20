@@ -20,7 +20,7 @@ services:
 #    build:
 #      context: .
 #      dockerfile: Dockerfile.backend
-    image: b0cka/ege-backend-security:0.9
+    image: b0cka/ege-backend-security:0.14
     restart: always
     depends_on:
       - db
@@ -34,7 +34,7 @@ services:
       SPRING_DATA_REDIS_PORT: 6379
       SPRING_PROFILES_ACTIVE: dev
       MAIL_SERVICE_URL: http://mail:8081
-      SITE_PATH: http://localhost:3000
+      SITE_PATH: https://eksamenator.ru
       PARSER_SERVICE_PATH: http://parser:8082
       FRONTEND_SITE_PATH: "/email-verify?token="
 
@@ -63,6 +63,3 @@ services:
     restart: always
     ports:
       - "8082:8082"
-
-volumes:
-  ege_pgdata:

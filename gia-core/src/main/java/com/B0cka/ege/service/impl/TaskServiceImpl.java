@@ -40,30 +40,43 @@ public class TaskServiceImpl implements TaskService {
 
         String userId = getCurrentUserId();
 
-        if(userRepository.findByExternalId(userId).isEmpty()){
-            throw new NotFoundException("Юзера с id " + userId + "не существует!");
+        if (userRepository.findByExternalId(userId).isEmpty()) {
+            throw new NotFoundException("Юзера с id " + userId + " не существует!");
         }
 
         Set<Long> allIds = taskIdCache.getIdsByType(type);
+        log.info("generateUniqueVariant: type={}, allIds={}", type, allIds.size());
 
-        if (allIds.isEmpty()) return Collections.emptyList();
+        if (allIds.isEmpty()) {
+            log.warn("Для type={} вообще нет задач", type);
+            return Collections.emptyList();
+        }
 
         Set<Long> solvedIds = userCache.getSolvedIds(userId);
+        log.info("generateUniqueVariant: userId={}, solvedIds={}", userId, solvedIds.size());
 
         List<Long> availableIds = new ArrayList<>(allIds);
         availableIds.removeAll(solvedIds);
 
+        log.info("generateUniqueVariant: availableIds after removeAll={}", availableIds.size());
+
         if (availableIds.isEmpty()) {
+            log.info("Пользователь {} исчерпал все задачи type={}, начинаю цикл заново", userId, type);
+
+            userCache.clearSolved(userId);
             availableIds = new ArrayList<>(allIds);
+
+            log.info("generateUniqueVariant: availableIds after refill={}", availableIds.size());
         }
 
         Collections.shuffle(availableIds);
 
         int limit = Math.min(count, availableIds.size());
-        List<Long> selectedIds = availableIds.subList(0, limit);
+        List<Long> selectedIds = new ArrayList<>(availableIds.subList(0, limit));
+
+        log.info("generateUniqueVariant: selectedIds={}", selectedIds.size());
 
         userCache.addSolvedToCache(userId, selectedIds);
-
         saveHistoryAsync(userId, selectedIds);
 
         List<TaskEntity> tasks = taskRepository.findAllById(selectedIds);

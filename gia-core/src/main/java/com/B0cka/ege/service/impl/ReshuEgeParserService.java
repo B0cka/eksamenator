@@ -1,5 +1,6 @@
 package com.B0cka.ege.service.impl;
 
+import com.B0cka.ege.component.TaskExternalIdCache;
 import com.B0cka.ege.component.TaskIdCache;
 import com.B0cka.ege.dto.RequestDto;
 import com.B0cka.ege.entity.TaskEntity;
@@ -17,10 +18,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
 
 import java.time.Duration;
-import java.util.List;
-import java.util.Optional;
+import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -38,6 +39,7 @@ public class ReshuEgeParserService implements AdminServiceLink {
 
     private final TaskRepository taskRepository;
     private final TaskIdCache taskIdCache;
+    private final TaskExternalIdCache taskExternalIdCache;
 
     private static final Pattern TYPE_PATTERN = Pattern.compile("Тип[\\s\\u00A0]+(\\d+)");
 
@@ -56,7 +58,40 @@ public class ReshuEgeParserService implements AdminServiceLink {
                         .bodyToFlux(TaskEntity.class)
                         .collectList()
                         .block();
-                 taskRepository.saveAll(taskEntities);
+
+                if (taskEntities == null || taskEntities.isEmpty()) {
+                    log.warn("Парсер вернул пустой список");
+                    return;
+                }
+
+                Map<String, TaskEntity> uniqueTasks = taskEntities.stream()
+                        .filter(Objects::nonNull)
+                        .filter(t -> t.getExternalId() != null && !t.getExternalId().isBlank())
+                        .collect(Collectors.toMap(
+                                TaskEntity::getExternalId,
+                                t -> t,
+                                (existing, replacement) -> existing,
+                                LinkedHashMap::new
+                        ));
+
+                List<String> externalIds = new ArrayList<>(uniqueTasks.keySet());
+
+                List<TaskEntity> existingTasks = taskRepository.findAllByExternalIdIn(externalIds);
+
+                Set<String> existingExternalIds = existingTasks.stream()
+                        .map(TaskEntity::getExternalId)
+                        .collect(Collectors.toSet());
+
+                List<TaskEntity> newTasks = uniqueTasks.values().stream()
+                        .filter(task -> !existingExternalIds.contains(task.getExternalId()))
+                        .toList();
+
+                log.info("Получено {} задач, после дедупликации {}, новых для сохранения {}",
+                        taskEntities.size(), uniqueTasks.size(), newTasks.size());
+
+                if (!newTasks.isEmpty()) {
+                    taskRepository.saveAll(newTasks);
+                }
                 Thread.sleep(1500);
             } catch (Exception e) {
                 log.error("Ошибка обработки");

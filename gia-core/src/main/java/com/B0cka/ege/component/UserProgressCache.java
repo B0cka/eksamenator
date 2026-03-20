@@ -45,6 +45,11 @@ public class UserProgressCache {
         return solvedFromDb;
     }
 
+    public void clearSolved(String userId) {
+        log.info("Сбрасываю кэш решённых задач для пользователя {}", userId);
+        redisTemplate.delete(getUserKey(userId));
+    }
+
     private String getUserKey(String userId) {
         return "ege:user:" + userId + ":solved";
     }
