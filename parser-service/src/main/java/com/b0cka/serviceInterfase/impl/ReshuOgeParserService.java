@@ -1,7 +1,7 @@
 package com.b0cka.serviceInterfase.impl;
 
 import com.b0cka.dto.TaskDto;
-import com.b0cka.serviceInterfase.ParserService;
+import com.b0cka.serviceInterfase.ParserOgeReshService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jsoup.Jsoup;
@@ -20,7 +20,7 @@ import java.util.regex.Pattern;
 @Service
 @RequiredArgsConstructor
 @Slf4j
-public class ReshuEgeParserService implements ParserService {
+public class ReshuOgeParserService implements ParserOgeReshService {
 
     @Value("${application.COOK.name}")
     private String COOKIES;
@@ -31,7 +31,7 @@ public class ReshuEgeParserService implements ParserService {
     private static final Pattern TYPE_PATTERN = Pattern.compile("Тип[\\s\\u00A0]+(\\d+)");
 
     @Override
-    public List<TaskDto> parseTasks(List<String> urls, String subjectName) {
+    public List<TaskDto> parseOgeTasks(List<String> urls, String subjectName) {
         log.info("Начинаю парсинг {} ссылок...", urls.size());
 
         List<TaskDto> result = new ArrayList<>();
@@ -53,7 +53,7 @@ public class ReshuEgeParserService implements ParserService {
         return result;
     }
 
-    private List<TaskDto> parseOnePage(String url, String name) throws Exception {
+    private List<TaskDto> parseOnePage(String url, String subjectName) throws Exception {
         List<TaskDto> tasks = new ArrayList<>();
 
         Document doc = Jsoup.connect(url)
@@ -75,14 +75,24 @@ public class ReshuEgeParserService implements ParserService {
             try {
                 TaskData t = parseBlock(block, doc);
                 if (t == null || t.externalId == null || t.externalId.isBlank()) continue;
-                if (t.text == null || t.text.length() < 5) continue;
+                if (t.mergedText == null || t.mergedText.length() < 3) continue;
+
+                SplitResult split = splitOgeTask(
+                        t.mergedText,
+                        t.taskType,
+                        t.bodyEl,
+                        t.taskTextRaw
+                );
 
                 TaskDto entity = TaskDto.builder()
                         .source("RESHU")
-                        .subject(name)
+                        .grade(9L)
+                        .subject(subjectName)
                         .externalId(t.externalId)
                         .taskType(t.taskType)
-                        .questionHtml(t.text)
+                        .formulation(split.formulation())
+                        .taskText(split.taskText())
+                        .questions(split.questions())
                         .answer(t.answer)
                         .solutionHtml(t.explanation)
                         .build();
@@ -99,10 +109,11 @@ public class ReshuEgeParserService implements ParserService {
     }
 
     private TaskData parseBlock(Element block, Document doc) {
-
         String externalId = "???";
         Element idEl = block.selectFirst(".prob_nums a");
-        if (idEl != null) externalId = cleanText(idEl.text());
+        if (idEl != null) {
+            externalId = cleanText(idEl.text());
+        }
 
         String taskType = null;
         Element numsEl = block.selectFirst(".prob_nums");
@@ -116,7 +127,7 @@ public class ReshuEgeParserService implements ParserService {
         }
 
         String instruction = "";
-        String blockId = block.id(); // maindivNNN
+        String blockId = block.id();
         String num = blockId.replace("maindiv", "");
         Element bodyEl = doc.selectFirst("#body" + num);
 
@@ -138,7 +149,7 @@ public class ReshuEgeParserService implements ParserService {
         if (context.isBlank()) context = extractNiceText(block.selectFirst(".probtext .pbody"));
         if (context.isBlank()) context = extractNiceText(block.selectFirst(".probtext"));
 
-        String text = mergeNoDupTopBottom(instruction, context);
+        String mergedText = mergeNoDupTopBottom(instruction, context);
 
         String answer = "СКРЫТ";
         String explanation = null;
@@ -150,7 +161,7 @@ public class ReshuEgeParserService implements ParserService {
 
         Element solEl = block.selectFirst(".solution");
         if (solEl != null) {
-            if ((answerEl == null) && solEl.text().contains("Ответ:")) {
+            if (answerEl == null && solEl.text().contains("Ответ:")) {
                 String txt = solEl.text();
                 answer = txt.substring(txt.lastIndexOf("Ответ:"))
                         .replace("Ответ:", "")
@@ -174,12 +185,231 @@ public class ReshuEgeParserService implements ParserService {
             answer = answer.trim();
         }
 
-        return new TaskData(externalId, text, answer, explanation, taskType);
+        return new TaskData(
+                9L,
+                externalId,
+                mergedText,
+                context,
+
+                answer,
+                explanation,
+                taskType,
+                bodyEl
+        );
+    }
+
+    /**
+     * Главная логика split для ОГЭ:
+     * 1. flex-table -> formulation + questions
+     * 2. типы 2/3/10/11/12 -> body: formulation+questions, probtext: taskText
+     * 3. типы 5/6 -> первые 2 блока в formulation, остальные в questions
+     * 4. типы 7/8/9 -> первый блок в formulation, остальные в questions
+     * 5. иначе всё в formulation
+     */
+    private SplitResult splitOgeTask(String mergedText, String taskType, Element bodyEl, String extractedTaskText) {
+        if (mergedText == null || mergedText.isBlank()) {
+            return new SplitResult("", "", "");
+        }
+
+        SplitResult flexSplit = splitOgeBodyByFlexTable(bodyEl);
+        if (flexSplit != null) {
+            return flexSplit;
+        }
+
+        if (isBodyPromptWithExternalTextType(taskType)) {
+            return splitBodyPromptAndQuestions(bodyEl, extractedTaskText);
+        }
+
+        if (isTwoPartPromptType(taskType)) {
+            return splitPromptAndRest(bodyEl, 2);
+        }
+
+        if (isOnePartPromptType(taskType)) {
+            return splitPromptAndRest(bodyEl, 1);
+        }
+
+        return new SplitResult(normalizeBlock(mergedText), "", "");
+    }
+
+    /**
+     * body = formulation + questions
+     * probtext = taskText
+     */
+    private boolean isBodyPromptWithExternalTextType(String taskType) {
+        return "2".equals(taskType)
+                || "3".equals(taskType)
+                || "10".equals(taskType)
+                || "11".equals(taskType)
+                || "12".equals(taskType);
+    }
+
+    /**
+     * первые 2 p = formulation
+     * остальные = questions
+     */
+    private boolean isTwoPartPromptType(String taskType) {
+        return "5".equals(taskType) || "6".equals(taskType);
+    }
+
+    /**
+     * первый p = formulation
+     * остальные = questions
+     */
+    private boolean isOnePartPromptType(String taskType) {
+        return "7".equals(taskType)
+                || "8".equals(taskType)
+                || "9".equals(taskType);
+    }
+
+    /**
+     * body -> formulation/questions
+     * probtext -> taskText
+     */
+    private SplitResult splitBodyPromptAndQuestions(Element bodyEl, String taskText) {
+        if (bodyEl == null) {
+            return new SplitResult("", normalizeBlock(taskText), "");
+        }
+
+        Element clone = bodyEl.clone();
+        clone.select(".solution, .prob_nums, .minor, .prob_answer, .answer").remove();
+
+        Elements ps = clone.select("p");
+
+        List<String> parts = new ArrayList<>();
+        for (Element p : ps) {
+            String txt = normalizeBlock(cleanText(p.text()));
+            if (!txt.isBlank()) {
+                parts.add(txt);
+            }
+        }
+
+        if (parts.isEmpty()) {
+            return new SplitResult("", normalizeBlock(taskText), "");
+        }
+
+        String formulation = parts.get(0);
+
+        StringBuilder questions = new StringBuilder();
+        for (int i = 1; i < parts.size(); i++) {
+            if (!parts.get(i).isBlank()) {
+                if (!questions.isEmpty()) questions.append("\n\n");
+                questions.append(parts.get(i));
+            }
+        }
+
+        return new SplitResult(
+                normalizeBlock(formulation),
+                normalizeBlock(taskText),
+                normalizeBlock(questions.toString())
+        );
+    }
+
+    /**
+     * flex-table:
+     * formulation = верхний текст
+     * questions = содержимое таблицы
+     */
+    private SplitResult splitOgeBodyByFlexTable(Element bodyEl) {
+        if (bodyEl == null) {
+            return null;
+        }
+
+        Element clone = bodyEl.clone();
+        Element flexTable = clone.selectFirst(".wrap_flex_table");
+
+        if (flexTable == null) {
+            return null;
+        }
+
+        Element topClone = clone.clone();
+        topClone.select(".wrap_flex_table").remove();
+        topClone.select(".wrap_scroll_table").remove();
+        topClone.select("p").prepend("\\n");
+        topClone.select("br").append("\\n");
+        topClone.select(".left_margin").prepend("\\n");
+
+        String formulation = normalizeNewlines(topClone.text());
+
+        StringBuilder questions = new StringBuilder();
+        Elements cols = flexTable.select(".wrap_flex_table_col");
+
+        for (Element col : cols) {
+            String colName = cleanText(col.select(".col_name").text());
+            if (!colName.isBlank()) {
+                if (!questions.isEmpty()) questions.append("\n\n");
+                questions.append(colName).append(":\n");
+            }
+
+            Element colContent = col.selectFirst(".col_content");
+            if (colContent != null) {
+                Element cc = colContent.clone();
+                cc.select("p").prepend("\\n");
+                cc.select("br").append("\\n");
+                cc.select(".left_margin").prepend("\\n");
+
+                String content = normalizeNewlines(cc.text());
+                if (!content.isBlank()) {
+                    questions.append(content);
+                }
+            }
+        }
+
+        return new SplitResult(
+                normalizeBlock(formulation),
+                "",
+                normalizeBlock(questions.toString())
+        );
+    }
+
+    /**
+     * первые N блоков = formulation
+     * остальные = questions
+     */
+    private SplitResult splitPromptAndRest(Element bodyEl, int formulationPartsCount) {
+        if (bodyEl == null) {
+            return new SplitResult("", "", "");
+        }
+
+        Element clone = bodyEl.clone();
+        clone.select(".solution, .prob_nums, .minor, .prob_answer, .answer").remove();
+
+        Elements ps = clone.select("p");
+
+        List<String> parts = new ArrayList<>();
+        for (Element p : ps) {
+            String txt = normalizeBlock(cleanText(p.text()));
+            if (!txt.isBlank()) {
+                parts.add(txt);
+            }
+        }
+
+        if (parts.isEmpty()) {
+            String raw = normalizeBlock(clone.text());
+            return new SplitResult(raw, "", "");
+        }
+
+        StringBuilder formulation = new StringBuilder();
+        StringBuilder questions = new StringBuilder();
+
+        for (int i = 0; i < parts.size(); i++) {
+            if (i < formulationPartsCount) {
+                if (!formulation.isEmpty()) formulation.append("\n\n");
+                formulation.append(parts.get(i));
+            } else {
+                if (!questions.isEmpty()) questions.append("\n\n");
+                questions.append(parts.get(i));
+            }
+        }
+
+        return new SplitResult(
+                normalizeBlock(formulation.toString()),
+                "",
+                normalizeBlock(questions.toString())
+        );
     }
 
     private String extractInstructionFromBody(Element bodyEl) {
         Element clone = bodyEl.clone();
-        // здесь не трогаем probtext — он обычно отдельно (#text<id>)
         clone.select(".solution, .prob_nums, .minor, .prob_answer, .answer").remove();
 
         Element flexTable = clone.selectFirst(".wrap_flex_table");
@@ -238,6 +468,15 @@ public class ReshuEgeParserService implements ParserService {
         return (a + "\n\n" + b).trim();
     }
 
+    private String normalizeBlock(String s) {
+        if (s == null) return "";
+        String t = s.trim();
+        t = t.replaceAll("[ \\t]+", " ");
+        t = t.replaceAll(" *\n *", "\n");
+        t = t.replaceAll("\n{3,}", "\n\n");
+        return t.trim();
+    }
+
     private String normalizeNewlines(String s) {
         if (s == null) return "";
         String t = cleanText(s)
@@ -278,9 +517,22 @@ public class ReshuEgeParserService implements ParserService {
                 found = true;
             }
         }
+
         if (found) clean = clean.substring(0, cutIndex);
         return clean.trim();
     }
 
-    private record TaskData(String externalId, String text, String answer, String explanation, String taskType) {}
+    private record TaskData(
+            Long grade,
+            String externalId,
+            String mergedText,
+
+            String taskTextRaw,
+            String answer,
+            String explanation,
+            String taskType,
+            Element bodyEl
+    ) {}
+
+    private record SplitResult(String formulation, String taskText, String questions) {}
 }

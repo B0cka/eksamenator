@@ -12,21 +12,20 @@ import java.util.Optional;
 @Repository
 public interface TaskRepository extends JpaRepository<TaskEntity, Long> {
 
-    boolean existsByExternalId(String externalId);
-
     @Query("SELECT t.id as id, t.taskType as taskType FROM TaskEntity t")
-    List<TaskIdAndType> findAllIdsAndTypes();
+    List<TaskIdTypeAndGrade> findAllIdsAndTypesAndGrades();
 
-    Optional<TaskEntity> findByExternalId(String externalId);
+    Optional<TaskEntity> findByExternalIdAndGrade(String externalId, Long grade);
 
     @Query("select t.externalId from TaskEntity t")
     List<String> findAllExternalIds();
 
     List<TaskEntity> findAllByExternalIdIn(List<String> externalIds);
 
-    interface TaskIdAndType {
+    interface TaskIdTypeAndGrade {
         Long getId();
         String getTaskType();
+        Long getGrade();
     }
 
     @Query("""
@@ -35,4 +34,12 @@ public interface TaskRepository extends JpaRepository<TaskEntity, Long> {
         where t.taskType = :type
         """)
     List<Long> findIdsByTaskType(@Param("type") String type);
+
+
+    @Query("""
+            select t.id
+            from TaskEntity t
+            where t.grade = :grade and t.taskType = :type
+            """)
+    List<Long> findIdsByGradeAndTaskType(@Param("grade") Long grade, @Param("type") String type);
 }

@@ -1,21 +1,23 @@
 
 package com.B0cka.ege.dto;
 
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import lombok.*;
 
-@Data
-@Builder
-@AllArgsConstructor
+@Getter
+@Setter
 @NoArgsConstructor
+@AllArgsConstructor
+@Builder
 public class TaskDto {
-    private Long id;
-    private String subject;
-    private String tag;
+
+    private Long grade;
+    private String subjectTag;
+    private String id;
+    private String wording;
     private String text;
-    private String correct;
+    private String questions;
+    private String answer;
     private String type;
-    private String solution;
+    private String solutionHtml;
+    private String source;
 }

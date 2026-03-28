@@ -11,6 +11,12 @@ import java.util.Set;
 @Repository
 public interface SolvedTaskRepository extends JpaRepository<SolvedTaskEntity, Long> {
 
-    @Query("SELECT s.taskId FROM SolvedTaskEntity s WHERE s.userId = :userId")
-    Set<Long> findTaskIdsByUserId(@Param("userId") String userId);
+    @Query("""
+        select s.taskId
+        from SolvedTaskEntity s
+        join TaskEntity t on t.id = s.taskId
+        where s.userId = :userId and t.grade = :grade
+    """)
+    Set<Long> findTaskIdsByUserIdAndGrade(@Param("userId") String userId,
+                                          @Param("grade") Long grade);
 }

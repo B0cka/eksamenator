@@ -156,3 +156,22 @@ databaseChangeLog:
                   defaultValueBoolean: false
                   constraints:
                     nullable: false
+  - changeSet:
+      id: add-grade-and-structured-fields-to-ege-tasks
+      author: timur
+      changes:
+        - addColumn:
+            tableName: ege_tasks
+            columns:
+              - column:
+                  name: grade
+                  type: bigint
+              - column:
+                  name: formulation
+                  type: TEXT
+              - column:
+                  name: task_text
+                  type: TEXT
+              - column:
+                  name: questions
+                  type: TEXT

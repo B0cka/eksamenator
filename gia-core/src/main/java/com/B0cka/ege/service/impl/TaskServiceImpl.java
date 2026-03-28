@@ -1,8 +1,8 @@
 package com.B0cka.ege.service.impl;
 
-import com.B0cka.ege.component.TaskDtoMapper;
 import com.B0cka.ege.component.TaskIdCache;
 import com.B0cka.ege.component.UserProgressCache;
+import com.B0cka.ege.component.mapper.TaskDtoMapper;
 import com.B0cka.ege.dto.TaskDto;
 import com.B0cka.ege.entity.SolvedTaskEntity;
 import com.B0cka.ege.entity.TaskEntity;
@@ -30,43 +30,38 @@ public class TaskServiceImpl implements TaskService {
 
     private final TaskRepository taskRepository;
     private final SolvedTaskRepository solvedTaskRepository;
-    private final TaskIdCache taskIdCache;
     private final UserProgressCache userCache;
     private final UserRepository userRepository;
-
+    private final TaskIdCache taskIdCache;
 
     @Override
-    public List<TaskDto> generateUniqueVariant(String type, int count) {
-
+    public List<TaskDto> generateUniqueVariantByGrade(Long grade, String type, int count) {
         String userId = getCurrentUserId();
 
         if (userRepository.findByExternalId(userId).isEmpty()) {
             throw new NotFoundException("Юзера с id " + userId + " не существует!");
         }
 
-        Set<Long> allIds = taskIdCache.getIdsByType(type);
-        log.info("generateUniqueVariant: type={}, allIds={}", type, allIds.size());
+       Set<Long> allIds = taskIdCache.getIdsByType(type, grade);
+
 
         if (allIds.isEmpty()) {
-            log.warn("Для type={} вообще нет задач", type);
-            return Collections.emptyList();
+            List<Long> taskIdCacheLong =  taskRepository.findIdsByGradeAndTaskType(grade, type);
+            if(taskIdCacheLong.isEmpty()) {
+                return Collections.emptyList();
+            }
+            allIds = Set.copyOf(taskIdCacheLong);
         }
 
-        Set<Long> solvedIds = userCache.getSolvedIds(userId);
-        log.info("generateUniqueVariant: userId={}, solvedIds={}", userId, solvedIds.size());
+        Set<Long> solvedIds = userCache.getSolvedIds(userId ,grade);
 
         List<Long> availableIds = new ArrayList<>(allIds);
         availableIds.removeAll(solvedIds);
 
-        log.info("generateUniqueVariant: availableIds after removeAll={}", availableIds.size());
-
         if (availableIds.isEmpty()) {
-            log.info("Пользователь {} исчерпал все задачи type={}, начинаю цикл заново", userId, type);
-
-            userCache.clearSolved(userId);
+            userCache.clearSolved(userId, grade);
             availableIds = new ArrayList<>(allIds);
 
-            log.info("generateUniqueVariant: availableIds after refill={}", availableIds.size());
         }
 
         Collections.shuffle(availableIds);
@@ -74,9 +69,7 @@ public class TaskServiceImpl implements TaskService {
         int limit = Math.min(count, availableIds.size());
         List<Long> selectedIds = new ArrayList<>(availableIds.subList(0, limit));
 
-        log.info("generateUniqueVariant: selectedIds={}", selectedIds.size());
-
-        userCache.addSolvedToCache(userId, selectedIds);
+        userCache.addSolvedToCache(userId, selectedIds, grade);
         saveHistoryAsync(userId, selectedIds);
 
         List<TaskEntity> tasks = taskRepository.findAllById(selectedIds);
@@ -88,9 +81,7 @@ public class TaskServiceImpl implements TaskService {
 
     @Async
     public void saveHistoryAsync(String userId, List<Long> taskIds) {
-
         try {
-
             List<SolvedTaskEntity> entities = taskIds.stream()
                     .map(taskId -> SolvedTaskEntity.builder()
                             .userId(userId)
@@ -100,13 +91,15 @@ public class TaskServiceImpl implements TaskService {
 
             solvedTaskRepository.saveAll(entities);
         } catch (Exception e) {
-            log.error("Ошибка при сохранении истории для юзера {}: {}", userId, e.getMessage());
+            log.error("Ошибка при сохранении истории для юзера {}: {}", userId, e.getMessage(), e);
         }
     }
 
     @Override
-    public TaskDto getTaskById(String taskId) {
-        TaskEntity task = taskRepository.findByExternalId(taskId).orElseThrow(() -> new NotFoundException("Такого задания нет"));
+    public TaskDto getTaskByIdAndGrade(String taskId, Long grade) {
+        TaskEntity task = taskRepository.findByExternalIdAndGrade(taskId, grade)
+                .orElseThrow(() -> new NotFoundException("Такого задания нет"));
+
         return TaskDtoMapper.fromEntity(task);
     }
 
@@ -116,5 +109,4 @@ public class TaskServiceImpl implements TaskService {
                 .getAuthentication()
                 .getPrincipal();
     }
-
 }

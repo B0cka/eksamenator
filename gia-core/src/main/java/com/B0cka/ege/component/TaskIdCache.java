@@ -9,7 +9,6 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
@@ -17,30 +16,27 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 @Slf4j
 public class TaskIdCache {
+
     private final TaskRepository taskRepository;
-
-    private final ConcurrentHashMap<String, List<Long>> cache = new ConcurrentHashMap<>();
-
     private final RedisTemplate<String, Long> redisTemplate;
 
-    private static final String KEY_PREFIX = "ege:tasks:type:";
+    private static final String KEY_PREFIX = "ege:tasks:grade:";
 
     @PostConstruct
     @Scheduled(fixedRate = 3600000)
     public void reg() {
         log.info("Обновление кэша задач в Redis...");
 
-        List<TaskRepository.TaskIdAndType> rows = taskRepository.findAllIdsAndTypes();
+        List<TaskRepository.TaskIdTypeAndGrade> rows = taskRepository.findAllIdsAndTypesAndGrades();
 
         Map<String, List<Long>> grouped = rows.stream()
+                .filter(r -> r.getGrade() != null && r.getTaskType() != null)
                 .collect(Collectors.groupingBy(
-                        TaskRepository.TaskIdAndType::getTaskType,
-                        Collectors.mapping(TaskRepository.TaskIdAndType::getId, Collectors.toList())
+                        r -> buildKey(r.getGrade(), r.getTaskType()),
+                        Collectors.mapping(TaskRepository.TaskIdTypeAndGrade::getId, Collectors.toList())
                 ));
 
-        grouped.forEach((type, ids) -> {
-            String key = KEY_PREFIX + type;
-
+        grouped.forEach((key, ids) -> {
             redisTemplate.delete(key);
 
             if (!ids.isEmpty()) {
@@ -49,23 +45,23 @@ public class TaskIdCache {
             }
         });
 
-        log.info("Готово! Обновлено {} типов задач в Redis.", grouped.size());
+        log.info("Готово! Обновлено {} ключей типов задач в Redis.", grouped.size());
     }
 
-    public Set<Long> getIdsByType(String type) {
-        String key = KEY_PREFIX + type;
+    public Set<Long> getIdsByType(String type, Long grade) {
+        String key = buildKey(grade, type);
 
         Set<Long> ids = redisTemplate.opsForSet().members(key);
         if (ids != null && !ids.isEmpty()) {
-            log.info("TaskIdCache hit for type {}: {} ids", type, ids.size());
+            log.info("TaskIdCache hit for grade={} type={}: {} ids", grade, type, ids.size());
             return ids;
         }
 
-        log.warn("TaskIdCache miss for type {}, loading from DB", type);
+        log.warn("TaskIdCache miss for grade={} type={}, loading from DB", grade, type);
 
-        List<Long> fromDb = taskRepository.findIdsByTaskType(type);
+        List<Long> fromDb = taskRepository.findIdsByGradeAndTaskType(grade, type);
         if (fromDb == null || fromDb.isEmpty()) {
-            log.warn("В БД нет задач для type={}", type);
+            log.warn("В БД нет задач для grade={} type={}", grade, type);
             return Collections.emptySet();
         }
 
@@ -73,8 +69,11 @@ public class TaskIdCache {
         redisTemplate.opsForSet().add(key, fromDb.toArray(new Long[0]));
         redisTemplate.expire(key, 2, TimeUnit.HOURS);
 
-        log.info("TaskIdCache restored for type {} from DB: {} ids", type, fromDb.size());
+        log.info("TaskIdCache restored for grade={} type={} from DB: {} ids", grade, type, fromDb.size());
         return new HashSet<>(fromDb);
     }
 
+    private String buildKey(Long grade, String type) {
+        return KEY_PREFIX + grade + ":type:" + type;
+    }
 }

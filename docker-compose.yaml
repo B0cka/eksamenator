@@ -20,7 +20,7 @@ services:
 #    build:
 #      context: .
 #      dockerfile: Dockerfile.backend
-    image: b0cka/ege-backend-security:0.14
+    image: b0cka/ege-backend-security:0.15
     restart: always
     depends_on:
       - db
@@ -36,6 +36,8 @@ services:
       MAIL_SERVICE_URL: http://mail:8081
       SITE_PATH: https://eksamenator.ru
       PARSER_SERVICE_PATH: http://parser:8082
+      PARSER_SERVICE_PATH_CONTROLLER_EGE: /parser/ege/rus/resh
+      PARSER_SERVICE_PATH_CONTROLLER_OGE: /parser/oge/rus/resh
       FRONTEND_SITE_PATH: "/email-verify?token="
 
     ports:
@@ -58,8 +60,10 @@ services:
 #    build:
 #      context: .
 #      dockerfile: Dockerfile.parser
-    image: b0cka/ege-parser-service:0.1
+    image: b0cka/ege-parser-service:0.2
     container_name: ege-parser-service
     restart: always
     ports:
       - "8082:8082"
+
+

@@ -6,7 +6,7 @@ import java.util.List;
 
 public interface TaskService {
 
-    List<TaskDto> generateUniqueVariant(String type, int count);
+    List<TaskDto> generateUniqueVariantByGrade(Long grade, String type, int count);
 
-    TaskDto getTaskById(String taskId);
+    TaskDto getTaskByIdAndGrade(String taskId, Long grade);
 }

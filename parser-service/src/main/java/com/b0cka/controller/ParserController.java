@@ -2,7 +2,8 @@ package com.b0cka.controller;
 
 import com.b0cka.dto.RequestDto;
 import com.b0cka.dto.TaskDto;
-import com.b0cka.serviceInterfase.ParserService;
+import com.b0cka.serviceInterfase.ParserEgeReshService;
+import com.b0cka.serviceInterfase.ParserOgeReshService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -16,11 +17,17 @@ import java.util.List;
 @RequiredArgsConstructor
 public class ParserController {
 
-    private final ParserService parserService;
+    private final ParserEgeReshService parserEgeReshService;
+    private final ParserOgeReshService parserOgeReshService;
 
     @PostMapping("ege/rus/resh")
     public List<TaskDto> parseReshuLinks(@RequestBody RequestDto requestDto){
-        return parserService.parseTasks(requestDto.getLinks(), "rus");
+        return parserEgeReshService.parseEgeTasks(requestDto.getLinks(), "rus");
+    }
+
+    @PostMapping("oge/rus/resh")
+    public List<TaskDto> parseReshuEgeLinks(@RequestBody RequestDto requestDto){
+        return parserOgeReshService.parseOgeTasks(requestDto.getLinks(), "rus");
     }
 
 }

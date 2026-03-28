@@ -4,7 +4,6 @@ import com.B0cka.ege.dto.TaskDto;
 import com.B0cka.ege.service.TaskService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -12,27 +11,23 @@ import java.util.List;
 @RestController
 @RequestMapping("/ege")
 @RequiredArgsConstructor
-public class TaskController {
+public class EgeTaskController {
 
     private final TaskService taskService;
 
     @PreAuthorize("hasRole('USER') or hasRole('CONUSER')")
-    @GetMapping("/userId/{type}/{count}")
+    @GetMapping("/tasks/{type}/{count}")
     public List<TaskDto> getTasks(
             @PathVariable String type,
             @PathVariable int count
     ) {
-
-        return taskService.generateUniqueVariant(type, count);
-
+        return taskService.generateUniqueVariantByGrade(11L, type, count);
     }
-    @PreAuthorize("hasRole('USER') or hasRole('CONUSER')")
-    @GetMapping("/tasks/{taskId}")
-    public TaskDto getTaskById(
-            @PathVariable String taskId
-    ) {
 
-        return taskService.getTaskById(taskId);
+    @PreAuthorize("hasRole('USER') or hasRole('CONUSER')")
+    @GetMapping("/task/{taskId}")
+    public TaskDto getTaskById(@PathVariable String taskId) {
+        return taskService.getTaskByIdAndGrade(taskId, 11L);
     }
 
     @PreAuthorize("hasRole('ADMIN') or hasRole('CONUSER')")
