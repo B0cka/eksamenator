@@ -1,16 +1,12 @@
-import com.B0cka.ege.component.security.SecurityConfig;
-import com.B0cka.ege.controller.AuthController;
-import com.B0cka.ege.dto.AuthResponseDtoWIthDet;
+import com.B0cka.ege.dto.AuthResponseDtoWithDetails;
 import com.B0cka.ege.service.AuthService;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 
-import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -32,7 +28,7 @@ class AuthControllerMockMvcTest {
 
     @Test
     void registerGuest_shouldReturn200AndSetCookie() throws Exception {
-        AuthResponseDtoWIthDet dto = AuthResponseDtoWIthDet.builder()
+        AuthResponseDtoWithDetails dto = AuthResponseDtoWithDetails.builder()
                 .userId("123")
                 .accessToken("access")
                 .refreshToken("refresh")
@@ -52,7 +48,7 @@ class AuthControllerMockMvcTest {
     @Test
     void authorise_shouldReturn200AndCookie() throws Exception {
 
-        AuthResponseDtoWIthDet dto = AuthResponseDtoWIthDet.builder()
+        AuthResponseDtoWithDetails dto = AuthResponseDtoWithDetails.builder()
                 .userId("123")
                 .accessToken("access")
                 .refreshToken("refresh")
@@ -78,7 +74,7 @@ class AuthControllerMockMvcTest {
     @Test
     void refresh_shouldReturnNewAccessAndNewCookie() throws Exception {
 
-        AuthResponseDtoWIthDet dto = AuthResponseDtoWIthDet.builder()
+        AuthResponseDtoWithDetails dto = AuthResponseDtoWithDetails.builder()
                 .userId("123")
                 .username("login")
                 .accessToken("newAccess")

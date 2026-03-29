@@ -12,34 +12,29 @@ import java.util.Optional;
 @Repository
 public interface TaskRepository extends JpaRepository<TaskEntity, Long> {
 
-    @Query("SELECT t.id as id, t.taskType as taskType FROM TaskEntity t")
-    List<TaskIdTypeAndGrade> findAllIdsAndTypesAndGrades();
+    @Query("SELECT t.id as id, t.taskType as taskType, t.grade as grade, t.subject as subject FROM TaskEntity t")
+    List<TaskIdTypeAndGradeAndSubject> findAllIdsAndTypesAndGradesAndSubject();
 
-    Optional<TaskEntity> findByExternalIdAndGrade(String externalId, Long grade);
+    Optional<TaskEntity> findByExternalIdAndGradeAndSubject(String externalId, Long grade, String subject
+    );
 
     @Query("select t.externalId from TaskEntity t")
     List<String> findAllExternalIds();
 
     List<TaskEntity> findAllByExternalIdIn(List<String> externalIds);
 
-    interface TaskIdTypeAndGrade {
+    interface TaskIdTypeAndGradeAndSubject {
         Long getId();
         String getTaskType();
         Long getGrade();
+        String getSubject();
     }
-
-    @Query("""
-        select t.id
-        from TaskEntity t
-        where t.taskType = :type
-        """)
-    List<Long> findIdsByTaskType(@Param("type") String type);
-
 
     @Query("""
             select t.id
             from TaskEntity t
-            where t.grade = :grade and t.taskType = :type
+            where t.grade = :grade and t.taskType = :type and t.subject = :subject
             """)
-    List<Long> findIdsByGradeAndTaskType(@Param("grade") Long grade, @Param("type") String type);
+    List<Long> findIdsByGradeAndTaskTypeAndSubject(@Param("grade") Long grade, @Param("type") String type, @Param("subject") String subject);
+
 }

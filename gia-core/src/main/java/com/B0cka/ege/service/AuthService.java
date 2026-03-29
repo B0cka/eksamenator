@@ -1,20 +1,20 @@
 package com.B0cka.ege.service;
 
-import com.B0cka.ege.dto.AuthResponseDtoWIthDet;
+import com.B0cka.ege.dto.AuthResponseDtoWithDetails;
 import com.B0cka.ege.dto.ConUserDto;
 import com.B0cka.ege.dto.LoginRequestDto;
 
 public interface AuthService {
 
-    AuthResponseDtoWIthDet registerGuest();
+    AuthResponseDtoWithDetails registerGuest();
 
-    AuthResponseDtoWIthDet createConUser(ConUserDto dto);
+    AuthResponseDtoWithDetails createConUser(ConUserDto dto);
 
-    AuthResponseDtoWIthDet verifyEmail(String token);
+    AuthResponseDtoWithDetails verifyEmail(String token);
 
-    AuthResponseDtoWIthDet refresh(String refreshToken);
+    AuthResponseDtoWithDetails refresh(String refreshToken);
 
     void logout(String refreshToken);
 
-    AuthResponseDtoWIthDet authoriseUser(LoginRequestDto dto);
+    AuthResponseDtoWithDetails authoriseUser(LoginRequestDto dto);
 }

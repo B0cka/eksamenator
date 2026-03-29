@@ -35,18 +35,18 @@ public class TaskServiceImpl implements TaskService {
     private final TaskIdCache taskIdCache;
 
     @Override
-    public List<TaskDto> generateUniqueVariantByGrade(Long grade, String type, int count) {
+    public List<TaskDto> generateUniqueVariantByGradeAndTypeAndSubject(Long grade, String type, int count, String subject) {
         String userId = getCurrentUserId();
 
         if (userRepository.findByExternalId(userId).isEmpty()) {
             throw new NotFoundException("Юзера с id " + userId + " не существует!");
         }
 
-       Set<Long> allIds = taskIdCache.getIdsByType(type, grade);
+       Set<Long> allIds = taskIdCache.getIdsByTypeAndGradeAndSubject(type, grade, subject);
 
 
         if (allIds.isEmpty()) {
-            List<Long> taskIdCacheLong =  taskRepository.findIdsByGradeAndTaskType(grade, type);
+            List<Long> taskIdCacheLong =  taskRepository.findIdsByGradeAndTaskTypeAndSubject(grade, type, subject);
             if(taskIdCacheLong.isEmpty()) {
                 return Collections.emptyList();
             }
@@ -79,6 +79,38 @@ public class TaskServiceImpl implements TaskService {
                 .collect(Collectors.toList());
     }
 
+    @Override
+    public List<TaskDto> pickTasksForVariant(Long grade, String type, int count, String subject) {
+
+        String userId = getCurrentUserId();
+
+        if (userRepository.findByExternalId(userId).isEmpty()) {
+            throw new NotFoundException("Юзера с id " + userId + " не существует!");
+        }
+
+        Set<Long> allIds = taskIdCache.getIdsByTypeAndGradeAndSubject(type, grade, subject);
+
+        if (allIds.isEmpty()) {
+            List<Long> taskIdCacheLong = taskRepository.findIdsByGradeAndTaskTypeAndSubject(grade, type, subject);
+            if (taskIdCacheLong.isEmpty()) {
+                return Collections.emptyList();
+            }
+            allIds = Set.copyOf(taskIdCacheLong);
+        }
+
+        List<Long> availableIds = new ArrayList<>(allIds);
+        Collections.shuffle(availableIds);
+
+        int limit = Math.min(count, availableIds.size());
+        List<Long> selectedIds = new ArrayList<>(availableIds.subList(0, limit));
+
+        List<TaskEntity> tasks = taskRepository.findAllById(selectedIds);
+
+        return tasks.stream()
+                .map(TaskDtoMapper::fromEntity)
+                .collect(Collectors.toList());
+    }
+
     @Async
     public void saveHistoryAsync(String userId, List<Long> taskIds) {
         try {
@@ -96,8 +128,8 @@ public class TaskServiceImpl implements TaskService {
     }
 
     @Override
-    public TaskDto getTaskByIdAndGrade(String taskId, Long grade) {
-        TaskEntity task = taskRepository.findByExternalIdAndGrade(taskId, grade)
+    public TaskDto getTaskByExternalIdAndGradeAndSubject(String taskId, Long grade, String subject) {
+        TaskEntity task = taskRepository.findByExternalIdAndGradeAndSubject(taskId, grade, subject)
                 .orElseThrow(() -> new NotFoundException("Такого задания нет"));
 
         return TaskDtoMapper.fromEntity(task);

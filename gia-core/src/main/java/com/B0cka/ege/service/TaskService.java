@@ -1,12 +1,15 @@
-package com.B0cka.ege.service;
+    package com.B0cka.ege.service;
 
-import com.B0cka.ege.dto.TaskDto;
+    import com.B0cka.ege.dto.TaskDto;
+    import com.B0cka.ege.entity.TaskEntity;
 
-import java.util.List;
+    import java.util.List;
 
-public interface TaskService {
+    public interface TaskService {
 
-    List<TaskDto> generateUniqueVariantByGrade(Long grade, String type, int count);
+        List<TaskDto> generateUniqueVariantByGradeAndTypeAndSubject(Long grade, String type, int count, String subject);
 
-    TaskDto getTaskByIdAndGrade(String taskId, Long grade);
-}
+        TaskDto getTaskByExternalIdAndGradeAndSubject(String taskId, Long grade, String subject);
+
+        List<TaskDto> pickTasksForVariant(Long grade, String type, int count, String subject);
+    }

@@ -8,7 +8,7 @@ import java.util.List;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class AuthResponseDtoWIthDet{
+public class AuthResponseDtoWithDetails {
 
     private String accessToken;
     private String refreshToken;

@@ -16,17 +16,18 @@ public class OgeTaskController {
     private final TaskService taskService;
 
     @PreAuthorize("hasRole('USER') or hasRole('CONUSER')")
-    @GetMapping("/tasks/{type}/{count}")
+    @GetMapping("/tasks/{type}/{count}/{subject}")
     public List<TaskDto> getTasks(
             @PathVariable String type,
-            @PathVariable int count
+            @PathVariable int count,
+            @PathVariable String subject
     ) {
-        return taskService.generateUniqueVariantByGrade(9L, type, count);
+        return taskService.generateUniqueVariantByGradeAndTypeAndSubject(9L, type, count, subject);
     }
 
     @PreAuthorize("hasRole('USER') or hasRole('CONUSER')")
-    @GetMapping("/task/{taskId}")
-    public TaskDto getTaskById(@PathVariable String taskId) {
-        return taskService.getTaskByIdAndGrade(taskId, 9L);
+    @GetMapping("/task/{taskId}/{subject}")
+    public TaskDto getTaskById(@PathVariable String taskId, @PathVariable String subject) {
+        return taskService.getTaskByExternalIdAndGradeAndSubject(taskId, 11L, subject);
     }
 }

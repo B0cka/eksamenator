@@ -175,3 +175,70 @@ databaseChangeLog:
               - column:
                   name: questions
                   type: TEXT
+
+  - changeSet:
+      id: add-unique-constraint-for-email
+      author: timur
+      changes:
+        - addUniqueConstraint:
+            tableName: users
+            columnNames: email
+            constraintName: uq_users_email
+
+  - changeSet:
+      id: create-variants
+      author: timur
+      changes:
+        - createTable:
+            tableName: variants
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: grade
+                  type: bigint
+              - column:
+                  name: subject
+                  type: varchar(255)
+
+  - changeSet:
+      id: create-variant-tasks
+      author: timur
+      changes:
+        - createTable:
+            tableName: variant_tasks
+            columns:
+              - column:
+                  name: variant_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_variant_tasks_variant
+                    references: variants(id)
+              - column:
+                  name: task_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_variant_tasks_task
+                    references: ege_tasks(id)
+
+        - createIndex:
+            indexName: idx_variant_tasks_variant
+            tableName: variant_tasks
+            columns:
+              - column:
+                  name: variant_id
+
+        - createIndex:
+            indexName: idx_variant_tasks_task
+            tableName: variant_tasks
+            columns:
+              - column:
+                  name: task_id
+

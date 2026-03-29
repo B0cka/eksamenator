@@ -27,13 +27,13 @@ public class TaskIdCache {
     public void reg() {
         log.info("Обновление кэша задач в Redis...");
 
-        List<TaskRepository.TaskIdTypeAndGrade> rows = taskRepository.findAllIdsAndTypesAndGrades();
+        List<TaskRepository.TaskIdTypeAndGradeAndSubject> rows = taskRepository.findAllIdsAndTypesAndGradesAndSubject();
 
         Map<String, List<Long>> grouped = rows.stream()
-                .filter(r -> r.getGrade() != null && r.getTaskType() != null)
+                .filter(r -> r.getGrade() != null && r.getTaskType() != null && r.getSubject() != null)
                 .collect(Collectors.groupingBy(
-                        r -> buildKey(r.getGrade(), r.getTaskType()),
-                        Collectors.mapping(TaskRepository.TaskIdTypeAndGrade::getId, Collectors.toList())
+                        r -> buildKey(r.getGrade(), r.getTaskType(), r.getSubject()),
+                        Collectors.mapping(TaskRepository.TaskIdTypeAndGradeAndSubject::getId, Collectors.toList())
                 ));
 
         grouped.forEach((key, ids) -> {
@@ -48,20 +48,20 @@ public class TaskIdCache {
         log.info("Готово! Обновлено {} ключей типов задач в Redis.", grouped.size());
     }
 
-    public Set<Long> getIdsByType(String type, Long grade) {
-        String key = buildKey(grade, type);
+    public Set<Long> getIdsByTypeAndGradeAndSubject(String type, Long grade, String  subject) {
+        String key = buildKey(grade, type, subject);
 
         Set<Long> ids = redisTemplate.opsForSet().members(key);
         if (ids != null && !ids.isEmpty()) {
-            log.info("TaskIdCache hit for grade={} type={}: {} ids", grade, type, ids.size());
+            log.info("TaskIdCache hit for grade={} type={} subject={}: {} ids", grade, type, subject, ids.size());
             return ids;
         }
 
-        log.warn("TaskIdCache miss for grade={} type={}, loading from DB", grade, type);
+        log.warn("TaskIdCache miss for grade={} type={} subject={}, loading from DB", grade, type, subject);
 
-        List<Long> fromDb = taskRepository.findIdsByGradeAndTaskType(grade, type);
+        List<Long> fromDb = taskRepository.findIdsByGradeAndTaskTypeAndSubject(grade, type, subject);
         if (fromDb == null || fromDb.isEmpty()) {
-            log.warn("В БД нет задач для grade={} type={}", grade, type);
+            log.warn("В БД нет задач для grade={} type={} subject={}", grade, type, subject);
             return Collections.emptySet();
         }
 
@@ -69,11 +69,11 @@ public class TaskIdCache {
         redisTemplate.opsForSet().add(key, fromDb.toArray(new Long[0]));
         redisTemplate.expire(key, 2, TimeUnit.HOURS);
 
-        log.info("TaskIdCache restored for grade={} type={} from DB: {} ids", grade, type, fromDb.size());
+        log.info("TaskIdCache restored for grade={} type={} subject={} from DB: {} ids", grade, type, subject, fromDb.size());
         return new HashSet<>(fromDb);
     }
 
-    private String buildKey(Long grade, String type) {
-        return KEY_PREFIX + grade + ":type:" + type;
+    private String buildKey(Long grade, String type, String subject) {
+        return KEY_PREFIX + grade + ":type:" + type + ":subject:" + subject;
     }
 }

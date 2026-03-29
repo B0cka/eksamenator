@@ -6,7 +6,7 @@ import com.B0cka.ege.component.security.JwtService;
 import com.B0cka.ege.component.security.RefreshTokenService;
 import com.B0cka.ege.dto.*;
 import com.B0cka.ege.entity.UserEntity;
-import com.B0cka.ege.ex.NotFoundException;
+import com.B0cka.ege.ex.ExistEmailException;
 import com.B0cka.ege.ex.UnauthorizedException;
 import com.B0cka.ege.repository.UserRepository;
 import com.B0cka.ege.service.AuthService;
@@ -22,7 +22,6 @@ import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
 
 @Slf4j
 @Service
@@ -44,7 +43,7 @@ public class AuthServiceImpl implements AuthService {
     private String FRONTEND_PATH;
 
     @Override
-    public AuthResponseDtoWIthDet registerGuest() {
+    public AuthResponseDtoWithDetails registerGuest() {
 
         String uuid = UUID.randomUUID().toString();
         String rawPassword = CredentialGenerator.generatePassword(8);
@@ -63,13 +62,16 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
-    public AuthResponseDtoWIthDet createConUser(ConUserDto dto) {
+    public AuthResponseDtoWithDetails createConUser(ConUserDto dto) {
+
+        if(userRepository.existsByEmail(dto.getEmail())){
+            throw new ExistEmailException("Аккаунт с почтой " + dto.getEmail() + " уже существует!");
+        }
 
         UserEntity user = getCurrentUser();
 
         user.setEmail(dto.getEmail());
         user.setPasswordHash(passwordEncoder.encode(dto.getPassword()));
-        log.info("LOGIN {}, DTO {} ", dto.getLogin(), dto);
         user.setUsername(dto.getLogin());
 
         String token = UUID.randomUUID().toString();
@@ -88,7 +90,7 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
-    public AuthResponseDtoWIthDet verifyEmail(String token) {
+    public AuthResponseDtoWithDetails verifyEmail(String token) {
 
         String userId = emailVerify.getUserId(token);
 
@@ -112,7 +114,7 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
-    public AuthResponseDtoWIthDet refresh(String refreshToken) {
+    public AuthResponseDtoWithDetails refresh(String refreshToken) {
 
         String userId = refreshTokenService.validateRefreshToken(refreshToken);
 
@@ -127,7 +129,7 @@ public class AuthServiceImpl implements AuthService {
 
         String newAccess = jwtService.generateToken(user.getExternalId(), user.getRoles());
 
-        return AuthResponseDtoWIthDet.builder()
+        return AuthResponseDtoWithDetails.builder()
                 .userId(user.getExternalId())
                 .username(user.getUsername())
                 .roles(user.getRoles())
@@ -144,7 +146,7 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
-    public AuthResponseDtoWIthDet authoriseUser(LoginRequestDto dto) {
+    public AuthResponseDtoWithDetails authoriseUser(LoginRequestDto dto) {
 
         UserEntity user;
 
@@ -179,12 +181,12 @@ public class AuthServiceImpl implements AuthService {
         return userRepository.findByExternalId(userId).orElseThrow();
     }
 
-    private AuthResponseDtoWIthDet buildAuthResponse(UserEntity user, String rawPassword) {
+    private AuthResponseDtoWithDetails buildAuthResponse(UserEntity user, String rawPassword) {
 
         String access = jwtService.generateToken(user.getExternalId(), user.getRoles());
         String refresh = refreshTokenService.createRefreshToken(user.getExternalId());
 
-        return AuthResponseDtoWIthDet.builder()
+        return AuthResponseDtoWithDetails.builder()
                 .userId(user.getExternalId())
                 .accessToken(access)
                 .roles(user.getRoles())

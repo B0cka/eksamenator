@@ -1,8 +1,7 @@
 import com.B0cka.ege.component.EmailVerify;
 import com.B0cka.ege.component.security.JwtService;
 import com.B0cka.ege.component.security.RefreshTokenService;
-import com.B0cka.ege.dto.AuthResponseDto;
-import com.B0cka.ege.dto.AuthResponseDtoWIthDet;
+import com.B0cka.ege.dto.AuthResponseDtoWithDetails;
 import com.B0cka.ege.dto.ConUserDto;
 import com.B0cka.ege.entity.UserEntity;
 import com.B0cka.ege.repository.UserRepository;
@@ -57,7 +56,7 @@ class AuthServiceImplTest {
         when(jwtService.generateToken(any(), any())).thenReturn("access-token");
         when(refreshTokenService.createRefreshToken(any())).thenReturn("refresh-token");
 
-        AuthResponseDtoWIthDet response = authService.registerGuest();
+        AuthResponseDtoWithDetails response = authService.registerGuest();
 
         assertNotNull(response);
         assertEquals("access-token", response.getAccessToken());
@@ -90,7 +89,7 @@ class AuthServiceImplTest {
 
         ConUserDto dto = new ConUserDto("mail@test.com", "newLogin", "12345");
 
-        AuthResponseDtoWIthDet response = authService.createConUser(dto);
+        AuthResponseDtoWithDetails response = authService.createConUser(dto);
 
         assertEquals("mail@test.com", user.getEmail());
         assertEquals("newLogin", user.getUsername());
@@ -117,7 +116,7 @@ class AuthServiceImplTest {
         when(jwtService.generateToken(any(), any()))
                 .thenReturn("new-access");
 
-        AuthResponseDtoWIthDet response = authService.refresh("refresh");
+        AuthResponseDtoWithDetails response = authService.refresh("refresh");
 
         assertEquals("new-access", response.getAccessToken());
     }

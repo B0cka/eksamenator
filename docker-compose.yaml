@@ -16,32 +16,32 @@ services:
     ports:
       - "6379:6379"
 
-  app:
-#    build:
-#      context: .
-#      dockerfile: Dockerfile.backend
-    image: b0cka/ege-backend-security:0.15
-    restart: always
-    depends_on:
-      - db
-      - redis
-      - mail
-    environment:
-      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/ege
-      SPRING_DATASOURCE_USERNAME: postgres
-      SPRING_DATASOURCE_PASSWORD: postgres
-      SPRING_DATA_REDIS_HOST: redis
-      SPRING_DATA_REDIS_PORT: 6379
-      SPRING_PROFILES_ACTIVE: dev
-      MAIL_SERVICE_URL: http://mail:8081
-      SITE_PATH: https://eksamenator.ru
-      PARSER_SERVICE_PATH: http://parser:8082
-      PARSER_SERVICE_PATH_CONTROLLER_EGE: /parser/ege/rus/resh
-      PARSER_SERVICE_PATH_CONTROLLER_OGE: /parser/oge/rus/resh
-      FRONTEND_SITE_PATH: "/email-verify?token="
-
-    ports:
-      - "8080:8080"
+#  app:
+##    build:
+##      context: .
+##      dockerfile: Dockerfile.backend
+#    image: b0cka/ege-backend-security:0.15
+#    restart: always
+#    depends_on:
+#      - db
+#      - redis
+#      - mail
+#    environment:
+#      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/ege
+#      SPRING_DATASOURCE_USERNAME: postgres
+#      SPRING_DATASOURCE_PASSWORD: postgres
+#      SPRING_DATA_REDIS_HOST: redis
+#      SPRING_DATA_REDIS_PORT: 6379
+#      SPRING_PROFILES_ACTIVE: dev
+#      MAIL_SERVICE_URL: http://mail:8081
+#      SITE_PATH: https://eksamenator.ru
+#      PARSER_SERVICE_PATH: http://parser:8082
+#      PARSER_SERVICE_PATH_CONTROLLER_EGE: /parser/ege/rus/resh
+#      PARSER_SERVICE_PATH_CONTROLLER_OGE: /parser/oge/rus/resh
+#      FRONTEND_SITE_PATH: "/email-verify?token="
+#
+#    ports:
+#      - "8080:8080"
 
   mail:
 #    build:

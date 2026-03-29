@@ -1,9 +1,7 @@
 package com.B0cka.ege.dto;
 
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import io.swagger.v3.oas.annotations.media.Schema;
+import lombok.*;
 
 import java.util.List;
 
@@ -11,9 +9,17 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
+@Schema(description = "Ответ на запрос генерации варианта")
 public class VariantResponseDto {
 
-    private List<TaskDto> taskDtos;
-    private Long Id;
+    @Schema(
+            description = "Идентификатор сохранённого варианта",
+            example = "6"
+    )
+    private Long id;
 
+    @Schema(
+            description = "Список задач, вошедших в вариант"
+    )
+    private List<TaskDto> taskDtos;
 }

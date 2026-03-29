@@ -1,6 +1,7 @@
 package com.B0cka.ege.ex.handler;
 
 import com.B0cka.ege.dto.ErrorResponse;
+import com.B0cka.ege.ex.ExistEmailException;
 import com.B0cka.ege.ex.NotFoundException;
 import com.B0cka.ege.ex.UnauthorizedException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -13,7 +14,7 @@ import org.springframework.web.bind.MissingRequestCookieException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
-import java.nio.file.AccessDeniedException;
+import org.springframework.security.access.AccessDeniedException;
 import java.time.LocalDateTime;
 
 @Slf4j
@@ -76,7 +77,7 @@ public class GlobalExceptionHandler {
                 .status(HttpStatus.SERVICE_UNAVAILABLE)
                 .body(new ErrorResponse(
                         LocalDateTime.now(),
-                                HttpStatus.INTERNAL_SERVER_ERROR.value(),
+                        HttpStatus.SERVICE_UNAVAILABLE.value(),
                         "DATABASE_ERROR",
                         "Временные проблемы с базой данных. Попробуйте позже.",
                         request.getRequestURI()
@@ -113,6 +114,20 @@ public class GlobalExceptionHandler {
                         HttpStatus.METHOD_NOT_ALLOWED.value(),
                         "METHOD_NOT_ALLOWED",
                         "Метод запроса не поддерживается",
+                        request.getRequestURI()
+                ));
+    }
+
+    @ExceptionHandler(ExistEmailException.class)
+    public ResponseEntity<ErrorResponse> handleExistEmail(ExistEmailException e, HttpServletRequest request) {
+        log.warn("Email already exists path={} message={}", request.getRequestURI(), e.getMessage());
+        return ResponseEntity
+                .status(HttpStatus.CONFLICT)
+                .body(new ErrorResponse(
+                        LocalDateTime.now(),
+                        HttpStatus.CONFLICT.value(),
+                        "ALREADY_EXIST_EMAIL",
+                        e.getMessage(),
                         request.getRequestURI()
                 ));
     }

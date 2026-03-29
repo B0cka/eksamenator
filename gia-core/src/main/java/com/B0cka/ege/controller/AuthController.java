@@ -1,6 +1,6 @@
 package com.B0cka.ege.controller;
 
-import com.B0cka.ege.dto.AuthResponseDtoWIthDet;
+import com.B0cka.ege.dto.AuthResponseDtoWithDetails;
 import com.B0cka.ege.dto.ConUserDto;
 import com.B0cka.ege.dto.LoginRequestDto;
 import com.B0cka.ege.service.AuthService;
@@ -23,28 +23,28 @@ public class AuthController {
     private final AuthService authService;
 
     @PostMapping("/guest")
-    public ResponseEntity<AuthResponseDtoWIthDet> registerGuest() {
-        AuthResponseDtoWIthDet response = authService.registerGuest();
+    public ResponseEntity<AuthResponseDtoWithDetails> registerGuest() {
+        AuthResponseDtoWithDetails response = authService.registerGuest();
         String token = response.getRefreshToken();
         response.setRefreshToken("");
         return buildAuthResponse(response, token);
     }
 
     @PostMapping("/conscious")
-    public ResponseEntity<AuthResponseDtoWIthDet> createConscious(
+    public ResponseEntity<AuthResponseDtoWithDetails> createConscious(
             @Valid @RequestBody ConUserDto dto
     ) {
-        AuthResponseDtoWIthDet response = authService.createConUser(dto);
+        AuthResponseDtoWithDetails response = authService.createConUser(dto);
         String token = response.getRefreshToken();
         response.setRefreshToken("");
         return buildAuthResponse(response, token);
     }
 
     @GetMapping("/verify")
-    public ResponseEntity<AuthResponseDtoWIthDet> verify(
+    public ResponseEntity<AuthResponseDtoWithDetails> verify(
             @RequestParam String token
     ) {
-        AuthResponseDtoWIthDet response = authService.verifyEmail(token);
+        AuthResponseDtoWithDetails response = authService.verifyEmail(token);
         log.info("RESPONSE {}" , response);
         String tokenService = response.getRefreshToken();
         response.setRefreshToken("");
@@ -52,11 +52,11 @@ public class AuthController {
     }
 
     @PostMapping("/refresh")
-    public ResponseEntity<AuthResponseDtoWIthDet> refresh(
+    public ResponseEntity<AuthResponseDtoWithDetails> refresh(
             @CookieValue("refreshToken") String refreshToken
     ) {
 
-        AuthResponseDtoWIthDet response = authService.refresh(refreshToken);
+        AuthResponseDtoWithDetails response = authService.refresh(refreshToken);
 
         String newRefresh = response.getRefreshToken();
         response.setRefreshToken("");
@@ -94,9 +94,9 @@ public class AuthController {
     }
 
     @PostMapping("/authorise")
-    public ResponseEntity<AuthResponseDtoWIthDet> authoriseUser(@RequestBody @Valid LoginRequestDto conUserDto){
+    public ResponseEntity<AuthResponseDtoWithDetails> authoriseUser(@RequestBody @Valid LoginRequestDto conUserDto){
 
-        AuthResponseDtoWIthDet response = authService.authoriseUser(conUserDto);
+        AuthResponseDtoWithDetails response = authService.authoriseUser(conUserDto);
 
         String newRefresh = response.getRefreshToken();
         response.setRefreshToken("");
@@ -105,7 +105,7 @@ public class AuthController {
 
     }
 
-    private ResponseEntity<AuthResponseDtoWIthDet> buildAuthResponse(AuthResponseDtoWIthDet response, String token) {
+    private ResponseEntity<AuthResponseDtoWithDetails> buildAuthResponse(AuthResponseDtoWithDetails response, String token) {
 
         return ResponseEntity.ok()
                 .header(HttpHeaders.SET_COOKIE,
