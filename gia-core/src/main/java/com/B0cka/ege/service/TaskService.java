@@ -1,7 +1,6 @@
     package com.B0cka.ege.service;
 
-    import com.B0cka.ege.dto.TaskDto;
-    import com.B0cka.ege.entity.TaskEntity;
+    import com.B0cka.ege.dto.response.TaskDto;
 
     import java.util.List;
 

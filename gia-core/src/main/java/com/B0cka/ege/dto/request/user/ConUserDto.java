@@ -1,6 +1,6 @@
-package com.B0cka.ege.dto;
+package com.B0cka.ege.dto.request.user;
 
-import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Email;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -10,10 +10,10 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class LoginRequestDto {
-    @NotBlank
-    private String identifier;
+public class ConUserDto {
 
-    @NotBlank
+    @Email
+    private String email;
+    private String login;
     private String password;
 }

@@ -15,12 +15,6 @@ public interface TaskRepository extends JpaRepository<TaskEntity, Long> {
     @Query("SELECT t.id as id, t.taskType as taskType, t.grade as grade, t.subject as subject FROM TaskEntity t")
     List<TaskIdTypeAndGradeAndSubject> findAllIdsAndTypesAndGradesAndSubject();
 
-    Optional<TaskEntity> findByExternalIdAndGradeAndSubject(String externalId, Long grade, String subject
-    );
-
-    @Query("select t.externalId from TaskEntity t")
-    List<String> findAllExternalIds();
-
     List<TaskEntity> findAllByExternalIdIn(List<String> externalIds);
 
     interface TaskIdTypeAndGradeAndSubject {
@@ -36,5 +30,20 @@ public interface TaskRepository extends JpaRepository<TaskEntity, Long> {
             where t.grade = :grade and t.taskType = :type and t.subject = :subject
             """)
     List<Long> findIdsByGradeAndTaskTypeAndSubject(@Param("grade") Long grade, @Param("type") String type, @Param("subject") String subject);
+
+    @Query("""
+        select t.id as id, t.externalId as externalId, t.grade as grade, t.subject as subject
+        from TaskEntity t
+        """)
+    List<TaskIdExternalIdGradeAndSubject> findAllIdsExternalIdsGradesAndSubjects();
+
+    Optional<TaskEntity> findByExternalIdAndGradeAndSubject(String externalId, Long grade, String subject);
+
+    interface TaskIdExternalIdGradeAndSubject {
+        Long getId();
+        String getExternalId();
+        Long getGrade();
+        String getSubject();
+    }
 
 }

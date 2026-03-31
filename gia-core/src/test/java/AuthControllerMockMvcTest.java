@@ -1,4 +1,4 @@
-import com.B0cka.ege.dto.AuthResponseDtoWithDetails;
+import com.B0cka.ege.dto.response.AuthResponseDtoWithDetails;
 import com.B0cka.ege.service.AuthService;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Test;

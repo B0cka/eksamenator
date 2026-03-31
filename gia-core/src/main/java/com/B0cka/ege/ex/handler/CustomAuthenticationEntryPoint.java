@@ -1,6 +1,6 @@
 package com.B0cka.ege.ex.handler;
 
-import com.B0cka.ege.dto.ErrorResponse;
+import com.B0cka.ege.dto.response.ErrorResponse;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;

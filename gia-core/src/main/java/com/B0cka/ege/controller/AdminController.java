@@ -1,6 +1,6 @@
 package com.B0cka.ege.controller;
 
-import com.B0cka.ege.dto.LoadLinkDto;
+import com.B0cka.ege.dto.request.LoadLinkDto;
 
 import com.B0cka.ege.service.AdminServiceLink;
 import lombok.RequiredArgsConstructor;

@@ -1,4 +1,4 @@
-package com.B0cka.ege.dto;
+package com.B0cka.ege.dto.response;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.*;

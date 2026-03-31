@@ -20,7 +20,7 @@ services:
 ##    build:
 ##      context: .
 ##      dockerfile: Dockerfile.backend
-#    image: b0cka/ege-backend-security:0.15
+#    image: b0cka/ege-backend-security:0.16
 #    restart: always
 #    depends_on:
 #      - db

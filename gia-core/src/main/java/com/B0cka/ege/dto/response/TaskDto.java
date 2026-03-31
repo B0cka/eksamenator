@@ -1,5 +1,5 @@
 
-package com.B0cka.ege.dto;
+package com.B0cka.ege.dto.response;
 
 import lombok.*;
 

@@ -1,6 +1,6 @@
 package com.B0cka.ege.controller;
 
-import com.B0cka.ege.dto.TaskDto;
+import com.B0cka.ege.dto.response.TaskDto;
 import com.B0cka.ege.service.TaskService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;

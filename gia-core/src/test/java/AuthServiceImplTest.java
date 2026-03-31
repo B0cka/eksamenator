@@ -1,8 +1,8 @@
-import com.B0cka.ege.component.EmailVerify;
+import com.B0cka.ege.component.security.EmailVerify;
 import com.B0cka.ege.component.security.JwtService;
 import com.B0cka.ege.component.security.RefreshTokenService;
-import com.B0cka.ege.dto.AuthResponseDtoWithDetails;
-import com.B0cka.ege.dto.ConUserDto;
+import com.B0cka.ege.dto.response.AuthResponseDtoWithDetails;
+import com.B0cka.ege.dto.request.user.ConUserDto;
 import com.B0cka.ege.entity.UserEntity;
 import com.B0cka.ege.repository.UserRepository;
 import com.B0cka.ege.service.MailService;

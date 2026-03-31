@@ -1,4 +1,4 @@
-package com.B0cka.ege.component;
+package com.B0cka.ege.component.security;
 
 import org.springframework.stereotype.Component;
 

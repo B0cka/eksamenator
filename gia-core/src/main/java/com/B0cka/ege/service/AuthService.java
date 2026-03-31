@@ -1,8 +1,8 @@
 package com.B0cka.ege.service;
 
-import com.B0cka.ege.dto.AuthResponseDtoWithDetails;
-import com.B0cka.ege.dto.ConUserDto;
-import com.B0cka.ege.dto.LoginRequestDto;
+import com.B0cka.ege.dto.response.AuthResponseDtoWithDetails;
+import com.B0cka.ege.dto.request.user.ConUserDto;
+import com.B0cka.ege.dto.request.user.LoginRequestDto;
 
 public interface AuthService {
 

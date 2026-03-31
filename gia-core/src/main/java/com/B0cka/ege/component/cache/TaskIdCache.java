@@ -1,4 +1,4 @@
-package com.B0cka.ege.component;
+package com.B0cka.ege.component.cache;
 
 import com.B0cka.ege.repository.TaskRepository;
 import jakarta.annotation.PostConstruct;
@@ -48,7 +48,7 @@ public class TaskIdCache {
         log.info("Готово! Обновлено {} ключей типов задач в Redis.", grouped.size());
     }
 
-    public Set<Long> getIdsByTypeAndGradeAndSubject(String type, Long grade, String  subject) {
+    public Set<Long> getIdsByTypeAndGradeAndSubject(String type, Long grade, String subject) {
         String key = buildKey(grade, type, subject);
 
         Set<Long> ids = redisTemplate.opsForSet().members(key);

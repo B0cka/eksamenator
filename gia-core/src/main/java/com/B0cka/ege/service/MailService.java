@@ -1,6 +1,6 @@
 package com.B0cka.ege.service;
 
-import com.B0cka.ege.dto.EmailRequest;
+import com.B0cka.ege.dto.request.user.EmailRequest;
 
 public interface MailService {
 

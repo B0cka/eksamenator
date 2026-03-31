@@ -1,9 +1,9 @@
 package com.B0cka.ege.service.impl;
 
-import com.B0cka.ege.component.TaskIdCache;
-import com.B0cka.ege.component.UserProgressCache;
+import com.B0cka.ege.component.cache.TaskIdCache;
+import com.B0cka.ege.component.cache.UserProgressCache;
 import com.B0cka.ege.component.mapper.TaskDtoMapper;
-import com.B0cka.ege.dto.TaskDto;
+import com.B0cka.ege.dto.response.TaskDto;
 import com.B0cka.ege.entity.SolvedTaskEntity;
 import com.B0cka.ege.entity.TaskEntity;
 import com.B0cka.ege.ex.NotFoundException;
@@ -53,13 +53,13 @@ public class TaskServiceImpl implements TaskService {
             allIds = Set.copyOf(taskIdCacheLong);
         }
 
-        Set<Long> solvedIds = userCache.getSolvedIds(userId ,grade);
+        Set<Long> solvedIds = userCache.getSolvedIds(userId ,grade, subject);
 
         List<Long> availableIds = new ArrayList<>(allIds);
         availableIds.removeAll(solvedIds);
 
         if (availableIds.isEmpty()) {
-            userCache.clearSolved(userId, grade);
+            userCache.clearSolved(userId, grade, subject);
             availableIds = new ArrayList<>(allIds);
 
         }
@@ -69,8 +69,8 @@ public class TaskServiceImpl implements TaskService {
         int limit = Math.min(count, availableIds.size());
         List<Long> selectedIds = new ArrayList<>(availableIds.subList(0, limit));
 
-        userCache.addSolvedToCache(userId, selectedIds, grade);
-        saveHistoryAsync(userId, selectedIds);
+        userCache.addSolvedToCache(userId, selectedIds, grade, subject);
+        saveHistoryAsync(userId, selectedIds,grade, subject);
 
         List<TaskEntity> tasks = taskRepository.findAllById(selectedIds);
 
@@ -112,12 +112,18 @@ public class TaskServiceImpl implements TaskService {
     }
 
     @Async
-    public void saveHistoryAsync(String userId, List<Long> taskIds) {
+    public void saveHistoryAsync(String userId, List<Long> taskIds, Long grade, String subject) {
         try {
-            List<SolvedTaskEntity> entities = taskIds.stream()
-                    .map(taskId -> SolvedTaskEntity.builder()
+            List<TaskEntity> tasks = taskRepository.findAllById(taskIds);
+
+            List<SolvedTaskEntity> entities = tasks.stream()
+                    .map(task -> SolvedTaskEntity.builder()
                             .userId(userId)
-                            .taskId(taskId)
+                            .taskId(task.getId())
+                            .externalId(task.getExternalId())
+                            .myself(false)
+                            .correct(null)
+                            .answeredAt(java.time.LocalDateTime.now())
                             .build())
                     .toList();
 

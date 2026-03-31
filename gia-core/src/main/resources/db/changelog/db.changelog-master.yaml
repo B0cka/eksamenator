@@ -242,3 +242,142 @@ databaseChangeLog:
               - column:
                   name: task_id
 
+  - changeSet:
+      id: extend-solved-tasks-for-progress-and-history
+      author: timur
+      changes:
+        - addColumn:
+            tableName: solved_tasks
+            columns:
+              - column:
+                  name: external_id
+                  type: varchar(255)
+              - column:
+                  name: myself
+                  type: boolean
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+              - column:
+                  name: right
+                  type: boolean
+
+        - createIndex:
+            indexName: idx_solved_user_solved_at
+            tableName: solved_tasks
+            columns:
+              - column:
+                  name: user_id
+              - column:
+                  name: solved_at
+  - changeSet:
+      id: rename-right-to-correct-in-solved-tasks
+      author: timur
+      changes:
+        - renameColumn:
+            tableName: solved_tasks
+            oldColumnName: right
+            newColumnName: correct
+            columnDataType: boolean
+  - changeSet:
+      id: create-variant-submissions
+      author: timur
+      changes:
+        - createTable:
+            tableName: variant_submissions
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: variant_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+              - column:
+                  name: user_id
+                  type: varchar(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: submitted_at
+                  type: timestamp
+                  defaultValueDate: current_timestamp
+                  constraints:
+                    nullable: false
+
+        - addForeignKeyConstraint:
+            baseTableName: variant_submissions
+            baseColumnNames: variant_id
+            referencedTableName: variants
+            referencedColumnNames: id
+            constraintName: fk_variant_submissions_variant
+
+  - changeSet:
+      id: create-variant-answers
+      author: timur
+      changes:
+        - createTable:
+            tableName: variant_answers
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: submission_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+              - column:
+                  name: external_id
+                  type: varchar(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: correct
+                  type: boolean
+
+        - addForeignKeyConstraint:
+            baseTableName: variant_answers
+            baseColumnNames: submission_id
+            referencedTableName: variant_submissions
+            referencedColumnNames: id
+            constraintName: fk_variant_answers_submission
+  - changeSet:
+      id: add-unique-constraint-to-variant-tasks
+      author: timur
+      changes:
+        - addUniqueConstraint:
+            tableName: variant_tasks
+            columnNames: variant_id, task_id
+            constraintName: uq_variant_task_pair
+  - changeSet:
+      id: add-index-to-variant-answers-submission
+      author: timur
+      changes:
+        - createIndex:
+            indexName: idx_variant_answers_submission
+            tableName: variant_answers
+            columns:
+              - column:
+                  name: submission_id
+  - changeSet:
+      id: add-index-to-variant-submissions-user-time
+      author: timur
+      changes:
+        - createIndex:
+            indexName: idx_variant_submissions_user_time
+            tableName: variant_submissions
+            columns:
+              - column:
+                  name: user_id
+              - column:
+                  name: submitted_at
