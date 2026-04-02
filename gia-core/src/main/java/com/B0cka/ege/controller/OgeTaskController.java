@@ -28,6 +28,6 @@ public class OgeTaskController {
     @PreAuthorize("hasRole('USER') or hasRole('CONUSER')")
     @GetMapping("/task/{taskId}/{subject}")
     public TaskDto getTaskById(@PathVariable String taskId, @PathVariable String subject) {
-        return taskService.getTaskByExternalIdAndGradeAndSubject(taskId, 11L, subject);
+        return taskService.getTaskByExternalIdAndGradeAndSubject(taskId, 9L, subject);
     }
 }
