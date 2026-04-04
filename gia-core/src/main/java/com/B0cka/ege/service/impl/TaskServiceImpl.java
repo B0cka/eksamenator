@@ -1,11 +1,13 @@
 package com.B0cka.ege.service.impl;
 
+import com.B0cka.ege.aspect.TrackEvent;
 import com.B0cka.ege.component.cache.TaskIdCache;
 import com.B0cka.ege.component.cache.UserProgressCache;
 import com.B0cka.ege.component.mapper.TaskDtoMapper;
 import com.B0cka.ege.dto.response.TaskDto;
 import com.B0cka.ege.entity.SolvedTaskEntity;
 import com.B0cka.ege.entity.TaskEntity;
+import com.B0cka.ege.enums.AppEventType;
 import com.B0cka.ege.ex.NotFoundException;
 import com.B0cka.ege.repository.SolvedTaskRepository;
 import com.B0cka.ege.repository.TaskRepository;
@@ -34,6 +36,11 @@ public class TaskServiceImpl implements TaskService {
     private final UserRepository userRepository;
     private final TaskIdCache taskIdCache;
 
+    @TrackEvent(
+            value = AppEventType.TASK_BATCH_REQUEST,
+            gradeParam = "grade",
+            subjectParam = "subject"
+    )
     @Override
     public List<TaskDto> generateUniqueVariantByGradeAndTypeAndSubject(Long grade, String type, int count, String subject) {
         String userId = getCurrentUserId();
@@ -133,6 +140,11 @@ public class TaskServiceImpl implements TaskService {
         }
     }
 
+    @TrackEvent(
+            value = AppEventType.TASK_VIEW,
+            gradeParam = "grade",
+            subjectParam = "subject"
+    )
     @Override
     public TaskDto getTaskByExternalIdAndGradeAndSubject(String taskId, Long grade, String subject) {
         TaskEntity task = taskRepository.findByExternalIdAndGradeAndSubject(taskId, grade, subject)

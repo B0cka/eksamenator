@@ -1,0 +1,12 @@
+package com.B0cka.ege.enums;
+
+public enum AppEventType {
+    AUTH_GUEST_REGISTER,
+    AUTH_CONSCIOUS_REGISTER,
+    AUTH_LOGIN,
+    AUTH_REFRESH,
+    TASK_VIEW,
+    VARIANT_GENERATE,
+    VARIANT_SUBMIT,
+    TASK_BATCH_REQUEST
+}

@@ -15,7 +15,7 @@ public class OgeTaskController {
 
     private final TaskService taskService;
 
-    @PreAuthorize("hasRole('USER') or hasRole('CONUSER')")
+    @PreAuthorize("hasRole('USER') or hasRole('CONUSER') or hasRole('GOD_MODE')")
     @GetMapping("/tasks/{type}/{count}/{subject}")
     public List<TaskDto> getTasks(
             @PathVariable String type,
@@ -25,7 +25,7 @@ public class OgeTaskController {
         return taskService.generateUniqueVariantByGradeAndTypeAndSubject(9L, type, count, subject);
     }
 
-    @PreAuthorize("hasRole('USER') or hasRole('CONUSER')")
+    @PreAuthorize("hasRole('USER') or hasRole('CONUSER') or hasRole('GOD_MODE')")
     @GetMapping("/task/{taskId}/{subject}")
     public TaskDto getTaskById(@PathVariable String taskId, @PathVariable String subject) {
         return taskService.getTaskByExternalIdAndGradeAndSubject(taskId, 9L, subject);

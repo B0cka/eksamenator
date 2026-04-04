@@ -6,5 +6,5 @@ import lombok.Data;
 public class VariantTaskSubmitDto {
 
     private String externalId;
-    private boolean correct;
+    private String userAnswer;
 }

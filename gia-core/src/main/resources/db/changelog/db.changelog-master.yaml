@@ -381,3 +381,58 @@ databaseChangeLog:
                   name: user_id
               - column:
                   name: submitted_at
+  - changeSet:
+      id: create-app-events
+      author: timur
+      changes:
+        - createTable:
+            tableName: app_events
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: event_type
+                  type: varchar(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: user_id
+                  type: varchar(255)
+              - column:
+                  name: grade
+                  type: bigint
+              - column:
+                  name: subject
+                  type: varchar(255)
+              - column:
+                  name: created_at
+                  type: timestamp
+                  defaultValueDate: current_timestamp
+                  constraints:
+                    nullable: false
+
+        - createIndex:
+            indexName: idx_app_events_type
+            tableName: app_events
+            columns:
+              - column:
+                  name: event_type
+
+        - createIndex:
+            indexName: idx_app_events_created_at
+            tableName: app_events
+            columns:
+              - column:
+                  name: created_at
+
+        - createIndex:
+            indexName: idx_app_events_user
+            tableName: app_events
+            columns:
+              - column:
+                  name: user_id

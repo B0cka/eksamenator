@@ -1,9 +1,11 @@
 package com.B0cka.ege.service.impl;
 
+import com.B0cka.ege.aspect.TrackEvent;
 import com.B0cka.ege.component.mapper.TaskDtoMapper;
 import com.B0cka.ege.dto.request.variant.VariantGenerateRequestDto;
 import com.B0cka.ege.dto.request.variant.VariantSubmitRequestDto;
 import com.B0cka.ege.dto.request.variant.VariantTaskResultDto;
+import com.B0cka.ege.dto.request.variant.VariantTaskSubmitDto;
 import com.B0cka.ege.dto.response.TaskDto;
 import com.B0cka.ege.dto.response.VariantHistoryItemDto;
 import com.B0cka.ege.dto.response.VariantResponseDto;
@@ -12,6 +14,7 @@ import com.B0cka.ege.entity.TaskEntity;
 import com.B0cka.ege.entity.VariantAnswerEntity;
 import com.B0cka.ege.entity.VariantEntity;
 import com.B0cka.ege.entity.VariantSubmissionEntity;
+import com.B0cka.ege.enums.AppEventType;
 import com.B0cka.ege.ex.NotFoundException;
 import com.B0cka.ege.repository.TaskRepository;
 import com.B0cka.ege.repository.VariantAnswerRepository;
@@ -39,6 +42,11 @@ public class VariantServiceImpl implements VariantService {
     private final VariantSubmissionRepository variantSubmissionRepository;
     private final VariantAnswerRepository variantAnswerRepository;
 
+    @TrackEvent(
+            value = AppEventType.VARIANT_GENERATE,
+            gradeParam = "request.grade",
+            subjectParam = "request.subject"
+    )
     @Override
     public VariantResponseDto createVariant(VariantGenerateRequestDto request) {
         List<TaskDto> resultTasks = new ArrayList<>();
@@ -91,6 +99,7 @@ public class VariantServiceImpl implements VariantService {
                 .build();
     }
 
+    @TrackEvent(AppEventType.VARIANT_SUBMIT)
     @Override
     public VariantResultDto submitVariant(VariantSubmitRequestDto request) {
         VariantEntity variant = variantRepository.findById(request.getVariantId())
@@ -104,27 +113,50 @@ public class VariantServiceImpl implements VariantService {
                         .build()
         );
 
+        List<String> externalIds = request.getTasks().stream()
+                .map(VariantTaskSubmitDto::getExternalId)
+                .toList();
+
+        List<TaskEntity> taskEntities = taskRepository.findAllByExternalIdIn(externalIds);
+
+        java.util.Map<String, TaskEntity> taskMap = taskEntities.stream()
+                .collect(java.util.stream.Collectors.toMap(
+                        TaskEntity::getExternalId,
+                        t -> t
+                ));
+
         List<VariantAnswerEntity> answers = request.getTasks().stream()
-                .map(t -> VariantAnswerEntity.builder()
-                        .submissionId(submission.getId())
-                        .externalId(t.getExternalId())
-                        .correct(t.isCorrect())
-                        .build())
+                .map(t -> {
+                    TaskEntity task = taskMap.get(t.getExternalId());
+
+                    if (task == null) {
+                        throw new NotFoundException("Задача с externalId=" + t.getExternalId() + " не найдена");
+                    }
+
+                    boolean correct = normalizeAnswer(t.getUserAnswer())
+                            .equals(normalizeAnswer(task.getAnswer()));
+
+                    return VariantAnswerEntity.builder()
+                            .submissionId(submission.getId())
+                            .externalId(t.getExternalId())
+                            .correct(correct)
+                            .build();
+                })
                 .toList();
 
         variantAnswerRepository.saveAll(answers);
 
         int total = answers.size();
-        int correct = (int) answers.stream()
+        int correctCount = (int) answers.stream()
                 .filter(a -> Boolean.TRUE.equals(a.getCorrect()))
                 .count();
-        int wrong = total - correct;
+        int wrong = total - correctCount;
 
         return VariantResultDto.builder()
                 .variantId(variant.getId())
                 .submissionId(submission.getId())
                 .total(total)
-                .correct(correct)
+                .correct(correctCount)
                 .wrong(wrong)
                 .tasks(answers.stream()
                         .map(a -> VariantTaskResultDto.builder()
@@ -135,6 +167,10 @@ public class VariantServiceImpl implements VariantService {
                 .build();
     }
 
+    private String normalizeAnswer(String value) {
+        if (value == null) return "";
+        return value.trim().toLowerCase().replaceAll("\\s+", "");
+    }
     @Override
     public VariantResultDto getVariantResult(Long submissionId) {
         VariantSubmissionEntity submission = variantSubmissionRepository.findById(submissionId)

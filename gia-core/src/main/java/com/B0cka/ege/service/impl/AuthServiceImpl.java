@@ -1,5 +1,6 @@
 package com.B0cka.ege.service.impl;
 
+import com.B0cka.ege.aspect.TrackEvent;
 import com.B0cka.ege.component.security.CredentialGenerator;
 import com.B0cka.ege.component.security.EmailVerify;
 import com.B0cka.ege.component.security.JwtService;
@@ -9,6 +10,7 @@ import com.B0cka.ege.dto.request.user.EmailRequest;
 import com.B0cka.ege.dto.request.user.LoginRequestDto;
 import com.B0cka.ege.dto.response.AuthResponseDtoWithDetails;
 import com.B0cka.ege.entity.UserEntity;
+import com.B0cka.ege.enums.AppEventType;
 import com.B0cka.ege.ex.ExistEmailException;
 import com.B0cka.ege.ex.UnauthorizedException;
 import com.B0cka.ege.repository.UserRepository;
@@ -45,6 +47,7 @@ public class AuthServiceImpl implements AuthService {
     @Value("${frontend.site.path}")
     private String FRONTEND_PATH;
 
+    @TrackEvent(AppEventType.AUTH_GUEST_REGISTER)
     @Override
     public AuthResponseDtoWithDetails registerGuest() {
 
@@ -64,6 +67,7 @@ public class AuthServiceImpl implements AuthService {
         return buildAuthResponse(user, null);
     }
 
+    @TrackEvent(AppEventType.AUTH_CONSCIOUS_REGISTER)
     @Override
     public AuthResponseDtoWithDetails createConUser(ConUserDto dto) {
 
@@ -92,13 +96,14 @@ public class AuthServiceImpl implements AuthService {
         return buildAuthResponse(user, null);
     }
 
+
     @Override
     public AuthResponseDtoWithDetails verifyEmail(String token) {
 
         String userId = emailVerify.getUserId(token);
 
         if (userId == null) {
-            throw new RuntimeException("Invalid or expired token");
+            throw new UnauthorizedException("Invalid or expired token");
         }
 
         UserEntity user = userRepository.findByExternalId(userId).orElseThrow();
@@ -116,16 +121,18 @@ public class AuthServiceImpl implements AuthService {
         return buildAuthResponse(user, null);
     }
 
+    @TrackEvent(AppEventType.AUTH_REFRESH)
     @Override
     public AuthResponseDtoWithDetails refresh(String refreshToken) {
 
         String userId = refreshTokenService.validateRefreshToken(refreshToken);
 
         if (userId == null) {
-            throw new RuntimeException("Invalid refresh token");
+            throw new UnauthorizedException("Invalid refresh token");
         }
 
-        UserEntity user = userRepository.findByExternalId(userId).orElseThrow();
+        UserEntity user = userRepository.findByExternalId(userId)
+                .orElseThrow(() -> new UnauthorizedException("Invalid refresh token"));
 
         refreshTokenService.deleteRefreshToken(refreshToken);
         String newRefresh = refreshTokenService.createRefreshToken(userId);
@@ -148,6 +155,7 @@ public class AuthServiceImpl implements AuthService {
         }
     }
 
+    @TrackEvent(AppEventType.AUTH_LOGIN)
     @Override
     public AuthResponseDtoWithDetails authoriseUser(LoginRequestDto dto) {
 
@@ -164,7 +172,6 @@ public class AuthServiceImpl implements AuthService {
         } else {
             user = userRepository.findByUsername(dto.getIdentifier())
                     .orElseThrow(() -> new UnauthorizedException("Неверные учетные данные"));
-            log.info("user from db {}, from dto {}", user, dto);
         }
 
         if (!passwordEncoder.matches(dto.getPassword(), user.getPasswordHash())) {

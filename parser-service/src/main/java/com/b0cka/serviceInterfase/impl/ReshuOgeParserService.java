@@ -29,6 +29,7 @@ public class ReshuOgeParserService implements ParserOgeReshService {
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
 
     private static final Pattern TYPE_PATTERN = Pattern.compile("Тип[\\s\\u00A0]+(\\d+)");
+    private static final Pattern OGE_D_PATTERN = Pattern.compile("Д\\s*(\\d+)");
 
     @Override
     public List<TaskDto> parseOgeTasks(List<String> urls, String subjectName) {
@@ -115,15 +116,13 @@ public class ReshuOgeParserService implements ParserOgeReshService {
             externalId = cleanText(idEl.text());
         }
 
-        String taskType = null;
         Element numsEl = block.selectFirst(".prob_nums");
-        if (numsEl != null) {
-            String txt = numsEl.text();
-            if (txt != null) {
-                txt = txt.replace('\u00A0', ' ');
-                Matcher m = TYPE_PATTERN.matcher(txt);
-                if (m.find()) taskType = m.group(1);
-            }
+        String taskType = extractTaskType(numsEl);
+
+        if (taskType == null) {
+            log.warn("Не удалось определить taskType для externalId={}, numsText={}",
+                    externalId,
+                    numsEl != null ? numsEl.text() : "null");
         }
 
         String instruction = "";
@@ -533,6 +532,28 @@ public class ReshuOgeParserService implements ParserOgeReshService {
             String taskType,
             Element bodyEl
     ) {}
+    private String extractTaskType(Element numsEl) {
+        if (numsEl == null) return null;
 
+        String txt = numsEl.text();
+        if (txt == null || txt.isBlank()) return null;
+
+        txt = txt.replace('\u00A0', ' ').trim();
+
+        Matcher m1 = TYPE_PATTERN.matcher(txt);
+        if (m1.find()) {
+            return m1.group(1);
+        }
+
+        Matcher m2 = OGE_D_PATTERN.matcher(txt);
+        if (m2.find()) {
+            int raw = Integer.parseInt(m2.group(1));
+            if (raw >= 16) {
+                return String.valueOf(raw - 6);
+            }
+        }
+
+        return null;
+    }
     private record SplitResult(String formulation, String taskText, String questions) {}
 }
