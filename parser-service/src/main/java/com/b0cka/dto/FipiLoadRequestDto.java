@@ -9,4 +9,5 @@ public class FipiLoadRequestDto {
     private String subject;
     private String projectUrl;
     private Integer maxPages;
+    private Integer startPage;
 }

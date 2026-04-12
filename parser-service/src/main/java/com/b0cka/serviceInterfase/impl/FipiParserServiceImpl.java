@@ -25,6 +25,9 @@ public class FipiParserServiceImpl implements FipiParserService {
     private static final String DEFAULT_FIPI_URL =
             "https://ege.fipi.ru/bank/index.php?proj=AF0ED3F2557F8FFC4C06F80B6803FD26";
 
+    private static final java.util.regex.Pattern TASK_NUMBER_PATTERN =
+            java.util.regex.Pattern.compile("Задание\\s*№\\s*\\d+", java.util.regex.Pattern.CASE_INSENSITIVE);
+
     @Override
     public List<TaskDto> loadTasks(FipiLoadRequestDto request) {
         List<TaskDto> result = new ArrayList<>();
@@ -70,8 +73,35 @@ public class FipiParserServiceImpl implements FipiParserService {
                 List<WebElement> blocks = driver.findElements(By.className("qblock"));
                 log.info("FIPI: найдено блоков на странице {}: {}", currentPage, blocks.size());
 
+                String pendingSharedText = null;
+
                 for (WebElement block : blocks) {
                     try {
+                        String rawId = block.getAttribute("id");
+                        String externalId = rawId != null && rawId.startsWith("q")
+                                ? rawId.substring(1)
+                                : rawId;
+
+                        // Блок без id — это текст для заданий
+                        if (externalId == null || externalId.isBlank()) {
+                            String sharedText = extractQuestionTextPreserveLines(block);
+
+                            if (sharedText != null && !sharedText.isBlank()
+                                    && !"[Текст пустой]".equals(sharedText)) {
+
+                                // Вырезаем "Прочитайте текст и выполните задания."
+                                sharedText = removeReadTextInstruction(sharedText);
+
+                                if (!sharedText.isBlank()) {
+                                    pendingSharedText = normalizeBlock(sharedText);
+                                    log.info("FIPI shared context captured, length={}",
+                                            pendingSharedText.length());
+                                }
+                            }
+                            continue;
+                        }
+
+                        // Блок с id — задание
                         ParsedFipiTask parsed = parseFipiTask(block);
 
                         if (parsed.externalId() == null || parsed.externalId().isBlank()) {
@@ -79,17 +109,46 @@ public class FipiParserServiceImpl implements FipiParserService {
                             continue;
                         }
 
-                        TaskDto dto = buildTaskDto(request, parsed);
-                        result.add(dto);
+                        String finalTaskText = parsed.taskText();
+                        String finalFormulation = parsed.formulation();
 
-                        log.info("FIPI Parsed extId={} formulation='{}' taskTextLen={} questionsLen={}",
-                                parsed.externalId(),
-                                parsed.formulation().length() > 80
-                                        ? parsed.formulation().substring(0, 80) + "..."
-                                        : parsed.formulation(),
-                                parsed.taskText() != null ? parsed.taskText().length() : 0,
-                                parsed.questions() != null ? parsed.questions().length() : 0
-                        );
+                        // Если в hint есть "Задание №X" — берём pendingSharedText как taskText
+                        String hintText = getHintText(block);
+                        boolean isNumberedTask = hintText != null &&
+                                TASK_NUMBER_PATTERN.matcher(hintText).find();
+
+                        if (isNumberedTask && pendingSharedText != null) {
+                            // taskText = последний накопленный текст
+                            finalTaskText = pendingSharedText;
+                            // formulation = то что в самом задании (без общего текста)
+                            finalFormulation = parsed.formulation();
+                            // НЕ сбрасываем pendingSharedText — следующие задания тоже используют тот же текст
+                            log.info("FIPI: задание с номером '{}', прикрепляем общий текст", hintText);
+
+                        } else if (pendingSharedText != null) {
+                            // Старая логика для обычных блоков
+                            if (finalTaskText == null || finalTaskText.isBlank()) {
+                                finalTaskText = pendingSharedText;
+                            } else {
+                                finalTaskText = pendingSharedText + "\n\n" + finalTaskText;
+                            }
+                            pendingSharedText = null;
+                        }
+
+                        TaskDto dto = TaskDto.builder()
+                                .grade(request.getGrade())
+                                .subject(request.getSubject())
+                                .externalId(parsed.externalId())
+                                .formulation(finalFormulation == null ? "" : finalFormulation)
+                                .taskText(finalTaskText == null ? "" : finalTaskText)
+                                .questions(parsed.questions())
+                                .answer(null)
+                                .taskType("FIPI")
+                                .solutionHtml(null)
+                                .source("FIPI")
+                                .build();
+
+                        result.add(dto);
 
                     } catch (Exception e) {
                         log.error("Ошибка при чтении блока FIPI HTML: {}", e.getMessage(), e);
@@ -491,4 +550,27 @@ public class FipiParserServiceImpl implements FipiParserService {
             String taskText,
             String questions
     ) {}
+
+
+    /**
+     * Вырезает "Прочитайте текст и выполните задания." из текста
+     */
+    private String removeReadTextInstruction(String text) {
+        if (text == null) return "";
+        return text
+                .replaceAll("(?i)Прочитайте\\s+текст\\s+и\\s+выполните\\s+задания\\.?\\s*", "")
+                .trim();
+    }
+
+    /**
+     * Достаём текст из div.hint блока
+     */
+    private String getHintText(WebElement block) {
+        try {
+            WebElement hintEl = block.findElement(By.cssSelector("div.hint"));
+            return cleanText(hintEl.getText());
+        } catch (NoSuchElementException e) {
+            return null;
+        }
+    }
 }
