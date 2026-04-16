@@ -9,6 +9,7 @@
     <file url="file://$PROJECT_DIR$/parent/src/main/resources" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/parser-service/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/parser/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/solver/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/src/main/resources" charset="UTF-8" />
   </component>
