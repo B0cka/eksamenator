@@ -71,4 +71,19 @@ services:
     ports:
       - "8082:8082"
 
+  solver:
+    build:
+      context: .
+      dockerfile: Dockerfile.solver
+    container_name: ege-solver
+
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+
+      SOLVER_PROVIDER: cerebras
+      SOLVER_OPENROUTER_API_KEY: csk-4953v5pvtxp6k633xymkfmjpdxjkexjm955f26m95w89835j
+
+    ports:
+      - "8083:8080"
+
 
