@@ -1,1 +1,16 @@
 
+server:
+  port: 9999
+
+solver:
+  ai:
+    provider: cerebras
+    base-url: https://api.cerebras.ai/v1
+    model: gpt-oss-120b
+    api-key: csk-4953v5pvtxp6k633xymkfmjpdxjkexjm955f26m95w89835j
+    timeout-sec: 30
+    max-retries: 3
+    backoff-multiplier: 2
+    initial-delay-sec: 2
+    fallbackOnError: true
+

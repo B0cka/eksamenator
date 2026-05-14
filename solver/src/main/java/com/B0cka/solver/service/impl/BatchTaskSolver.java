@@ -31,26 +31,33 @@ public class BatchTaskSolver implements TaskSolver {
 
     @Override
     public List<TaskDto> solveBatch(List<TaskDto> tasks) {
+        long totalStart = System.currentTimeMillis();
+        log.info("Started solving {} tasks", tasks.size());
+
         var taskBatches = distributeTasks(tasks);
         var results = new ArrayList<TaskDto>();
+        int batchIndex = 0;
 
         for (var taskBatch : taskBatches) {
-            // 1. Маппинг TaskDto → BatchDto
-            var batchDtos = taskBatch.stream()
-                    .map(batchMapper::toDto)
-                    .toList();
+            long batchStart = System.currentTimeMillis();
+            batchIndex++;
+
+            var ids = taskBatch.stream().map(TaskDto::getExternalId).limit(3).toList();
+            log.info("Batch #{}/{}: {} tasks, ids: {}...",
+                    batchIndex, taskBatches.size(), taskBatch.size(), ids);
 
             try {
-
+                var batchDtos = taskBatch.stream().map(batchMapper::toDto).toList();
                 String prompt = buildPromptComponent.createPrompt(batchDtos);
 
-                // 3. Запрос к AI
+                long aiStart = System.currentTimeMillis();
                 List<BatchDto> aiAnswers = aiClient.send(prompt);
+                long aiEnd = System.currentTimeMillis();
+                log.info("AI time: {} ms → got {} answers",
+                        aiEnd - aiStart, aiAnswers.size());
 
-                // 4. Валидация через ФИПИ
                 List<BatchDto> verified = fipiClient.verificationOfAnswers(aiAnswers);
 
-                // 5. Обогащаем исходные TaskDto ответами
                 for (int i = 0; i < taskBatch.size(); i++) {
                     var original = taskBatch.get(i);
                     var solved = verified.get(i);
@@ -58,16 +65,27 @@ public class BatchTaskSolver implements TaskSolver {
                     original.setAnswer(solved.getAnswer());
                     original.setTaskType(String.valueOf(solved.getTaskType()));
                     original.setSolutionHtml(solved.getSolutionHtml());
-                    // Можно добавить поле: original.setAiReasoning(solved.getReasoning());
+                    // original.setAiReasoning(solved.getReasoning()); // если добавишь поле
                 }
 
                 results.addAll(taskBatch);
 
             } catch (Exception e) {
-                log.error("Failed to solve batch of {} tasks", taskBatch.size(), e);
-                // Стратегия: добавить в "failed" список для ретрая или просто пропустить
+                log.error("❌ Batch #{} failed: {} tasks", batchIndex, taskBatch.size(), e);
+                // Стратегия: пропустить / добавить в failed-лист / бросить
             }
+
+            long batchEnd = System.currentTimeMillis();
+            log.info("🏁 Batch #{} completed in {} ms\n", batchIndex, batchEnd - batchStart);
         }
+
+        // ⏱️ ФИНАЛ
+        long totalEnd = System.currentTimeMillis();
+        long totalDuration = totalEnd - totalStart;
+        log.info("✨ ALL DONE: processed {}/{} tasks in {} ms (avg {} ms/task, {} batches)",
+                results.size(), tasks.size(), totalDuration,
+                results.isEmpty() ? 0 : totalDuration / results.size(),
+                taskBatches.size());
 
         return results;
     }
