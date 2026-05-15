@@ -1,4 +1,3 @@
-
 server:
   port: 9999
 
@@ -7,10 +6,18 @@ solver:
     provider: cerebras
     base-url: https://api.cerebras.ai/v1
     model: gpt-oss-120b
-    api-key: csk-4953v5pvtxp6k633xymkfmjpdxjkexjm955f26m95w89835j
-    timeout-sec: 30
+    api-key: ${CEREBRAS_API_KEY}
+    connection-timeout-sec: 10
+    read-timeout-sec: 60
+    write-timeout-sec: 30
     max-retries: 3
-    backoff-multiplier: 2
-    initial-delay-sec: 2
-    fallbackOnError: true
-
+    initial-delay-ms: 2000
+    backoff-multiplier: 2.0
+    max-delay-ms: 60000
+    fallback-on-error: true
+    temperature: 0.1
+    max-output-tokens: 8192
+  batch:
+    max-context-tokens: 65536
+    input-tokens-ratio: 0.5
+    chars-per-token: 2.5

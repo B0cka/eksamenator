@@ -1,9 +1,9 @@
 package com.B0cka.solver.client.implAtClient;
 
-import com.B0cka.solver.client.aiClient;
+import com.B0cka.solver.client.AiClient;
 import com.B0cka.solver.dto.BatchDto;
 import com.B0cka.solver.dto.responseAi.AiApiResponse;
-import com.B0cka.solver.entity.AiClientProperties;
+import com.B0cka.solver.config.AiClientProperties;
 import com.B0cka.solver.ex.AiClientException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
@@ -22,7 +22,7 @@ import java.util.Map;
 @Service
 @Slf4j
 @RequiredArgsConstructor
-public class aiClientImpl implements aiClient {
+public class AiClientImpl implements AiClient {
 
     private final AiClientProperties properties;
     private final RestTemplate restTemplate;

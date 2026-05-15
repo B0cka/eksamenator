@@ -17,12 +17,16 @@ public class AiClientException extends RuntimeException {
     public AiClientException(String message, int statusCode) {
         super(message);
         this.statusCode = statusCode;
-        this.retryable = determineRetryable(statusCode);
+        this.retryable = isRetryable(statusCode);
     }
 
-    private static boolean determineRetryable(int code) {
-        return code == 429
-                || code >= 500
-                || code == 408;
+    public AiClientException(String message, int statusCode, Throwable cause) {
+        super(message, cause);
+        this.statusCode = statusCode;
+        this.retryable = isRetryable(statusCode);
+    }
+
+    private static boolean isRetryable(int code) {
+        return code == 408 || code == 425 || code == 429 || code >= 500;
     }
 }

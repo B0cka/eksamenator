@@ -62,10 +62,10 @@ services:
       - "8081:8081"
 
   parser:
-    build:
-      context: .
-      dockerfile: Dockerfile.parser
-#    image: b0cka/ege-parser-service:0.3
+#    build:
+#      context: .
+#      dockerfile: Dockerfile.parser
+    image: b0cka/ege-parser-service:0.3
     container_name: ege-parser-service
     restart: always
     ports:
