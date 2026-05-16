@@ -217,27 +217,114 @@ public class FipiAnswerCheckServiceImpl implements FipiAnswerCheckService {
             return false;
         }
 
-        // ── 7. Определяем тип задания ──
-        TaskType taskType = detectTaskType(answerForm);
-        log.info("🔎 Тип задания {}: {}", externalId, taskType);
-
-        // ── 8. Отправляем ответ в зависимости от типа ──
-        switch (taskType) {
-            case TEXT:
-                if (!fillTextAnswer(answerForm, rawAnswer)) return false;
-                break;
-
-            case MULTI_CHOICE:
-                if (!clickVariants(externalId, rawAnswer)) return false;
-                break;
-
-            case UNKNOWN:
-            default:
-                log.error("❌ Неизвестный тип задания {}", externalId);
-                return false;
+        // ── 7. Дебаг формы ──
+        try {
+            String formDebug = (String) js.executeScript(
+                    "var f = document.getElementById(arguments[0]);" +
+                            "if (!f) return 'FORM NOT FOUND';" +
+                            "var inputs = f.querySelectorAll('input, select, textarea');" +
+                            "var info = [];" +
+                            "info.push('Полей: ' + inputs.length);" +
+                            "inputs.forEach(function(el) {" +
+                            "  info.push('  ' + el.tagName + ' name=' + el.name + ' type=' + (el.type||'-') + ' value=' + el.value);" +
+                            "});" +
+                            "var clickables = f.querySelectorAll('[onclick*=\"selectVariant\"]');" +
+                            "info.push('selectVariant clickables: ' + clickables.length);" +
+                            "return info.join('\\n');",
+                    formId
+            );
+            log.info("🔍 Дебаг формы {}:\n{}", formId, formDebug);
+        } catch (Exception e) {
+            log.warn("⚠️ Не удалось получить дебаг формы: {}", e.getMessage());
         }
 
-        // ── 9. Старый статус ──
+        // ── 8. Определяем тип задания ──
+        boolean hasVisibleInput = false;
+        WebElement visibleInput = null;
+        for (WebElement el : answerForm.findElements(By.cssSelector("input[name='answer']"))) {
+            String type = el.getAttribute("type");
+            if (!"hidden".equalsIgnoreCase(type) && el.isDisplayed()) {
+                hasVisibleInput = true;
+                visibleInput = el;
+                break;
+            }
+        }
+
+        boolean hasSelects = !answerForm.findElements(By.cssSelector("select[name^='ans']")).isEmpty();
+        boolean hasVariants = !answerForm.findElements(By.cssSelector("[onclick*='selectVariant']")).isEmpty();
+
+        String answerToSend = prepareAnswer(rawAnswer);
+        log.info("✏️ Ответ '{}' → '{}'", rawAnswer, answerToSend);
+
+        // ── 9. Отправляем ответ ──
+        if (hasVisibleInput) {
+            log.info("📝 Тип: ТЕКСТОВЫЙ");
+            js.executeScript(
+                    "arguments[0].value = arguments[1];" +
+                            "arguments[0].dispatchEvent(new Event('input', {bubbles: true}));" +
+                            "arguments[0].dispatchEvent(new Event('change', {bubbles: true}));",
+                    visibleInput, answerToSend
+            );
+
+        } else if (hasSelects) {
+            log.info("🎯 Тип: СООТВЕТСТВИЕ (selects)");
+            Boolean ok = (Boolean) js.executeScript(
+                    "var form = document.getElementById(arguments[0]);" +
+                            "if (!form) return false;" +
+                            "var digits = arguments[1];" +
+                            "var selects = form.querySelectorAll('select[name^=\"ans\"]');" +
+                            "if (selects.length === 0) return false;" +
+                            "for (var i = 0; i < selects.length && i < digits.length; i++) {" +
+                            "  selects[i].value = digits[i];" +
+                            "  selects[i].dispatchEvent(new Event('change', {bubbles: true}));" +
+                            "}" +
+                            "return true;",
+                    formId, answerToSend
+            );
+            if (Boolean.FALSE.equals(ok)) {
+                log.error("❌ Не удалось установить значения в select для {}", externalId);
+                return false;
+            }
+
+            String hiddenValue = (String) js.executeScript(
+                    "var form = document.getElementById(arguments[0]);" +
+                            "var inp = form.querySelector('input[name=\"answer\"]');" +
+                            "return inp ? inp.value : 'null';",
+                    formId
+            );
+            log.info("📊 Hidden value после select: '{}'", hiddenValue);
+
+        } else if (hasVariants) {
+            log.info("☑️ Тип: МНОЖЕСТВЕННЫЙ ВЫБОР (selectVariant)");
+            if (!clickVariants(externalId, rawAnswer)) return false;
+
+        } else {
+            log.info("🔒 Тип: HIDDEN (запись напрямую)");
+            Boolean ok = (Boolean) js.executeScript(
+                    "var form = document.getElementById(arguments[0]);" +
+                            "if (!form) return false;" +
+                            "var inp = form.querySelector('input[name=\"answer\"]');" +
+                            "if (!inp) return false;" +
+                            "inp.value = arguments[1];" +
+                            "inp.dispatchEvent(new Event('change', {bubbles: true}));" +
+                            "return true;",
+                    formId, answerToSend
+            );
+            if (Boolean.FALSE.equals(ok)) {
+                log.error("❌ Не удалось записать в hidden для {}", externalId);
+                return false;
+            }
+
+            String written = (String) js.executeScript(
+                    "var f = document.getElementById(arguments[0]);" +
+                            "var inp = f.querySelector('input[name=\"answer\"]');" +
+                            "return inp ? inp.value : 'null';",
+                    formId
+            );
+            log.info("📊 Записано в hidden: '{}'", written);
+        }
+
+        // ── 10. Старый статус ──
         By statusLocator = By.cssSelector("#" + resultBlockId + " .task-status");
         String oldStatus = "";
         try {
@@ -246,7 +333,7 @@ public class FipiAnswerCheckServiceImpl implements FipiAnswerCheckService {
         } catch (NoSuchElementException ignored) {}
         final String oldStatusFinal = oldStatus;
 
-        // ── 10. Клик "Ответить" ──
+        // ── 11. Клик "Ответить" ──
         By buttonLocator = By.cssSelector("#" + resultBlockId + " .answer-button");
         WebElement answerButton;
         try {
@@ -258,7 +345,7 @@ public class FipiAnswerCheckServiceImpl implements FipiAnswerCheckService {
         js.executeScript("arguments[0].click();", answerButton);
         log.info("🖱️ Кликнули 'Ответить'");
 
-        // ── 11. Ждём финального статуса ──
+        // ── 12. Ждём финального статуса ──
         try {
             new WebDriverWait(driver, Duration.ofSeconds(10)).until(drv -> {
                 try {
@@ -273,7 +360,7 @@ public class FipiAnswerCheckServiceImpl implements FipiAnswerCheckService {
             log.warn("⏱️ Таймаут ожидания статуса для {}", externalId);
         }
 
-        // ── 12. Читаем результат ──
+        // ── 13. Читаем результат ──
         String newStatus;
         try {
             newStatus = driver.findElement(statusLocator).getText().trim().toUpperCase();
@@ -290,82 +377,6 @@ public class FipiAnswerCheckServiceImpl implements FipiAnswerCheckService {
         return false;
     }
 
-    // ─────────────────────────────────────────────
-    //  Определение типа задания и ввод ответа
-    // ─────────────────────────────────────────────
-
-    private enum TaskType {
-        TEXT,         // есть видимое input[name='answer']
-        MULTI_CHOICE, // только hidden input + есть selectVariant{ID}
-        UNKNOWN
-    }
-
-    /**
-     * Определяет тип задания по содержимому формы.
-     */
-    private TaskType detectTaskType(WebElement answerForm) {
-        // Ищем видимое поле для ввода
-        for (WebElement el : answerForm.findElements(By.cssSelector("input[name='answer']"))) {
-            String type = el.getAttribute("type");
-            if (!"hidden".equalsIgnoreCase(type) && el.isDisplayed()) {
-                return TaskType.TEXT;
-            }
-        }
-
-        // Видимого нет — проверяем есть ли кликабельные варианты
-        // Признак — наличие td с onclick="selectVariant..."
-        List<WebElement> variants = answerForm.findElements(
-                By.cssSelector("td[onclick^='selectVariant']")
-        );
-        if (!variants.isEmpty()) {
-            return TaskType.MULTI_CHOICE;
-        }
-
-        // Есть только hidden input — тоже считаем мульти-выбор (на всякий случай)
-        for (WebElement el : answerForm.findElements(By.cssSelector("input[name='answer']"))) {
-            if ("hidden".equalsIgnoreCase(el.getAttribute("type"))) {
-                return TaskType.MULTI_CHOICE;
-            }
-        }
-
-        return TaskType.UNKNOWN;
-    }
-
-    /**
-     * Заполняет текстовое поле ответа.
-     */
-    private boolean fillTextAnswer(WebElement answerForm, String rawAnswer) {
-        JavascriptExecutor js = (JavascriptExecutor) driver;
-
-        WebElement input = null;
-        for (WebElement el : answerForm.findElements(By.cssSelector("input[name='answer']"))) {
-            String type = el.getAttribute("type");
-            if (!"hidden".equalsIgnoreCase(type)) {
-                input = el;
-                break;
-            }
-        }
-        if (input == null) {
-            log.error("❌ Видимое поле ответа не найдено");
-            return false;
-        }
-
-        String answer = rawAnswer == null ? "" : rawAnswer.trim().toLowerCase().replaceAll("\\s+", "");
-        log.info("✏️ Текстовый ответ: '{}'", answer);
-
-        js.executeScript(
-                "arguments[0].value = arguments[1];" +
-                        "arguments[0].dispatchEvent(new Event('input', {bubbles: true}));" +
-                        "arguments[0].dispatchEvent(new Event('change', {bubbles: true}));",
-                input, answer
-        );
-        return true;
-    }
-
-    /**
-     * Кликает по вариантам через selectVariant{externalId}(N).
-     * Ответ "124" / "1,2,4" / "1 2 4" — варианты 1, 2, 4.
-     */
     /**
      * Кликает по вариантам через selectVariant{externalId}(N).
      * Ответ "124" / "1,2,4" / "1 2 4" — варианты 1, 2, 4.
@@ -380,21 +391,15 @@ public class FipiAnswerCheckServiceImpl implements FipiAnswerCheckService {
             return false;
         }
 
-        log.info("☑️ Клик по вариантам: {}", digits.chars()
-                .mapToObj(c -> String.valueOf((char) c))
-                .reduce((a, b) -> a + "," + b)
-                .orElse(""));
+        log.info("☑️ Клик по вариантам: {}", digits);
 
         Boolean ok = (Boolean) js.executeScript(
                 "var fnName = 'selectVariant' + arguments[0];" +
                         "var fn = window[fnName];" +
-                        "if (typeof fn !== 'function') {" +
-                        "  console.warn('Функция ' + fnName + ' не найдена');" +
-                        "  return false;" +
-                        "}" +
+                        "if (typeof fn !== 'function') return false;" +
                         "var digits = arguments[1];" +
                         "for (var i = 0; i < digits.length; i++) {" +
-                        "  var num = parseInt(digits[i]) - 1;" +    // ← -1: индексация с 0
+                        "  var num = parseInt(digits[i]) - 1;" +
                         "  if (!isNaN(num) && num >= 0) fn(num);" +
                         "}" +
                         "return true;",
@@ -412,10 +417,18 @@ public class FipiAnswerCheckServiceImpl implements FipiAnswerCheckService {
                             "var inp = form.querySelector('input[name=\"answer\"]');" +
                             "return inp ? inp.value : 'null';"
             );
-            log.info("📊 Hidden input value после кликов: '{}'", currentValue);
+            log.info("📊 Hidden value после кликов: '{}'", currentValue);
         } catch (Exception ignored) {}
 
         return true;
+    }
+
+    /**
+     * Простая нормализация: убираем пробелы, запятые, нижний регистр.
+     */
+    private static String prepareAnswer(String raw) {
+        if (raw == null) return "";
+        return raw.trim().toLowerCase().replaceAll("[\\s,]+", "");
     }
 
     private void sleep(long ms) {
