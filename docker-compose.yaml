@@ -76,14 +76,17 @@ services:
       context: .
       dockerfile: Dockerfile.solver
     container_name: ege-solver
+    restart: always
 
     environment:
       SPRING_PROFILES_ACTIVE: dev
-
       SOLVER_PROVIDER: cerebras
-      SOLVER_OPENROUTER_API_KEY: csk-4953v5pvtxp6k633xymkfmjpdxjkexjm955f26m95w89835j
-
-    ports:
-      - "8083:8080"
-
+      SOLVER_OPENROUTER_API_KEY: ---
+      FIPI_CLIENT_BASE_URL: http://localhost:8082
+      SOLVER_AI_BASE_URL: https://api.cerebras.ai/v1
+      FIPI_CLIENT_CONNECT_TIMEOUT: 5s
+      FIPI_CLIENT_READ_TIMEOUT: 30s
+      HTTP_PROXY: http://host.docker.internal:3066
+      HTTPS_PROXY: http://host.docker.internal:3066 #не актуально
+      NO_PROXY: localhost,127.0.0.1
 

@@ -117,9 +117,22 @@ public class BatchTaskSolver implements TaskSolver {
         }
     }
 
+    private static final int PROMPT_OVERHEAD_TOKENS = 3000;
+    private static final int MAX_TASKS_PER_BATCH = 5;
+
     private List<List<TaskDto>> distributeTasks(List<TaskDto> tasks) {
+
         long maxInputTokens = (long) (batchProperties.getMaxContextTokens()
-                * batchProperties.getInputTokensRatio());
+                * batchProperties.getInputTokensRatio()) - PROMPT_OVERHEAD_TOKENS;
+
+        if (maxInputTokens <= 0) {
+            log.error("Token budget too small! max-context-tokens={} - overhead={} <= 0",
+                    batchProperties.getMaxContextTokens(), PROMPT_OVERHEAD_TOKENS);
+            maxInputTokens = 4000; // фоллбэк
+        }
+
+        log.info("Distributing {} tasks: budget={} tokens, overhead={}, maxTasks/batch={}",
+                tasks.size(), maxInputTokens, PROMPT_OVERHEAD_TOKENS, MAX_TASKS_PER_BATCH);
 
         List<List<TaskDto>> batches = new ArrayList<>();
         List<TaskDto> current = new ArrayList<>();
@@ -128,9 +141,8 @@ public class BatchTaskSolver implements TaskSolver {
         for (TaskDto task : tasks) {
             long taskTokens = estimateTokens(task);
 
-            // Если одна задача превышает лимит — всё равно кладём в отдельный батч
             if (taskTokens > maxInputTokens) {
-                log.warn("Task {} alone exceeds token budget ({} > {}), processing in own batch",
+                log.warn("⚠Task {} alone exceeds budget ({} > {}), own batch",
                         task.getExternalId(), taskTokens, maxInputTokens);
                 if (!current.isEmpty()) {
                     batches.add(current);
@@ -141,11 +153,18 @@ public class BatchTaskSolver implements TaskSolver {
                 continue;
             }
 
-            if (currentTokens + taskTokens > maxInputTokens) {
+            boolean exceedsTokens = currentTokens + taskTokens > maxInputTokens;
+            boolean exceedsCount = current.size() >= MAX_TASKS_PER_BATCH;
+
+            if (exceedsTokens || exceedsCount) {
+                log.debug("Closing batch: {} tasks, ~{} tokens (reason: {})",
+                        current.size(), currentTokens,
+                        exceedsTokens ? "tokens" : "count");
                 batches.add(current);
                 current = new ArrayList<>();
                 currentTokens = 0;
             }
+
             current.add(task);
             currentTokens += taskTokens;
         }
@@ -153,9 +172,10 @@ public class BatchTaskSolver implements TaskSolver {
         if (!current.isEmpty()) {
             batches.add(current);
         }
+
+        log.info("Created {} batches for {} tasks", batches.size(), tasks.size());
         return batches;
     }
-
     private long estimateTokens(TaskDto task) {
         int chars = safeLen(task.getFormulation())
                 + safeLen(task.getTaskText())
