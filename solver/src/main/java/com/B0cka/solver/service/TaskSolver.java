@@ -8,4 +8,5 @@ public interface TaskSolver {
 
     List<TaskDto> solveBatch(List<TaskDto> tasks);
 
+
 }

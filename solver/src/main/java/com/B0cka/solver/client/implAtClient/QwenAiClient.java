@@ -18,6 +18,7 @@ import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestTemplate;
 
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -193,37 +194,52 @@ public class QwenAiClient implements AiClient {
     }
 
     private List<BatchDto> parseBatchList(String content) throws JsonProcessingException {
-        // Убираем markdown-блоки если AI их добавил
+        // 1. Убираем markdown-блоки
         content = content.replaceAll("```json", "").replaceAll("```", "").trim();
 
-        JsonNode node = jsonMapper.readTree(content);
+        // 2. 🔥 Убираем заголовки ### TASK N:
+        content = content.replaceAll("(?m)^###\\s*TASK\\s*\\d+:\\s*$", "");
 
-        // 1. Прямой массив [...]
-        if (node.isArray()) {
-            return jsonMapper.convertValue(node,
-                    jsonMapper.getTypeFactory().constructCollectionType(List.class, BatchDto.class));
+        // 3. 🔥 Убираем пустые строки между объектами
+        content = content.replaceAll("\\n\\s*\\n", "\n");
+
+        // 4. 🔥 Извлекаем ВСЕ JSON-объекты из текста
+        List<String> jsonObjects = extractJsonObjects(content);
+
+        if (jsonObjects.isEmpty()) {
+            throw new AiClientException("No valid JSON objects found in AI response", 502);
         }
 
-        // 2. Объект-обёртка {"result": [...]} или {"data": [...]}
-        if (node.isObject()) {
-            String[] commonKeys = {"result", "data", "answers", "tasks", "items"};
-            for (String key : commonKeys) {
-                JsonNode field = node.get(key);
-                if (field != null && field.isArray()) {
-                    return jsonMapper.convertValue(field,
-                            jsonMapper.getTypeFactory().constructCollectionType(List.class, BatchDto.class));
-                }
-            }
-            // Фоллбэк: берём первый найденный массив в объекте
-            for (JsonNode field : node) {
-                if (field.isArray()) {
-                    return jsonMapper.convertValue(field,
-                            jsonMapper.getTypeFactory().constructCollectionType(List.class, BatchDto.class));
+        // 5. Собираем в массив
+        String jsonArray = "[" + String.join(",", jsonObjects) + "]";
+
+        JsonNode node = jsonMapper.readTree(jsonArray);
+        return jsonMapper.convertValue(node,
+                jsonMapper.getTypeFactory().constructCollectionType(List.class, BatchDto.class));
+    }
+
+    // 🔥 Новый метод: вытаскивает все JSON-объекты из текста
+    private List<String> extractJsonObjects(String content) {
+        List<String> objects = new ArrayList<>();
+        int depth = 0;
+        int start = -1;
+
+        for (int i = 0; i < content.length(); i++) {
+            char c = content.charAt(i);
+
+            if (c == '{') {
+                if (depth == 0) start = i;
+                depth++;
+            } else if (c == '}') {
+                depth--;
+                if (depth == 0 && start != -1) {
+                    objects.add(content.substring(start, i + 1).trim());
+                    start = -1;
                 }
             }
         }
 
-        throw new AiClientException("Cannot extract BatchDto list. AI structure not recognized.", 502);
+        return objects;
     }
 
     // 🔥 Вспомогательные методы
