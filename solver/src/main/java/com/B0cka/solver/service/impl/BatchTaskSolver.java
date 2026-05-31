@@ -14,6 +14,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
+import java.util.stream.Collectors;
 
 
 @Slf4j
@@ -38,9 +39,15 @@ public class BatchTaskSolver implements TaskSolver {
 
             @Override
             public void postProcess(List<TaskDto> tasks, List<BatchDto> aiResponse) {
-
                 List<BatchDto> verified = fipiClient.verificationOfAnswers(aiResponse);
 
+                Set<String> validIds = verified.stream()
+                        .map(BatchDto::getExternalId)
+                        .collect(Collectors.toSet());
+
+                aiResponse.removeIf(dto -> !validIds.contains(dto.getExternalId()));
+
+                log.info("Post-process: filtered down to {} valid answers", aiResponse.size());
             }
 
             @Override

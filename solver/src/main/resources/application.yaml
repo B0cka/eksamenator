@@ -25,11 +25,11 @@ fipi:
 #    max-output-tokens: 8192
 solver:
   ai:
-    provider: qwen-free
-    base-url: http://localhost:3264/  # 🔥 Локальный FreeQwenApi
-    model: qwen3.5-397b-a17b        # или: qwen3-max, qwen3-coder-plus
-    api-key: free-key                    # любой, не проверяется
-    temperature: 0                       # детерминированные ответы
+    provider: deep-seek
+    base-url: http://127.0.0.1:22217/v1
+    model: deepseek-expert  # Для решения задач              # любой, не проверяется
+    api-key: 1234567
+    temperature: 0.1                   # детерминированные ответы
     max-output-tokens: 8192              # -1 для безлимита, если поддерживается
 
     # Таймауты и ретраи

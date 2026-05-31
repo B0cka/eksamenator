@@ -10,8 +10,8 @@ import org.springframework.validation.annotation.Validated;
 @Validated
 @ConfigurationProperties(prefix = "solver.ai")
 public class AiClientProperties {
-    @NotBlank private String provider = "qwen-free";
-    @NotBlank private String model = "qwen3-235b-a22b";
+    @NotBlank private String provider;
+    @NotBlank private String model;
     @NotBlank private String baseUrl;
     @NotBlank private String apiKey;
 

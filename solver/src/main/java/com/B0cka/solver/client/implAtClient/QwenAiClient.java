@@ -26,10 +26,10 @@ import java.util.Map;
 @Service
 @Slf4j
 @RequiredArgsConstructor
-@ConditionalOnProperty(name = "solver.ai.provider", havingValue = "qwen-free")
+@ConditionalOnProperty(name = "solver.ai.provider", havingValue = "deep-seek")
 public class QwenAiClient implements AiClient {
 
-    private static final String COMPLETIONS_PATH = "/api/chat/completions";
+    private static final String COMPLETIONS_PATH = "/chat/completions";
     private static final String KEY_MASK = "***";
 
     private final AiClientProperties properties;
@@ -172,7 +172,7 @@ public class QwenAiClient implements AiClient {
             String content = apiResponse.getChoices().get(0).getMessage().getContent();
 
             log.info("🔎 FULL AI RESPONSE (first 2000 chars):\n{}",
-                    content != null ? content.substring(0, Math.min(2000, content.length())) : "null");
+                    content);
 
             log.debug("Extracted content: length={}, preview={}",
                     content != null ? content.length() : 0,

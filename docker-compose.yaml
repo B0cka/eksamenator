@@ -86,7 +86,19 @@ services:
       SOLVER_AI_BASE_URL: https://api.cerebras.ai/v1
       FIPI_CLIENT_CONNECT_TIMEOUT: 5s
       FIPI_CLIENT_READ_TIMEOUT: 30s
-      HTTP_PROXY: http://host.docker.internal:3066
-      HTTPS_PROXY: http://host.docker.internal:3066 #не актуально
-      NO_PROXY: localhost,127.0.0.1
 
+
+  ds-free-api:
+    image: ghcr.io/niyueee/ds-free-api:latest
+    container_name: ds-free-api
+    restart: unless-stopped
+    ports:
+      - "22217:22217"
+    volumes:
+      - ./config:/app/config
+      - ./data:/app/data
+    environment:
+      - RUST_LOG=info
+      - DS_DATA_DIR=/app/data
+      - DS_CONFIG_PATH=/app/config/config.toml
+      - TZ=Asia/Shanghai

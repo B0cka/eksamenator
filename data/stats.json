@@ -1,0 +1,123 @@
+{
+  "total_requests": 14,
+  "success_requests": 10,
+  "failed_requests": 4,
+  "total_prompt_tokens": 12133,
+  "total_completion_tokens": 17573,
+  "model_stats": {
+    "deepseek-expert": {
+      "prompt_tokens": 12133,
+      "completion_tokens": 17573,
+      "requests": 10
+    }
+  },
+  "key_stats": {
+    "***": {
+      "prompt_tokens": 1751,
+      "completion_tokens": 1800,
+      "requests": 1
+    }
+  },
+  "request_logs": [
+    {
+      "timestamp": 1780147598,
+      "request_id": "req-4",
+      "model": "deepseek-expert",
+      "api_key": "***",
+      "prompt_tokens": 1751,
+      "completion_tokens": 1800,
+      "latency_ms": 117086,
+      "success": true
+    },
+    {
+      "timestamp": 1780152432,
+      "request_id": "req-0",
+      "model": "deepseek-expert",
+      "api_key": "***",
+      "prompt_tokens": 2047,
+      "completion_tokens": 3805,
+      "latency_ms": 86313,
+      "success": true
+    },
+    {
+      "timestamp": 1780153214,
+      "request_id": "req-1",
+      "model": "deepseek-expert",
+      "api_key": "***",
+      "prompt_tokens": 1159,
+      "completion_tokens": 2663,
+      "latency_ms": 62529,
+      "success": true
+    },
+    {
+      "timestamp": 1780153484,
+      "request_id": "req-2",
+      "model": "deepseek-expert",
+      "api_key": "***",
+      "prompt_tokens": 390,
+      "completion_tokens": 465,
+      "latency_ms": 14033,
+      "success": true
+    },
+    {
+      "timestamp": 1780153514,
+      "request_id": "req-3",
+      "model": "deepseek-expert",
+      "api_key": "***",
+      "prompt_tokens": 390,
+      "completion_tokens": 463,
+      "latency_ms": 10993,
+      "success": true
+    },
+    {
+      "timestamp": 1780153869,
+      "request_id": "req-4",
+      "model": "deepseek-expert",
+      "api_key": "***",
+      "prompt_tokens": 1760,
+      "completion_tokens": 3897,
+      "latency_ms": 176609,
+      "success": true
+    },
+    {
+      "timestamp": 1780154106,
+      "request_id": "req-5",
+      "model": "deepseek-expert",
+      "api_key": "***",
+      "prompt_tokens": 1159,
+      "completion_tokens": 1112,
+      "latency_ms": 45328,
+      "success": true
+    },
+    {
+      "timestamp": 1780157007,
+      "request_id": "req-6",
+      "model": "deepseek-expert",
+      "api_key": "***",
+      "prompt_tokens": 1159,
+      "completion_tokens": 0,
+      "latency_ms": 6442,
+      "success": true
+    },
+    {
+      "timestamp": 1780157047,
+      "request_id": "req-7",
+      "model": "deepseek-expert",
+      "api_key": "***",
+      "prompt_tokens": 1159,
+      "completion_tokens": 0,
+      "latency_ms": 6213,
+      "success": true
+    },
+    {
+      "timestamp": 1780157160,
+      "request_id": "req-8",
+      "model": "deepseek-expert",
+      "api_key": "***",
+      "prompt_tokens": 1159,
+      "completion_tokens": 3368,
+      "latency_ms": 74846,
+      "success": true
+    }
+  ]
+}

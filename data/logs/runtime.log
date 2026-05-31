@@ -1,0 +1,78 @@
+[2026-05-30T12:37:20.702+00:00 INFO   config] 已创建默认配置文件: /app/config/config.toml
+[2026-05-30T12:37:21.226+00:00 INFO   store] stats.json 不存在，使用零值
+[2026-05-30T12:37:21.228+00:00 INFO   http::server] openai兼容base_url: http://127.0.0.1:22217
+[2026-05-30T12:37:21.228+00:00 INFO   http::server] anthropic兼容base_url: http://127.0.0.1:22217/anthropic
+[2026-05-30T12:37:21.229+00:00 INFO   http::server] 管理面板: http://127.0.0.1:22217/admin
+[2026-05-30T12:46:29.177+00:00 INFO   http::server] 收到关闭信号，开始优雅关闭
+[2026-05-30T12:46:29.178+00:00 INFO   http::server] HTTP 服务已停止，正在清理资源
+[2026-05-30T12:46:29.179+00:00 INFO   http::server] 清理完成
+[2026-05-30T12:47:24.787+00:00 INFO   store] 已加载 stats.json
+[2026-05-30T12:47:24.788+00:00 INFO   http::server] openai兼容base_url: http://0.0.0.0:22217
+[2026-05-30T12:47:24.789+00:00 INFO   http::server] anthropic兼容base_url: http://0.0.0.0:22217/anthropic
+[2026-05-30T12:47:24.789+00:00 INFO   http::server] 管理面板: http://0.0.0.0:22217/admin
+[2026-05-30T12:58:50.255+00:00 WARN   adapter] 同步添加账号 idyllic4202@wplacetools.com 失败: 客户端错误: Business error: code=40029, msg=TOO_MANY_REQUESTS
+[2026-05-30T12:58:50.653+00:00 WARN   adapter] 同步添加账号 espialeilani+grace@gmail.com 失败: 客户端错误: Business error: code=40029, msg=TOO_MANY_REQUESTS
+[2026-05-30T12:58:51.069+00:00 WARN   adapter] 同步添加账号 ar.r.o.g.anc.e.p.c.hz.xp@gmail.com 失败: 客户端错误: Business error: code=40029, msg=TOO_MANY_REQUESTS
+[2026-05-30T12:58:51.486+00:00 WARN   adapter] 同步添加账号 theobald2798+gladden@gmail.com 失败: 客户端错误: Business error: code=40029, msg=TOO_MANY_REQUESTS
+[2026-05-30T12:58:51.899+00:00 WARN   adapter] 同步添加账号 vj.zh.z.h.d.b.b.d.udhj.db@gmail.com 失败: 客户端错误: Business error: code=40029, msg=TOO_MANY_REQUESTS
+[2026-05-30T13:17:30.237+00:00 WARN   ds_core::accounts] req=req-0 账号池无可用账号
+[2026-05-30T13:17:30.739+00:00 WARN   ds_core::accounts] req=req-0 账号池无可用账号
+[2026-05-30T13:17:31.240+00:00 WARN   ds_core::accounts] req=req-0 账号池无可用账号
+[2026-05-30T13:17:31.241+00:00 WARN   adapter] req=req-0 Overloaded, 第 1 次重试等待 2000ms
+[2026-05-30T13:18:03.419+00:00 WARN   ds_core::accounts] req=req-0 账号池无可用账号
+[2026-05-30T13:18:03.922+00:00 WARN   ds_core::accounts] req=req-0 账号池无可用账号
+[2026-05-30T13:18:04.424+00:00 WARN   ds_core::accounts] req=req-0 账号池无可用账号
+[2026-05-30T13:19:04.629+00:00 WARN   ds_core::accounts] req=req-1 账号池无可用账号
+[2026-05-30T13:19:05.130+00:00 WARN   ds_core::accounts] req=req-1 账号池无可用账号
+[2026-05-30T13:19:05.632+00:00 WARN   ds_core::accounts] req=req-1 账号池无可用账号
+[2026-05-30T13:19:05.633+00:00 WARN   adapter] req=req-1 Overloaded, 第 1 次重试等待 2000ms
+[2026-05-30T13:19:37.810+00:00 WARN   ds_core::accounts] req=req-1 账号池无可用账号
+[2026-05-30T13:19:38.312+00:00 WARN   ds_core::accounts] req=req-1 账号池无可用账号
+[2026-05-30T13:19:38.814+00:00 WARN   ds_core::accounts] req=req-1 账号池无可用账号
+[2026-05-30T13:20:11.035+00:00 WARN   ds_core::accounts] req=req-2 账号池无可用账号
+[2026-05-30T13:20:11.538+00:00 WARN   ds_core::accounts] req=req-2 账号池无可用账号
+[2026-05-30T13:20:12.039+00:00 WARN   ds_core::accounts] req=req-2 账号池无可用账号
+[2026-05-30T13:20:12.039+00:00 WARN   adapter] req=req-2 Overloaded, 第 1 次重试等待 2000ms
+[2026-05-30T13:20:44.183+00:00 WARN   ds_core::accounts] req=req-2 账号池无可用账号
+[2026-05-30T13:20:44.685+00:00 WARN   ds_core::accounts] req=req-2 账号池无可用账号
+[2026-05-30T13:20:45.187+00:00 WARN   ds_core::accounts] req=req-2 账号池无可用账号
+[2026-05-30T13:21:09.570+00:00 WARN   adapter] 同步添加账号 idyllic4202@wplacetools.com 失败: 客户端错误: Business error: code=40029, msg=TOO_MANY_REQUESTS
+[2026-05-30T13:21:09.985+00:00 WARN   adapter] 同步添加账号 espialeilani+grace@gmail.com 失败: 客户端错误: Business error: code=40029, msg=TOO_MANY_REQUESTS
+[2026-05-30T13:21:10.393+00:00 WARN   adapter] 同步添加账号 ar.r.o.g.anc.e.p.c.hz.xp@gmail.com 失败: 客户端错误: Business error: code=40029, msg=TOO_MANY_REQUESTS
+[2026-05-30T13:21:10.868+00:00 WARN   adapter] 同步添加账号 theobald2798+gladden@gmail.com 失败: 客户端错误: Business error: code=40029, msg=TOO_MANY_REQUESTS
+[2026-05-30T13:21:11.279+00:00 WARN   adapter] 同步添加账号 vj.zh.z.h.d.b.b.d.udhj.db@gmail.com 失败: 客户端错误: Business error: code=40029, msg=TOO_MANY_REQUESTS
+[2026-05-30T13:21:11.699+00:00 WARN   adapter] 同步添加账号 timurbockarev069@gmail.com 失败: 客户端错误: Business error: code=2, msg=PASSWORD_OR_USER_NAME_IS_WRONG
+[2026-05-30T13:21:45.380+00:00 WARN   ds_core::accounts] req=req-3 账号池无可用账号
+[2026-05-30T13:21:45.883+00:00 WARN   ds_core::accounts] req=req-3 账号池无可用账号
+[2026-05-30T13:21:46.384+00:00 WARN   ds_core::accounts] req=req-3 账号池无可用账号
+[2026-05-30T13:21:46.384+00:00 WARN   adapter] req=req-3 Overloaded, 第 1 次重试等待 2000ms
+[2026-05-30T13:22:18.558+00:00 WARN   ds_core::accounts] req=req-3 账号池无可用账号
+[2026-05-30T13:22:19.060+00:00 WARN   ds_core::accounts] req=req-3 账号池无可用账号
+[2026-05-30T13:22:19.561+00:00 WARN   ds_core::accounts] req=req-3 账号池无可用账号
+[2026-05-30T13:24:27.907+00:00 WARN   adapter] 同步添加账号 idyllic4202@wplacetools.com 失败: 客户端错误: Business error: code=40029, msg=TOO_MANY_REQUESTS
+[2026-05-30T13:24:28.317+00:00 WARN   adapter] 同步添加账号 espialeilani+grace@gmail.com 失败: 客户端错误: Business error: code=40029, msg=TOO_MANY_REQUESTS
+[2026-05-30T13:24:28.907+00:00 WARN   adapter] 同步添加账号 ar.r.o.g.anc.e.p.c.hz.xp@gmail.com 失败: 客户端错误: Business error: code=40029, msg=TOO_MANY_REQUESTS
+[2026-05-30T13:24:29.331+00:00 WARN   adapter] 同步添加账号 theobald2798+gladden@gmail.com 失败: 客户端错误: Business error: code=40029, msg=TOO_MANY_REQUESTS
+[2026-05-30T13:24:29.747+00:00 WARN   adapter] 同步添加账号 vj.zh.z.h.d.b.b.d.udhj.db@gmail.com 失败: 客户端错误: Business error: code=40029, msg=TOO_MANY_REQUESTS
+[2026-05-30T13:24:33.236+00:00 INFO   ds_core::accounts] 动态添加账号 bockarevt0@gmail.com 成功
+[2026-05-30T13:47:39.883+00:00 INFO   http::server] 收到关闭信号，开始优雅关闭
+[2026-05-30T13:47:39.885+00:00 INFO   http::server] HTTP 服务已停止，正在清理资源
+[2026-05-30T13:47:39.886+00:00 INFO   http::server] 清理完成
+[2026-05-30T14:45:26.052+00:00 WARN   ds_core::accounts] 账号 idyllic4202@wplacetools.com 初始化失败: 客户端错误: Business error: code=40029, msg=TOO_MANY_REQUESTS
+[2026-05-30T14:45:26.072+00:00 WARN   ds_core::accounts] 账号 espialeilani+grace@gmail.com 初始化失败: 客户端错误: Business error: code=40029, msg=TOO_MANY_REQUESTS
+[2026-05-30T14:45:26.072+00:00 WARN   ds_core::accounts] 账号 ar.r.o.g.anc.e.p.c.hz.xp@gmail.com 初始化失败: 客户端错误: Business error: code=40029, msg=TOO_MANY_REQUESTS
+[2026-05-30T14:45:26.073+00:00 WARN   ds_core::accounts] 账号 theobald2798+gladden@gmail.com 初始化失败: 客户端错误: Business error: code=40029, msg=TOO_MANY_REQUESTS
+[2026-05-30T14:45:26.074+00:00 WARN   ds_core::accounts] 账号 vj.zh.z.h.d.b.b.d.udhj.db@gmail.com 初始化失败: 客户端错误: Business error: code=40029, msg=TOO_MANY_REQUESTS
+[2026-05-30T14:45:29.203+00:00 INFO   ds_core::accounts] 账号 bockarevt0@gmail.com 初始化成功
+[2026-05-30T14:45:29.214+00:00 WARN   ds_core::accounts] 5/6 个账号不可用
+[2026-05-30T14:45:29.431+00:00 INFO   store] 已加载 stats.json
+[2026-05-30T14:45:29.446+00:00 INFO   http::server] openai兼容base_url: http://0.0.0.0:22217
+[2026-05-30T14:45:29.446+00:00 INFO   http::server] anthropic兼容base_url: http://0.0.0.0:22217/anthropic
+[2026-05-30T14:45:29.447+00:00 INFO   http::server] 管理面板: http://0.0.0.0:22217/admin
+[2026-05-30T16:03:27.334+00:00 WARN   adapter] 转换器流提前结束: model=deepseek-expert, usage_value=None
+[2026-05-30T16:03:27.338+00:00 WARN   adapter] 聚合响应内容为空: model=deepseek-expert, finish_reason=None, has_tool_calls=false, usage=Some(Usage { prompt_tokens: 1159, completion_tokens: 0, total_tokens: 1159, prompt_tokens_details: None, completion_tokens_details: None })
+[2026-05-30T16:04:07.127+00:00 WARN   adapter] 转换器流提前结束: model=deepseek-expert, usage_value=None
+[2026-05-30T16:04:07.128+00:00 WARN   adapter] 聚合响应内容为空: model=deepseek-expert, finish_reason=None, has_tool_calls=false, usage=Some(Usage { prompt_tokens: 1159, completion_tokens: 0, total_tokens: 1159, prompt_tokens_details: None, completion_tokens_details: None })
+[2026-05-30T16:15:42.028+00:00 INFO   http::server] 收到关闭信号，开始优雅关闭
+[2026-05-30T16:15:42.029+00:00 INFO   http::server] HTTP 服务已停止，正在清理资源
+[2026-05-30T16:15:42.030+00:00 INFO   http::server] 清理完成
