@@ -1,38 +1,20 @@
 [[accounts]]
-email = "idyllic4202@wplacetools.com"
+email = "timurbockarev069@gmail.com"
 mobile = ""
 area_code = ""
-password = "test12345"
-
-[[accounts]]
-email = "espialeilani+grace@gmail.com"
-mobile = ""
-area_code = ""
-password = "test12345"
-
-[[accounts]]
-email = "ar.r.o.g.anc.e.p.c.hz.xp@gmail.com"
-mobile = ""
-area_code = ""
-password = "test12345"
-
-[[accounts]]
-email = "theobald2798+gladden@gmail.com"
-mobile = ""
-area_code = ""
-password = "test12345"
-
-[[accounts]]
-email = "vj.zh.z.h.d.b.b.d.udhj.db@gmail.com"
-mobile = ""
-area_code = ""
-password = "test12345"
+password = "Crossaut8917;"
 
 [[accounts]]
 email = "bockarevt0@gmail.com"
 mobile = ""
 area_code = ""
-password = "Crossaut8917"
+password = "Crossaut8917;"
+
+[[accounts]]
+email = "main14886752@gmail.com"
+mobile = ""
+area_code = ""
+password = "A12345678;"
 
 [deepseek]
 api_base = "https://chat.deepseek.com/api/v0"
@@ -83,9 +65,9 @@ cors_origins = ["http://localhost:22217"]
 [proxy]
 
 [admin]
-password_hash = "$2b$12$6vXqN1tIq5XtE814YwXwEOASBpjtQKXBxf8fonTbiZlFZESvU1RaC"
-jwt_secret = "45436c8c86cd722acd691369871a4d5d9ed1c14498d534e16952fac49f657ced"
-jwt_issued_at = 1780145522
+password_hash = "$2b$12$5BvLqyGUDp64OT26Xyzqq.4bWF3Zj3eQbvk1soQv57ryFbmKWKukm"
+jwt_secret = "22a13cea599b4116d6cd4d036682ba38edd48b1dc6cbd7daacc70af41129fcdb"
+jwt_issued_at = 1780386223
 
 [[api_keys]]
 key = "1234567"

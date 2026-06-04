@@ -7,39 +7,22 @@ fipi:
     connect-timeout: 10s
     read-timeout: 600s
 
-#solver:
-#  ai:
-#    provider: cerebras
-#    base-url: https://api.cerebras.ai/v1
-#    model: gpt-oss-120b
-#    api-key: csk-4953v5pvtxp6k633xymkfmjpdxjkexjm955f26m95w89835j
-#    connection-timeout-sec: 10
-#    read-timeout-sec: 60
-#    write-timeout-sec: 30
-#    max-retries: 3
-#    initial-delay-ms: 2000
-#    backoff-multiplier: 2.0
-#    max-delay-ms: 60000
-#    fallback-on-error: true
-#    temperature: 0.1
-#    max-output-tokens: 8192
 solver:
   ai:
-    provider: deep-seek
-    base-url: http://127.0.0.1:22217/v1
-    model: deepseek-expert  # Для решения задач              # любой, не проверяется
+    provider: qwen
+    base-url: http://localhost:3264
+    model: qwen3.7-max
     api-key: 1234567
-    temperature: 0.1                   # детерминированные ответы
-    max-output-tokens: 8192              # -1 для безлимита, если поддерживается
+    temperature: 0.1
+    max-output-tokens: 8192
 
-    # Таймауты и ретраи
     connection-timeout-sec: 10000
     read-timeout-sec: 60000
     max-retries: 1
     initial-delay-ms: 2000
     backoff-multiplier: 2.0
     max-delay-ms: 60000
-    fallback-on-error: true              # возвращать пустой список при ошибке
+    fallback-on-error: true
   batch:
     max-context-tokens: 7000
     input-tokens-ratio: 1.0

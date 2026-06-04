@@ -26,10 +26,10 @@ import java.util.Map;
 @Service
 @Slf4j
 @RequiredArgsConstructor
-@ConditionalOnProperty(name = "solver.ai.provider", havingValue = "deep-seek")
+@ConditionalOnProperty(name = "solver.ai.provider", havingValue = "qwen")
 public class QwenAiClient implements AiClient {
 
-    private static final String COMPLETIONS_PATH = "/chat/completions";
+    private static final String COMPLETIONS_PATH = "/api/chat/completions";
     private static final String KEY_MASK = "***";
 
     private final AiClientProperties properties;
@@ -194,38 +194,102 @@ public class QwenAiClient implements AiClient {
     }
 
     private List<BatchDto> parseBatchList(String content) throws JsonProcessingException {
-        // 1. Убираем markdown-блоки
-        content = content.replaceAll("```json", "").replaceAll("```", "").trim();
+        // 1. Сначала ищем JSON-массив [...] (с учётом вложенности)
+        String jsonArray = extractJsonArray(content);
 
-        // 2. 🔥 Убираем заголовки ### TASK N:
-        content = content.replaceAll("(?m)^###\\s*TASK\\s*\\d+:\\s*$", "");
+        if (jsonArray != null) {
+            log.debug("✅ Found JSON array, length={}", jsonArray.length());
+            JsonNode node = jsonMapper.readTree(jsonArray);
+            return jsonMapper.convertValue(node,
+                    jsonMapper.getTypeFactory().constructCollectionType(List.class, BatchDto.class));
+        }
 
-        // 3. 🔥 Убираем пустые строки между объектами
-        content = content.replaceAll("\\n\\s*\\n", "\n");
-
-        // 4. 🔥 Извлекаем ВСЕ JSON-объекты из текста
+        // 2. Фоллбек: ищем отдельные объекты {...}
+        log.debug("⚠️ JSON array not found, trying to extract individual objects");
         List<String> jsonObjects = extractJsonObjects(content);
 
         if (jsonObjects.isEmpty()) {
             throw new AiClientException("No valid JSON objects found in AI response", 502);
         }
 
-        // 5. Собираем в массив
-        String jsonArray = "[" + String.join(",", jsonObjects) + "]";
-
-        JsonNode node = jsonMapper.readTree(jsonArray);
+        String fallbackArray = "[" + String.join(",", jsonObjects) + "]";
+        JsonNode node = jsonMapper.readTree(fallbackArray);
         return jsonMapper.convertValue(node,
                 jsonMapper.getTypeFactory().constructCollectionType(List.class, BatchDto.class));
     }
 
-    // 🔥 Новый метод: вытаскивает все JSON-объекты из текста
+    // 🔥 Извлекает JSON-массив [...] с учётом вложенности и строк
+    private String extractJsonArray(String content) {
+        int depth = 0;
+        int start = -1;
+        boolean inString = false;
+        boolean escaped = false;
+
+        for (int i = 0; i < content.length(); i++) {
+            char c = content.charAt(i);
+
+            if (escaped) {
+                escaped = false;
+                continue;
+            }
+
+            if (c == '\\') {
+                escaped = true;
+                continue;
+            }
+
+            if (c == '"') {
+                inString = !inString;
+                continue;
+            }
+
+            if (inString) {
+                continue;
+            }
+
+            if (c == '[') {
+                if (depth == 0) start = i;
+                depth++;
+            } else if (c == ']') {
+                depth--;
+                if (depth == 0 && start != -1) {
+                    return content.substring(start, i + 1).trim();
+                }
+            }
+        }
+
+        return null; // Массив не найден
+    }
+
+    // 🔥 Извлекает отдельные JSON-объекты {...} с учётом строк
     private List<String> extractJsonObjects(String content) {
         List<String> objects = new ArrayList<>();
         int depth = 0;
         int start = -1;
+        boolean inString = false;
+        boolean escaped = false;
 
         for (int i = 0; i < content.length(); i++) {
             char c = content.charAt(i);
+
+            if (escaped) {
+                escaped = false;
+                continue;
+            }
+
+            if (c == '\\') {
+                escaped = true;
+                continue;
+            }
+
+            if (c == '"') {
+                inString = !inString;
+                continue;
+            }
+
+            if (inString) {
+                continue;
+            }
 
             if (c == '{') {
                 if (depth == 0) start = i;
@@ -233,7 +297,11 @@ public class QwenAiClient implements AiClient {
             } else if (c == '}') {
                 depth--;
                 if (depth == 0 && start != -1) {
-                    objects.add(content.substring(start, i + 1).trim());
+                    String candidate = content.substring(start, i + 1).trim();
+                    // Валидация: проверяем, что это похоже на BatchDto
+                    if (candidate.contains("\"externalId\"") || candidate.contains("\"taskType\"")) {
+                        objects.add(candidate);
+                    }
                     start = -1;
                 }
             }

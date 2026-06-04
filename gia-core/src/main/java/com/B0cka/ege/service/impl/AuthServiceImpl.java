@@ -90,7 +90,6 @@ public class AuthServiceImpl implements AuthService {
                 new EmailRequest(dto.getEmail(), "VERIFY", link)
         );
 
-
         userRepository.save(user);
 
         return buildAuthResponse(user, null);
@@ -166,12 +165,13 @@ public class AuthServiceImpl implements AuthService {
                     .orElseThrow(() -> new UnauthorizedException("Неверные учетные данные"));
             log.info("user from db {}, {}, from dto {}", user.getEmail(), user.isEnabled(), dto);
             if(!user.isEnabled()){
-                log.info("BAD");
+                log.info("BAD WAY FOR USER TI AUTHORISE(iSeNABLED IS FALSE)");
                throw new UnauthorizedException("Неверные учетные данные");
             }
         } else {
             user = userRepository.findByUsername(dto.getIdentifier())
                     .orElseThrow(() -> new UnauthorizedException("Неверные учетные данные"));
+
         }
 
         if (!passwordEncoder.matches(dto.getPassword(), user.getPasswordHash())) {
