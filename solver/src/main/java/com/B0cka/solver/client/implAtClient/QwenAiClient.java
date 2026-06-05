@@ -97,6 +97,7 @@ public class QwenAiClient implements AiClient {
         Map<String, Object> body = Map.of(
                 "model", properties.getModel(),
                 "stream", false,
+                "think",true,
                 "messages", List.of(Map.of("role", "user", "content", prompt)),
                 "temperature", properties.getTemperature(),
                 "max_tokens", properties.getMaxOutputTokens(),
@@ -194,122 +195,68 @@ public class QwenAiClient implements AiClient {
     }
 
     private List<BatchDto> parseBatchList(String content) throws JsonProcessingException {
-        // 1. Сначала ищем JSON-массив [...] (с учётом вложенности)
-        String jsonArray = extractJsonArray(content);
+        // 🔥 Ищем ТОЛЬКО в блоках ```json ... ```
+        String jsonContent = extractJsonFromMarkdownBlock(content);
 
-        if (jsonArray != null) {
-            log.debug("✅ Found JSON array, length={}", jsonArray.length());
-            JsonNode node = jsonMapper.readTree(jsonArray);
-            return jsonMapper.convertValue(node,
-                    jsonMapper.getTypeFactory().constructCollectionType(List.class, BatchDto.class));
+        if (jsonContent == null || jsonContent.isBlank()) {
+            log.error("❌ No JSON found in markdown block ```json ... ```");
+            throw new AiClientException("No JSON found in markdown block. Content preview: " +
+                    truncate(content, 500), 502);
         }
 
-        // 2. Фоллбек: ищем отдельные объекты {...}
-        log.debug("⚠️ JSON array not found, trying to extract individual objects");
-        List<String> jsonObjects = extractJsonObjects(content);
+        log.debug("✅ Found JSON in markdown block, length={}", jsonContent.length());
 
-        if (jsonObjects.isEmpty()) {
-            throw new AiClientException("No valid JSON objects found in AI response", 502);
+        // Проверяем, что это массив или объект
+        jsonContent = jsonContent.trim();
+        if (!jsonContent.startsWith("[") && !jsonContent.startsWith("{")) {
+            log.error("❌ JSON block doesn't start with [ or {: {}",
+                    truncate(jsonContent, 100));
+            throw new AiClientException("Invalid JSON block: must start with [ or {", 502);
         }
 
-        String fallbackArray = "[" + String.join(",", jsonObjects) + "]";
-        JsonNode node = jsonMapper.readTree(fallbackArray);
+        // Если это не массив, оборачиваем в массив
+        if (!jsonContent.startsWith("[")) {
+            jsonContent = "[" + jsonContent + "]";
+        }
+
+        JsonNode node = jsonMapper.readTree(jsonContent);
         return jsonMapper.convertValue(node,
                 jsonMapper.getTypeFactory().constructCollectionType(List.class, BatchDto.class));
     }
 
-    // 🔥 Извлекает JSON-массив [...] с учётом вложенности и строк
-    private String extractJsonArray(String content) {
-        int depth = 0;
-        int start = -1;
-        boolean inString = false;
-        boolean escaped = false;
+    // 🔥 Извлекает JSON ТОЛЬКО из блока ```json ... ```
+    private String extractJsonFromMarkdownBlock(String content) {
+        // Ищем паттерн: ```json ... ```
+        java.util.regex.Pattern pattern = java.util.regex.Pattern.compile(
+                "```json\\s*([\\s\\S]*?)\\s*```",
+                java.util.regex.Pattern.CASE_INSENSITIVE
+        );
 
-        for (int i = 0; i < content.length(); i++) {
-            char c = content.charAt(i);
+        java.util.regex.Matcher matcher = pattern.matcher(content);
+        if (matcher.find()) {
+            return matcher.group(1).trim();
+        }
 
-            if (escaped) {
-                escaped = false;
-                continue;
-            }
+        // Фоллбек: ищем просто ``` ... ``` (без слова json)
+        java.util.regex.Pattern fallbackPattern = java.util.regex.Pattern.compile(
+                "```\\s*([\\s\\S]*?)\\s*```",
+                java.util.regex.Pattern.CASE_INSENSITIVE
+        );
 
-            if (c == '\\') {
-                escaped = true;
-                continue;
-            }
-
-            if (c == '"') {
-                inString = !inString;
-                continue;
-            }
-
-            if (inString) {
-                continue;
-            }
-
-            if (c == '[') {
-                if (depth == 0) start = i;
-                depth++;
-            } else if (c == ']') {
-                depth--;
-                if (depth == 0 && start != -1) {
-                    return content.substring(start, i + 1).trim();
-                }
+        java.util.regex.Matcher fallbackMatcher = fallbackPattern.matcher(content);
+        if (fallbackMatcher.find()) {
+            String candidate = fallbackMatcher.group(1).trim();
+            // Проверяем, что это похоже на JSON
+            if (candidate.startsWith("[") || candidate.startsWith("{")) {
+                log.warn("⚠️ Found JSON in generic markdown block (no 'json' tag)");
+                return candidate;
             }
         }
 
-        return null; // Массив не найден
+        return null;
     }
 
     // 🔥 Извлекает отдельные JSON-объекты {...} с учётом строк
-    private List<String> extractJsonObjects(String content) {
-        List<String> objects = new ArrayList<>();
-        int depth = 0;
-        int start = -1;
-        boolean inString = false;
-        boolean escaped = false;
-
-        for (int i = 0; i < content.length(); i++) {
-            char c = content.charAt(i);
-
-            if (escaped) {
-                escaped = false;
-                continue;
-            }
-
-            if (c == '\\') {
-                escaped = true;
-                continue;
-            }
-
-            if (c == '"') {
-                inString = !inString;
-                continue;
-            }
-
-            if (inString) {
-                continue;
-            }
-
-            if (c == '{') {
-                if (depth == 0) start = i;
-                depth++;
-            } else if (c == '}') {
-                depth--;
-                if (depth == 0 && start != -1) {
-                    String candidate = content.substring(start, i + 1).trim();
-                    // Валидация: проверяем, что это похоже на BatchDto
-                    if (candidate.contains("\"externalId\"") || candidate.contains("\"taskType\"")) {
-                        objects.add(candidate);
-                    }
-                    start = -1;
-                }
-            }
-        }
-
-        return objects;
-    }
-
     // 🔥 Вспомогательные методы
     private String maskApiKey(String key) {
         if (key == null || key.length() < 8) return KEY_MASK;
