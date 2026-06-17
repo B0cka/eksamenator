@@ -24,6 +24,8 @@ public interface TaskRepository extends JpaRepository<TaskEntity, Long> {
         String getSubject();
     }
 
+    List<TaskEntity> findByExternalIdIn(List<String> externalIds);
+
     @Query("""
             select t.id
             from TaskEntity t

@@ -21,12 +21,12 @@ public class ParserController {
     private final ParserOgeReshService parserOgeReshService;
 
     @PostMapping("ege/rus/resh")
-    public List<TaskDto> parseReshuLinks(@RequestBody RequestDto requestDto){
+    public List<TaskDto> parseReshuEgeLinks(@RequestBody RequestDto requestDto){
         return parserEgeReshService.parseEgeTasks(requestDto.getLinks(), "rus");
     }
 
     @PostMapping("oge/rus/resh")
-    public List<TaskDto> parseReshuEgeLinks(@RequestBody RequestDto requestDto){
+    public List<TaskDto> parseReshuOgeLinks(@RequestBody RequestDto requestDto){
         return parserOgeReshService.parseOgeTasks(requestDto.getLinks(), "rus");
     }
 

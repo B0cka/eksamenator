@@ -1,0 +1,29 @@
+package com.B0cka.ege.controller;
+
+import com.B0cka.ege.service.FipiPipelineService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+
+import java.util.concurrent.CompletableFuture;
+
+
+@Controller
+@RequiredArgsConstructor
+@RequestMapping("/api/pipeline")
+public class FipiController {
+
+    private final FipiPipelineService fipiPipelineService;
+
+    @PostMapping("/classify-all")
+    public ResponseEntity<String> runClassification(@RequestParam(defaultValue = "10") int batchSize) {
+        CompletableFuture.runAsync(() ->
+                fipiPipelineService.loadAndSaveFipiTasks(batchSize)
+        );
+        return ResponseEntity.ok("Classification started in background. Check logs for progress.");
+    }
+
+}
