@@ -2,6 +2,7 @@ package com.B0cka.ege.service.impl;
 
 import com.B0cka.ege.component.mapper.TaskDtoMapper;
 import com.B0cka.ege.dto.request.FipiLoadRequestDto;
+import com.B0cka.ege.dto.response.FipiTaskDto;
 import com.B0cka.ege.dto.response.TaskDto;
 import com.B0cka.ege.entity.TaskEntity;
 import com.B0cka.ege.repository.TaskRepository;
@@ -13,6 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -24,6 +26,9 @@ public class FipiPipelineServiceImpl implements FipiPipelineService {
     @Value("${fipi.task.ege.parser.link}")
     private String fipiParserLink;
 
+    @Value("${fipi.task.ege.classifier.link}")
+    private String fipiSolverLink;
+
     private final WebClient webClient;
     private final TaskRepository taskRepository;
 
@@ -31,21 +36,22 @@ public class FipiPipelineServiceImpl implements FipiPipelineService {
     public List<TaskEntity> loadAndSaveFipiTasks(int batchSize) {
         log.info("Отправка запроса в парсер для получения заданий ФИПИ");
 
-        List<TaskDto> taskDtos = webClient.post()
+        List<FipiTaskDto> taskDtos = webClient.post()
                 .uri(fipiParserLink)
                 .bodyValue(FipiLoadRequestDto.builder()
                         .subject("rus")
                         .startPage(0)
-                        .maxPages(198)
+                        .maxPages(batchSize)
                         .projectUrl("https://ege.fipi.ru/bank/index.php?proj=AF0ED3F2557F8FFC4C06F80B6803FD26")
                         .grade(11L)
                         .build())
                 .retrieve()
-                .bodyToFlux(TaskDto.class)
+                .bodyToFlux(FipiTaskDto.class)
                 .collectList()
                 .block();
 
         log.info("Получено {} заданий от парсера", taskDtos != null ? taskDtos.size() : 0);
+        log.info("полученные задания: {}", taskDtos);
 
         if (taskDtos == null || taskDtos.isEmpty()) {
             log.warn("Парсер вернул пустой список");
@@ -53,8 +59,10 @@ public class FipiPipelineServiceImpl implements FipiPipelineService {
         }
 
         List<TaskEntity> entities = taskDtos.stream()
-                .map(TaskDtoMapper::toEntity)
+                .map(TaskDtoMapper::fromFipi)
                 .toList();
+
+        log.info("полученные задания после маппера: {}", entities);
 
         List<String> externalIds = entities.stream()
                 .map(TaskEntity::getExternalId)
@@ -73,11 +81,82 @@ public class FipiPipelineServiceImpl implements FipiPipelineService {
         log.info("Новых заданий: {}, уже в БД: {}", newTasks.size(), existingIds.size());
 
         if (!newTasks.isEmpty()) {
+            log.info("Сохраняемые задания: {}", newTasks);
             List<TaskEntity> saved = taskRepository.saveAll(newTasks);
             log.info("Сохранено в БД {} заданий", saved.size());
             return saved;
         }
 
         return List.of();
+    }
+
+    @Override
+    public List<TaskEntity> classifierAndSaveFipiTasks(int batchSize) {
+        log.info("Поиск задач для классификации (taskType = 'FIPI')");
+
+        List<TaskEntity> pendingTasks = taskRepository.findByTaskType(
+                "FIPI",
+                org.springframework.data.domain.PageRequest.of(0, batchSize)
+        );
+
+        if (pendingTasks.isEmpty()) {
+            log.warn("Нет задач для классификации");
+            return List.of();
+        }
+
+        log.info("Найдено {} задач с taskType='FIPI'", pendingTasks.size());
+
+        log.info("Отправка в солвер для классификации");
+        List<TaskEntity> classified = webClient.post()
+                .uri(fipiSolverLink)
+                .bodyValue(pendingTasks)
+                .retrieve()
+                .bodyToFlux(TaskEntity.class)
+                .collectList()
+                .block();
+
+        if (classified == null || classified.isEmpty()) {
+            log.error("Солвер вернул пустой список");
+            return List.of();
+        }
+
+        Map<String, TaskEntity> classifiedMap = classified.stream()
+                .filter(dto -> dto.getExternalId() != null)
+                .collect(Collectors.toMap(TaskEntity::getExternalId, dto -> dto));
+
+        int successCount = 0;
+        int failCount = 0;
+
+        for (TaskEntity entity : pendingTasks) {
+            TaskEntity dto = classifiedMap.get(entity.getExternalId());
+
+            if (dto != null && dto.getTaskType() != null
+                    && !dto.getTaskType().equals("FIPI")
+                    && !dto.getTaskType().isBlank()) {
+
+                entity.setTaskType(dto.getTaskType());
+                successCount++;
+                log.debug("{} → тип {}", entity.getExternalId(), dto.getTaskType());
+            } else {
+
+                entity.setTaskType("FIPI");
+                failCount++;
+                log.warn("{} не классифицирована", entity.getExternalId());
+            }
+        }
+
+        List<TaskEntity> saved = taskRepository.saveAll(pendingTasks);
+        log.info("Обновлено {} задач: {} успешно, {} неудачно",
+                saved.size(), successCount, failCount);
+
+        return saved;
+    }
+
+    @Override
+    public List<TaskEntity> solveAndSaveFipiTasks(int batchSize, String type) {
+
+
+
+
     }
 }

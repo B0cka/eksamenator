@@ -86,12 +86,10 @@ public class QwenAiClient implements AiClient {
 
     private String doSend(String prompt) {
         HttpHeaders headers = new HttpHeaders();
-        // 🔥 FreeQwenApi не требует ключ, но оставляем для совместимости
         if (properties.getApiKey() != null && !properties.getApiKey().isBlank()) {
             headers.setBearerAuth(properties.getApiKey());
         }
         headers.setContentType(MediaType.APPLICATION_JSON);
-        // 🔥 Критично для прокси: закрываем соединение
         headers.set("Connection", "close");
 
         Map<String, Object> body = Map.of(
@@ -103,7 +101,7 @@ public class QwenAiClient implements AiClient {
                 "max_tokens", properties.getMaxOutputTokens(),
                 "top_p", 1,
                 "seed", 0
-                // ❌ response_format убран — Qwen часто оборачивает ответ
+
         );
 
         try {

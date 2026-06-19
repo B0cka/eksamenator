@@ -436,3 +436,61 @@ databaseChangeLog:
             columns:
               - column:
                   name: user_id
+
+  - changeSet:
+      id: make-ege-tasks-fields-nullable
+      author: timur
+      changes:
+
+        - dropNotNullConstraint:
+            tableName: ege_tasks
+            columnName: formulation
+            columnDataType: TEXT
+
+        - dropNotNullConstraint:
+            tableName: ege_tasks
+            columnName: task_text
+            columnDataType: TEXT
+
+        - dropNotNullConstraint:
+            tableName: ege_tasks
+            columnName: questions
+            columnDataType: TEXT
+
+        - dropNotNullConstraint:
+            tableName: ege_tasks
+            columnName: task_type
+            columnDataType: varchar(50)
+
+        - dropNotNullConstraint:
+            tableName: ege_tasks
+            columnName: source
+            columnDataType: varchar(50)
+
+        - addDefaultValue:
+            tableName: ege_tasks
+            columnName: source
+            defaultValue: "FIPI"
+
+        - dropNotNullConstraint:
+            tableName: ege_tasks
+            columnName: answer
+            columnDataType: varchar(255)
+
+        - dropNotNullConstraint:
+            tableName: ege_tasks
+            columnName: solution_html
+            columnDataType: TEXT
+  - changeSet:
+      id: make-ege-tasks-nullable-for-fipi-pipeline
+      author: timur
+
+      comment: Снимаем NOT NULL с question_html
+      changes:
+
+        - dropNotNullConstraint:
+            tableName: ege_tasks
+            columnName: question_html
+            columnDataType: TEXT
+
+

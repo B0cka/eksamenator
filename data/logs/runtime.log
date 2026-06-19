@@ -313,3 +313,13 @@
 [2026-06-04T07:54:49.765+00:00 WARN   ds_core::accounts] 账号 main14886752@gmail.com 重登失败 (2次): 账号配置错误: 账号异常(muted/limited)
 [2026-06-04T07:55:52.055+00:00 ERROR  ds_core::accounts] health_check 检测到业务错误: account=main14886752@gmail.com, response={"code":0,"msg":"","data":{"biz_code":5,"biz_msg":"user is muted","biz_data":{"is_muted":1,"mute_until":1780818572.326}}}
 [2026-06-04T07:55:52.402+00:00 ERROR  ds_core::accounts] 账号 main14886752@gmail.com 连续 3 次重登失败，标记为 Invalid: 账号配置错误: 账号异常(muted/limited)
+[2026-06-18T07:33:38.656+00:00 INFO   ds_core::accounts] 账号 bockarevt0@gmail.com 初始化成功
+[2026-06-18T07:33:38.809+00:00 INFO   ds_core::accounts] 账号 timurbockarev069@gmail.com 初始化成功
+[2026-06-18T07:33:38.810+00:00 INFO   ds_core::accounts] 账号 main14886752@gmail.com 初始化成功
+[2026-06-18T07:33:38.963+00:00 INFO   store] 已加载 stats.json
+[2026-06-18T07:33:38.965+00:00 INFO   http::server] openai兼容base_url: http://0.0.0.0:22217
+[2026-06-18T07:33:38.966+00:00 INFO   http::server] anthropic兼容base_url: http://0.0.0.0:22217/anthropic
+[2026-06-18T07:33:38.967+00:00 INFO   http::server] 管理面板: http://0.0.0.0:22217/admin
+[2026-06-18T07:33:53.578+00:00 INFO   http::server] 收到关闭信号，开始优雅关闭
+[2026-06-18T07:33:53.579+00:00 INFO   http::server] HTTP 服务已停止，正在清理资源
+[2026-06-18T07:33:53.581+00:00 INFO   http::server] 清理完成

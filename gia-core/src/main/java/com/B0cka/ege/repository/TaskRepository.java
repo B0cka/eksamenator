@@ -24,6 +24,17 @@ public interface TaskRepository extends JpaRepository<TaskEntity, Long> {
         String getSubject();
     }
 
+    @Query("""
+        SELECT t FROM TaskEntity t 
+        WHERE t.taskType = :taskType
+        ORDER BY t.id
+        """)
+    List<TaskEntity> findByTaskType(
+            @Param("taskType") String taskType,
+            org.springframework.data.domain.Pageable pageable);
+
+    long countByTaskType(String taskType);
+
     List<TaskEntity> findByExternalIdIn(List<String> externalIds);
 
     @Query("""

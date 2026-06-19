@@ -9,4 +9,8 @@ public interface FipiPipelineService {
 
     List<TaskEntity> loadAndSaveFipiTasks(int batchSize);
 
+    List<TaskEntity> classifierAndSaveFipiTasks(int batchSize);
+
+    List<TaskEntity> solveAndSaveFipiTasks(int batchSize, String type);
+
 }
