@@ -15,9 +15,10 @@ public class AiClientProperties {
     @NotBlank private String baseUrl;
     @NotBlank private String apiKey;
 
+    private String endpoint = "/v1/chat/completions";
+
     @Positive private int connectionTimeoutSec = 10;
     @Positive private int readTimeoutSec = 60;
-    @Positive private int writeTimeoutSec = 30;
 
     @Min(0) private int maxRetries = 3;
     @Positive private long initialDelayMs = 2000;

@@ -26,6 +26,9 @@ public class FipiPipelineServiceImpl implements FipiPipelineService {
     private String fipiParserLink;
 
     @Value("${fipi.task.ege.classifier.link}")
+    private String fipiClassifierLink;
+
+    @Value("${fipi.task.ege.solver.link:http://localhost:9999/api/solver/solve/batch}")
     private String fipiSolverLink;
 
     private final WebClient webClient;
@@ -107,7 +110,7 @@ public class FipiPipelineServiceImpl implements FipiPipelineService {
 
         log.info("Отправка в солвер для классификации");
         List<TaskEntity> classified = webClient.post()
-                .uri(fipiSolverLink)
+                .uri(fipiClassifierLink)
                 .bodyValue(pendingTasks)
                 .retrieve()
                 .bodyToFlux(TaskEntity.class)
@@ -168,7 +171,7 @@ public class FipiPipelineServiceImpl implements FipiPipelineService {
         log.info("Отправка {} задач в солвер", pendingTasks.size());
 
         List<TaskEntity> solved = webClient.post()
-                .uri(fipiSolverLink + "/api/solver/solve/batch")
+                .uri(fipiSolverLink)
                 .bodyValue(pendingTasks)
                 .retrieve()
                 .bodyToFlux(TaskEntity.class)

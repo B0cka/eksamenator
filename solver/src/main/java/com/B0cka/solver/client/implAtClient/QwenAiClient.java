@@ -166,10 +166,18 @@ public class QwenAiClient implements AiClient {
                 throw new AiClientException("AI response has no choices", 502);
             }
 
-            String content = apiResponse.getChoices().get(0).getMessage().getContent();
+            AiApiResponse.Message message = apiResponse.getChoices().get(0).getMessage();
+            String content = message.getContent();
+            String reasoning = message.getReasoningContent();  // ✅
 
-            log.info("🔎 FULL AI RESPONSE (first 2000 chars):\n{}",
-                    content);
+            // ✅ Логируем reasoning для отладки (если есть)
+            if (reasoning != null && !reasoning.isBlank()) {
+                log.debug("🧠 AI REASONING (first 1500 chars):\n{}",
+                        truncate(reasoning, 1500));
+            }
+
+            log.info("🔎 AI FINAL ANSWER (first 2000 chars):\n{}",
+                    truncate(content, 2000));
 
             log.debug("Extracted content: length={}, preview={}",
                     content != null ? content.length() : 0,
@@ -185,7 +193,6 @@ public class QwenAiClient implements AiClient {
         } catch (JsonProcessingException e) {
             log.error("💥 Failed to parse AI JSON. Raw preview: {}",
                     truncate(rawResponse, 800));
-            log.error("Parse error details: {}", e.getOriginalMessage());
             throw new AiClientException("Invalid AI JSON: " + e.getOriginalMessage(), e);
         }
     }
