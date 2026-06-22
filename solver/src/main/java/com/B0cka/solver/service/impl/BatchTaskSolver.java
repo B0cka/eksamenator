@@ -22,8 +22,6 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class BatchTaskSolver implements TaskSolver {
 
-    private final AiClient aiClient;
-    private final BatchMapper batchMapper;
     private final BuildPromptComponent buildPromptComponent;
     private final FipiClient fipiClient;
     private final AiBatchProcessor aiBatchProcessor;

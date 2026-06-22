@@ -18,7 +18,6 @@ import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestTemplate;
 
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -95,7 +94,6 @@ public class QwenAiClient implements AiClient {
         Map<String, Object> body = Map.of(
                 "model", properties.getModel(),
                 "stream", false,
-                "think",true,
                 "messages", List.of(Map.of("role", "user", "content", prompt)),
                 "temperature", properties.getTemperature(),
                 "max_tokens", properties.getMaxOutputTokens(),
@@ -222,7 +220,6 @@ public class QwenAiClient implements AiClient {
                 jsonMapper.getTypeFactory().constructCollectionType(List.class, BatchDto.class));
     }
 
-    // 🔥 Извлекает JSON ТОЛЬКО из блока ```json ... ```
     private String extractJsonFromMarkdownBlock(String content) {
         // Ищем паттерн: ```json ... ```
         java.util.regex.Pattern pattern = java.util.regex.Pattern.compile(
@@ -254,8 +251,6 @@ public class QwenAiClient implements AiClient {
         return null;
     }
 
-    // 🔥 Извлекает отдельные JSON-объекты {...} с учётом строк
-    // 🔥 Вспомогательные методы
     private String maskApiKey(String key) {
         if (key == null || key.length() < 8) return KEY_MASK;
         return KEY_MASK + key.substring(key.length() - 4);

@@ -3,7 +3,6 @@ package com.B0cka.ege.service.impl;
 import com.B0cka.ege.component.mapper.TaskDtoMapper;
 import com.B0cka.ege.dto.request.FipiLoadRequestDto;
 import com.B0cka.ege.dto.response.FipiTaskDto;
-import com.B0cka.ege.dto.response.TaskDto;
 import com.B0cka.ege.entity.TaskEntity;
 import com.B0cka.ege.repository.TaskRepository;
 import com.B0cka.ege.service.FipiPipelineService;
@@ -154,9 +153,68 @@ public class FipiPipelineServiceImpl implements FipiPipelineService {
 
     @Override
     public List<TaskEntity> solveAndSaveFipiTasks(int batchSize, String type) {
+        log.info("🔍 Поиск задач типа '{}' для решения (без ответа)", type);
 
+        List<TaskEntity> pendingTasks = taskRepository.findByTaskTypeAndAnswerIsNull(
+                type,
+                org.springframework.data.domain.PageRequest.of(0, batchSize)
+        );
 
+        if (pendingTasks.isEmpty()) {
+            log.warn("Нет задач типа '{}' для решения", type);
+            return List.of();
+        }
 
+        log.info("Отправка {} задач в солвер", pendingTasks.size());
 
+        List<TaskEntity> solved = webClient.post()
+                .uri(fipiSolverLink + "/api/solver/solve/batch")
+                .bodyValue(pendingTasks)
+                .retrieve()
+                .bodyToFlux(TaskEntity.class)
+                .collectList()
+                .block();
+
+        if (solved == null || solved.isEmpty()) {
+            log.error("Солвер вернул пустой список");
+            return List.of();
+        }
+
+        Map<String, TaskEntity> solvedMap = solved.stream()
+                .filter(t -> t.getExternalId() != null)
+                .collect(Collectors.toMap(TaskEntity::getExternalId, t -> t, (a, b) -> a));
+
+        int successCount = 0;
+        int failCount = 0;
+
+        for (TaskEntity entity : pendingTasks) {
+            TaskEntity solvedEntity = solvedMap.get(entity.getExternalId());
+
+            if (solvedEntity != null
+                    && solvedEntity.getAnswer() != null
+                    && !solvedEntity.getAnswer().isBlank()) {
+
+                entity.setAnswer(solvedEntity.getAnswer());
+                entity.setSolutionHtml(solvedEntity.getSolutionHtml());
+                successCount++;
+                log.debug("{} → ответ: {}",
+                        entity.getExternalId(),
+                        truncate(solvedEntity.getAnswer(), 50));
+            } else {
+                failCount++;
+                log.warn("{} не решена", entity.getExternalId());
+            }
+        }
+
+        taskRepository.saveAll(pendingTasks);
+        log.info("Обновлено {} задач: {} успешно, {} неудачно",
+                pendingTasks.size(), successCount, failCount);
+
+        return pendingTasks;
+    }
+
+    private String truncate(String s, int maxLen) {
+        if (s == null) return "null";
+        return s.length() <= maxLen ? s : s.substring(0, maxLen) + "...";
     }
 }

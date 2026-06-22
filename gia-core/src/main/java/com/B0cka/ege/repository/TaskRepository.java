@@ -1,6 +1,8 @@
 package com.B0cka.ege.repository;
 
 import com.B0cka.ege.entity.TaskEntity;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -25,6 +27,30 @@ public interface TaskRepository extends JpaRepository<TaskEntity, Long> {
     }
 
     @Query("""
+SELECT t FROM TaskEntity t 
+WHERE (t.answer IS NOT NULL AND t.answer <> '')
+AND (:subject IS NULL OR t.subject = :subject)
+AND (:grade IS NULL OR t.grade = :grade)
+AND (:source IS NULL OR t.source = :source)
+ORDER BY t.id
+""")
+    Page<TaskEntity> findSolvedTasks(
+            @Param("subject") String subject,
+            @Param("grade") Long grade,
+            @Param("source") String source,
+            Pageable pageable);
+
+    @Query("""
+    SELECT t FROM TaskEntity t 
+    WHERE t.taskType = :taskType 
+    AND (t.answer IS NULL OR t.answer = '')
+    ORDER BY t.id
+    """)
+    List<TaskEntity> findByTaskTypeAndAnswerIsNull(
+            @Param("taskType") String taskType,
+            org.springframework.data.domain.Pageable pageable);
+
+    @Query("""
         SELECT t FROM TaskEntity t 
         WHERE t.taskType = :taskType
         ORDER BY t.id
@@ -32,8 +58,6 @@ public interface TaskRepository extends JpaRepository<TaskEntity, Long> {
     List<TaskEntity> findByTaskType(
             @Param("taskType") String taskType,
             org.springframework.data.domain.Pageable pageable);
-
-    long countByTaskType(String taskType);
 
     List<TaskEntity> findByExternalIdIn(List<String> externalIds);
 

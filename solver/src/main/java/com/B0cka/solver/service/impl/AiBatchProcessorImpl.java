@@ -17,6 +17,7 @@ import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+
 @Service
 @Slf4j
 @RequiredArgsConstructor
@@ -25,8 +26,6 @@ public class AiBatchProcessorImpl implements AiBatchProcessor {
     private final AiClient aiClient;
     private final BatchMapper batchMapper;
     private final BatchProperties batchProperties;
-    private static final int PROMPT_OVERHEAD_TOKENS = 3000;
-    private static final int MAX_TASKS_PER_BATCH = 5;
 
     @Override
     public List<TaskDto> process(List<TaskDto> tasks, AiProcessingStrategy strategy) {
@@ -45,28 +44,26 @@ public class AiBatchProcessorImpl implements AiBatchProcessor {
                                     List<TaskDto> results, AiProcessingStrategy strategy) {
         try {
             List<BatchDto> batchDtos = batch.stream().map(batchMapper::toDto).toList();
-
             String prompt = strategy.buildPrompt(batchDtos);
-
             List<BatchDto> aiAnswers = aiClient.send(prompt);
 
             if (aiAnswers.isEmpty()) {
-                log.warn("Batch #{}: AI returned no answers", index);
+                log.warn("Batch #{}/{}: AI returned no answers", index, total);
                 return;
             }
 
             strategy.postProcess(batch, aiAnswers);
-
-            mergeResults(batch, aiAnswers, index, strategy);
+            mergeResults(batch, aiAnswers, strategy);
             results.addAll(batch);
+            log.info("✅ Batch #{}/{} completed: {} tasks", index, total, batch.size());
 
         } catch (Exception e) {
-            log.error("Batch #{} failed", index, e);
+            log.error("❌ Batch #{}/{} failed: {}", index, total, e.getMessage(), e);
         }
     }
 
     private void mergeResults(List<TaskDto> originals, List<BatchDto> responses,
-                              int batchIndex, AiProcessingStrategy strategy) {
+                              AiProcessingStrategy strategy) {
         Map<String, BatchDto> byId = responses.stream()
                 .filter(b -> b.getExternalId() != null)
                 .collect(Collectors.toMap(BatchDto::getExternalId, Function.identity()));
@@ -81,18 +78,19 @@ public class AiBatchProcessorImpl implements AiBatchProcessor {
 
     @Override
     public List<List<TaskDto>> distributeTasks(List<TaskDto> tasks) {
-
         long maxInputTokens = (long) (batchProperties.getMaxContextTokens()
-                * batchProperties.getInputTokensRatio()) - PROMPT_OVERHEAD_TOKENS;
+                * batchProperties.getInputTokensRatio())
+                - batchProperties.getPromptOverheadTokens();
 
         if (maxInputTokens <= 0) {
             log.error("Token budget too small! max-context-tokens={} - overhead={} <= 0",
-                    batchProperties.getMaxContextTokens(), PROMPT_OVERHEAD_TOKENS);
-            maxInputTokens = 4000; // фоллбэк
+                    batchProperties.getMaxContextTokens(),
+                    batchProperties.getPromptOverheadTokens());
+            maxInputTokens = 4000;
         }
 
-        log.info("Distributing {} tasks: budget={} tokens, overhead={}, maxTasks/batch={}",
-                tasks.size(), maxInputTokens, PROMPT_OVERHEAD_TOKENS, MAX_TASKS_PER_BATCH);
+        log.info("Distributing {} tasks: budget={} tokens, maxTasks/batch={}",
+                tasks.size(), maxInputTokens, batchProperties.getMaxTasksPerBatch());
 
         List<List<TaskDto>> batches = new ArrayList<>();
         List<TaskDto> current = new ArrayList<>();
@@ -102,7 +100,7 @@ public class AiBatchProcessorImpl implements AiBatchProcessor {
             long taskTokens = estimateTokens(task);
 
             if (taskTokens > maxInputTokens) {
-                log.warn("⚠Task {} alone exceeds budget ({} > {}), own batch",
+                log.warn("⚠️ Task {} alone exceeds budget ({} > {}), own batch",
                         task.getExternalId(), taskTokens, maxInputTokens);
                 if (!current.isEmpty()) {
                     batches.add(current);
@@ -114,7 +112,7 @@ public class AiBatchProcessorImpl implements AiBatchProcessor {
             }
 
             boolean exceedsTokens = currentTokens + taskTokens > maxInputTokens;
-            boolean exceedsCount = current.size() >= MAX_TASKS_PER_BATCH;
+            boolean exceedsCount = current.size() >= batchProperties.getMaxTasksPerBatch();
 
             if (exceedsTokens || exceedsCount) {
                 log.debug("Closing batch: {} tasks, ~{} tokens (reason: {})",
@@ -146,8 +144,7 @@ public class AiBatchProcessorImpl implements AiBatchProcessor {
         int chars = safeLen(task.getFormulation())
                 + safeLen(task.getTaskText())
                 + safeLen(task.getQuestions())
-                + 3; // пробелы
+                + 3;
         return (long) Math.ceil(chars / batchProperties.getCharsPerToken());
     }
-
 }

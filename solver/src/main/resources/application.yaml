@@ -8,22 +8,25 @@ fipi:
     read-timeout: 600s
 
 solver:
-  ai:
-    provider: qwen
-    base-url: http://localhost:3264
-    model: qwen3.7-max
-    api-key: 1234567
-    temperature: 0.1
-    max-output-tokens: 8192
+#  ai:
+#    provider: qwen
+#    base-url: http://localhost:3264
+#    model: qwen3.7-max
+#    api-key: 1234567
+#    temperature: 0.1
+#    max-output-tokens: 8192
+#
+#    connection-timeout-sec: 10000
+#    read-timeout-sec: 60000
+#    max-retries: 1
+#    initial-delay-ms: 2000
+#    backoff-multiplier: 2.0
+#    max-delay-ms: 60000
+#    fallback-on-error: true
+#  batch:
+#    max-context-tokens: 7000
+#    input-tokens-ratio: 1.0
+#    chars-per-token: 2.5
 
-    connection-timeout-sec: 10000
-    read-timeout-sec: 60000
-    max-retries: 1
-    initial-delay-ms: 2000
-    backoff-multiplier: 2.0
-    max-delay-ms: 60000
-    fallback-on-error: true
-  batch:
-    max-context-tokens: 7000
-    input-tokens-ratio: 1.0
-    chars-per-token: 2.5
+  ai:
+    provider: mock
