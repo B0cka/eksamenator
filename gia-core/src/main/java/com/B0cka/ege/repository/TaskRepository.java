@@ -1,5 +1,7 @@
 package com.B0cka.ege.repository;
 
+import com.B0cka.ege.dto.response.TaskStatsProjection;
+import com.B0cka.ege.dto.response.TasksStats;
 import com.B0cka.ege.entity.TaskEntity;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -18,6 +20,26 @@ public interface TaskRepository extends JpaRepository<TaskEntity, Long> {
     List<TaskIdTypeAndGradeAndSubject> findAllIdsAndTypesAndGradesAndSubject();
 
     List<TaskEntity> findAllByExternalIdIn(List<String> externalIds);
+
+    @Query(value = """
+    SELECT 
+        task_type AS type,
+        COUNT(*) AS "sumCount",
+        COUNT(CASE WHEN answer IS NOT NULL AND TRIM(answer) <> '' THEN 1 END) AS solved,
+        COUNT(CASE WHEN answer IS NULL OR TRIM(answer) = '' THEN 1 END) AS "notSolved"
+    FROM ege_tasks
+    WHERE (:source IS NULL OR source = :source)
+      AND (:subject IS NULL OR subject = :subject)
+      AND (:grade IS NULL OR grade = :grade)
+    GROUP BY task_type
+    ORDER BY 
+        CASE WHEN task_type = 'FIPI' THEN 1 ELSE 0 END,
+        NULLIF(task_type, 'FIPI')::INTEGER NULLS LAST
+    """, nativeQuery = true)
+    List<TaskStatsProjection> getStatsGroupedByType(
+            @Param("source") String source,
+            @Param("subject") String subject,
+            @Param("grade") Long grade);
 
     interface TaskIdTypeAndGradeAndSubject {
         Long getId();

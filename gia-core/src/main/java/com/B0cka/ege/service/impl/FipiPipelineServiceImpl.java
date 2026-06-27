@@ -3,6 +3,8 @@ package com.B0cka.ege.service.impl;
 import com.B0cka.ege.component.mapper.TaskDtoMapper;
 import com.B0cka.ege.dto.request.FipiLoadRequestDto;
 import com.B0cka.ege.dto.response.FipiTaskDto;
+import com.B0cka.ege.dto.response.TaskStatsProjection;
+import com.B0cka.ege.dto.response.TasksStats;
 import com.B0cka.ege.entity.TaskEntity;
 import com.B0cka.ege.repository.TaskRepository;
 import com.B0cka.ege.service.FipiPipelineService;
@@ -12,6 +14,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -148,8 +151,8 @@ public class FipiPipelineServiceImpl implements FipiPipelineService {
         }
 
         List<TaskEntity> saved = taskRepository.saveAll(pendingTasks);
-        log.info("Обновлено {} задач: {} успешно, {} неудачно",
-                saved.size(), successCount, failCount);
+        log.info("Обновлено {} задач: {} успешно, {} неудачно, сами задачи {}",
+                saved.size(), successCount, failCount, saved);
 
         return saved;
     }
@@ -214,6 +217,23 @@ public class FipiPipelineServiceImpl implements FipiPipelineService {
                 pendingTasks.size(), successCount, failCount);
 
         return pendingTasks;
+    }
+
+    @Override
+    public List<TasksStats> statsOfTask(String source, String subject, Long grade) {
+        List<TaskStatsProjection> projections = taskRepository.getStatsGroupedByType(source, subject, grade);
+
+        return projections.stream()
+                .map(p -> TasksStats.builder()
+                        .type(p.getType())
+                        .solved(p.getSolved())
+                        .notSolved(p.getNotSolved())
+                        .sumCount(p.getSumCount())
+                        .source(source != null ? source : "ALL")
+                        .subject(subject != null ? subject : "ALL")
+                        .grade(grade != null ? grade : 0L)
+                        .build())
+                .toList();
     }
 
     private String truncate(String s, int maxLen) {

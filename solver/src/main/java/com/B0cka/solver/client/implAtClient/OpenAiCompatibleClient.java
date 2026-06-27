@@ -239,28 +239,101 @@ public class OpenAiCompatibleClient implements AiClient {
     }
 
     private String extractJsonFromMarkdownBlock(String content) {
-        var pattern = java.util.regex.Pattern.compile(
+        if (content == null || content.isBlank()) {
+            return null;
+        }
+
+        // 1. Ищем паттерн: ```json ... ```
+        java.util.regex.Pattern pattern = java.util.regex.Pattern.compile(
                 "```json\\s*([\\s\\S]*?)\\s*```",
                 java.util.regex.Pattern.CASE_INSENSITIVE
         );
-        var matcher = pattern.matcher(content);
+
+        java.util.regex.Matcher matcher = pattern.matcher(content);
         if (matcher.find()) {
+            log.debug("✅ Found JSON in ```json block");
             return matcher.group(1).trim();
         }
 
-        var fallbackPattern = java.util.regex.Pattern.compile(
+        // 2. Фоллбек: ищем просто ``` ... ``` (без слова json)
+        java.util.regex.Pattern fallbackPattern = java.util.regex.Pattern.compile(
                 "```\\s*([\\s\\S]*?)\\s*```",
                 java.util.regex.Pattern.CASE_INSENSITIVE
         );
-        var fallbackMatcher = fallbackPattern.matcher(content);
+
+        java.util.regex.Matcher fallbackMatcher = fallbackPattern.matcher(content);
         if (fallbackMatcher.find()) {
             String candidate = fallbackMatcher.group(1).trim();
             if (candidate.startsWith("[") || candidate.startsWith("{")) {
-                log.warn("⚠️ Found JSON in generic markdown block");
+                log.warn("⚠️ Found JSON in generic markdown block (no 'json' tag)");
                 return candidate;
             }
         }
 
+        // 3. ✅ FALLBACK: Если markdown-блоков нет, но контент похож на raw JSON
+        String trimmed = content.trim();
+
+        // 3a. Проверяем, начинается ли с [ или { и заканчивается корректно
+        if ((trimmed.startsWith("[") && trimmed.endsWith("]")) ||
+                (trimmed.startsWith("{") && trimmed.endsWith("}"))) {
+            log.warn("⚠️ No markdown block found, but content is valid-looking raw JSON - using directly");
+            return trimmed;
+        }
+
+        // 3b. Ищем JSON внутри смешанного контента (если модель добавила пояснения)
+        int firstBracket = Math.min(
+                trimmed.indexOf('[') >= 0 ? trimmed.indexOf('[') : Integer.MAX_VALUE,
+                trimmed.indexOf('{') >= 0 ? trimmed.indexOf('{') : Integer.MAX_VALUE
+        );
+
+        if (firstBracket != Integer.MAX_VALUE) {
+            // Ищем парную закрывающую скобку (с учётом вложенности)
+            char openBracket = trimmed.charAt(firstBracket);
+            char closeBracket = (openBracket == '[') ? ']' : '}';
+
+            int depth = 0;
+            int lastBracket = -1;
+            boolean inString = false;
+            boolean escaped = false;
+
+            for (int i = firstBracket; i < trimmed.length(); i++) {
+                char c = trimmed.charAt(i);
+
+                if (escaped) {
+                    escaped = false;
+                    continue;
+                }
+
+                if (c == '\\' && inString) {
+                    escaped = true;
+                    continue;
+                }
+
+                if (c == '"') {
+                    inString = !inString;
+                    continue;
+                }
+
+                if (!inString) {
+                    if (c == openBracket) depth++;
+                    else if (c == closeBracket) {
+                        depth--;
+                        if (depth == 0) {
+                            lastBracket = i;
+                            break;
+                        }
+                    }
+                }
+            }
+
+            if (lastBracket > firstBracket) {
+                String extracted = trimmed.substring(firstBracket, lastBracket + 1);
+                log.warn("⚠️ Extracted JSON from mixed content (positions {}-{})", firstBracket, lastBracket);
+                return extracted;
+            }
+        }
+
+        log.warn("❌ Could not extract JSON from content: {}", truncate(content, 200));
         return null;
     }
 

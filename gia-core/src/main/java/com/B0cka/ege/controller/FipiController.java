@@ -1,19 +1,17 @@
 package com.B0cka.ege.controller;
 
 import com.B0cka.ege.dto.response.TaskDto;
+import com.B0cka.ege.dto.response.TasksStats;
 import com.B0cka.ege.service.FipiPipelineService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.stereotype.Controller;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
 
-@Controller
+@RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/pipeline")
 public class FipiController {
@@ -42,6 +40,13 @@ public class FipiController {
                 fipiPipelineService.solveAndSaveFipiTasks(batchSize, type)
         );
         return ResponseEntity.ok("Solver started in background. Check logs for progress.");
+    }
+
+    @GetMapping("/stats-of-tasks")
+    public List<TasksStats> statsOfTask(@RequestParam String source, @RequestParam String subject, @RequestParam Long grade){
+
+        return fipiPipelineService.statsOfTask(source, subject, grade);
+
     }
 
 }

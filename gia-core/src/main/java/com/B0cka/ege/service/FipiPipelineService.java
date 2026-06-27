@@ -1,5 +1,6 @@
 package com.B0cka.ege.service;
 
+import com.B0cka.ege.dto.response.TasksStats;
 import com.B0cka.ege.entity.TaskEntity;
 
 import java.util.List;
@@ -12,5 +13,7 @@ public interface FipiPipelineService {
     List<TaskEntity> classifierAndSaveFipiTasks(int batchSize);
 
     List<TaskEntity> solveAndSaveFipiTasks(int batchSize, String type);
+
+    List<TasksStats> statsOfTask(String source, String subject, Long grade);
 
 }
