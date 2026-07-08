@@ -14,7 +14,7 @@ import com.B0cka.ege.enums.AppEventType;
 import com.B0cka.ege.ex.ExistEmailException;
 import com.B0cka.ege.ex.UnauthorizedException;
 import com.B0cka.ege.repository.UserRepository;
-import com.B0cka.ege.service.AuthService;
+import com.B0cka.ege.service.LocalAuthService;
 import com.B0cka.ege.service.MailService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -32,7 +32,7 @@ import java.util.UUID;
 @Service
 @RequiredArgsConstructor
 @Transactional
-public class AuthServiceImpl implements AuthService {
+public class LocalAuthServiceImpl implements LocalAuthService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;

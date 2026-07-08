@@ -12,7 +12,7 @@ import com.B0cka.ege.entity.UserEntity;
 import com.B0cka.ege.ex.UnauthorizedException;
 import com.B0cka.ege.repository.UserRepository;
 import com.B0cka.ege.service.MailService;
-import com.B0cka.ege.service.impl.AuthServiceImpl;
+import com.B0cka.ege.service.impl.LocalAuthServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -26,7 +26,6 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
 
-import java.lang.reflect.Method;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -36,7 +35,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
-class AuthServiceImplTests {
+class LocalAuthServiceImplTests {
 
     @Mock
     private UserRepository userRepository;
@@ -52,7 +51,7 @@ class AuthServiceImplTests {
     private MailService mailService;
 
     @InjectMocks
-    private AuthServiceImpl authService;
+    private LocalAuthServiceImpl authService;
 
     @BeforeEach
     void setUp() {

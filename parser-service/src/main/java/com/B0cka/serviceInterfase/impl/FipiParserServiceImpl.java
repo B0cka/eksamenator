@@ -11,6 +11,7 @@ import org.openqa.selenium.chrome.ChromeDriver;
 import org.openqa.selenium.chrome.ChromeOptions;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.WebDriverWait;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
@@ -27,6 +28,8 @@ public class FipiParserServiceImpl implements FipiParserService {
 
     private static final java.util.regex.Pattern TASK_NUMBER_PATTERN =
             java.util.regex.Pattern.compile("Задание\\s*№\\s*\\d+", java.util.regex.Pattern.CASE_INSENSITIVE);
+    @Value("${HEADLESS}")
+    boolean HEADLESS;
 
     @Override
     public List<TaskDto> loadTasks(FipiLoadRequestDto request) {
@@ -44,7 +47,7 @@ public class FipiParserServiceImpl implements FipiParserService {
 
         ChromeOptions options = new ChromeOptions();
         options.addArguments("--disable-blink-features=AutomationControlled");
-        boolean HEADLESS = false;
+
 
         if (HEADLESS) {
             options.addArguments("--headless=new");
