@@ -3,7 +3,7 @@ package com.B0cka.ege.controller;
 import com.B0cka.ege.dto.response.AuthResponseDtoWithDetails;
 import com.B0cka.ege.dto.request.user.ConUserDto;
 import com.B0cka.ege.dto.request.user.LoginRequestDto;
-import com.B0cka.ege.service.LocalAuthService;
+import com.B0cka.ege.service.AuthService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -20,11 +20,11 @@ import java.time.Duration;
 @RequiredArgsConstructor
 public class AuthController {
 
-    private final LocalAuthService localAuthService;
+    private final AuthService authService;
 
     @PostMapping("/guest")
     public ResponseEntity<AuthResponseDtoWithDetails> registerGuest() {
-        AuthResponseDtoWithDetails response = localAuthService.registerGuest();
+        AuthResponseDtoWithDetails response = authService.registerGuest();
         String token = response.getRefreshToken();
         response.setRefreshToken("");
         return buildAuthResponse(response, token);
@@ -34,7 +34,7 @@ public class AuthController {
     public ResponseEntity<AuthResponseDtoWithDetails> createConscious(
             @Valid @RequestBody ConUserDto dto
     ) {
-        AuthResponseDtoWithDetails response = localAuthService.createConUser(dto);
+        AuthResponseDtoWithDetails response = authService.createConUser(dto);
         String token = response.getRefreshToken();
         response.setRefreshToken("");
         return buildAuthResponse(response, token);
@@ -44,7 +44,7 @@ public class AuthController {
     public ResponseEntity<AuthResponseDtoWithDetails> verify(
             @RequestParam String token
     ) {
-        AuthResponseDtoWithDetails response = localAuthService.verifyEmail(token);
+        AuthResponseDtoWithDetails response = authService.verifyEmail(token);
         log.info("RESPONSE {}" , response);
         String tokenService = response.getRefreshToken();
         response.setRefreshToken("");
@@ -56,7 +56,7 @@ public class AuthController {
             @CookieValue("refreshToken") String refreshToken
     ) {
 
-        AuthResponseDtoWithDetails response = localAuthService.refresh(refreshToken);
+        AuthResponseDtoWithDetails response = authService.refresh(refreshToken);
 
         String newRefresh = response.getRefreshToken();
         response.setRefreshToken("");
@@ -78,7 +78,7 @@ public class AuthController {
     public ResponseEntity<Void> logout(
             @CookieValue(value = "refreshToken", required = false) String refreshToken
     ) {
-        localAuthService.logout(refreshToken);
+        authService.logout(refreshToken);
 
         return ResponseEntity.ok()
                 .header(HttpHeaders.SET_COOKIE,
@@ -96,7 +96,7 @@ public class AuthController {
     @PostMapping("/authorise")
     public ResponseEntity<AuthResponseDtoWithDetails> authoriseUser(@RequestBody @Valid LoginRequestDto conUserDto){
 
-        AuthResponseDtoWithDetails response = localAuthService.authoriseUser(conUserDto);
+        AuthResponseDtoWithDetails response = authService.authoriseUser(conUserDto);
 
         String newRefresh = response.getRefreshToken();
         response.setRefreshToken("");
@@ -109,7 +109,7 @@ public class AuthController {
 
         return ResponseEntity.ok()
                 .header(HttpHeaders.SET_COOKIE,
-                        ResponseCookie.from("refreshToken", token)ц
+                        ResponseCookie.from("refreshToken", token)
                                 .httpOnly(true)
                                 .secure(true)
                                 .sameSite("None")

@@ -3,8 +3,9 @@ package com.B0cka.ege.service;
 import com.B0cka.ege.dto.response.AuthResponseDtoWithDetails;
 import com.B0cka.ege.dto.request.user.ConUserDto;
 import com.B0cka.ege.dto.request.user.LoginRequestDto;
+import com.B0cka.ege.dto.vk.VkUserInfo;
 
-public interface LocalAuthService {
+public interface AuthService {
 
     AuthResponseDtoWithDetails registerGuest();
 
@@ -18,5 +19,5 @@ public interface LocalAuthService {
 
     AuthResponseDtoWithDetails authoriseUser(LoginRequestDto dto);
 
-
+    AuthResponseDtoWithDetails loginOrRegisterVkUser(VkUserInfo vkUser);
 }

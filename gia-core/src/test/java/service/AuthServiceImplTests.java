@@ -12,7 +12,7 @@ import com.B0cka.ege.entity.UserEntity;
 import com.B0cka.ege.ex.UnauthorizedException;
 import com.B0cka.ege.repository.UserRepository;
 import com.B0cka.ege.service.MailService;
-import com.B0cka.ege.service.impl.LocalAuthServiceImpl;
+import com.B0cka.ege.service.impl.AuthServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -35,7 +35,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
-class LocalAuthServiceImplTests {
+class AuthServiceImplTests {
 
     @Mock
     private UserRepository userRepository;
@@ -51,7 +51,7 @@ class LocalAuthServiceImplTests {
     private MailService mailService;
 
     @InjectMocks
-    private LocalAuthServiceImpl authService;
+    private AuthServiceImpl authService;
 
     @BeforeEach
     void setUp() {

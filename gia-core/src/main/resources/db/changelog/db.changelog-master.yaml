@@ -494,3 +494,44 @@ databaseChangeLog:
             columnDataType: TEXT
 
 
+  - changeSet:
+      id: add-oauth-support-to-users
+      author: timur
+      comment: Добавляем поддержку OAuth (VK, Yandex, etc.)
+      changes:
+        - addColumn:
+            tableName: users
+            columns:
+              - column:
+                  name: oauth_id
+                  type: varchar(255)
+              - column:
+                  name: auth_provider
+                  type: varchar(20)
+                  defaultValue: "LOCAL"
+                  constraints:
+                    nullable: false
+
+        # Делаем password_hash nullable (для OAuth-юзеров)
+        - dropNotNullConstraint:
+            tableName: users
+            columnName: password_hash
+            columnDataType: varchar(500)
+
+        # Составной уникальный индекс (oauth_id + auth_provider)
+        - addUniqueConstraint:
+            tableName: users
+            columnNames: oauth_id, auth_provider
+            constraintName: uq_users_oauth_provider
+
+        # Индекс для быстрого поиска
+        - createIndex:
+            indexName: idx_users_oauth_provider
+            tableName: users
+            columns:
+              - column:
+                  name: oauth_id
+              - column:
+                  name: auth_provider
+
+
