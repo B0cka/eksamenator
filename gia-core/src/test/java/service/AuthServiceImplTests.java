@@ -8,6 +8,7 @@ import com.B0cka.ege.dto.request.user.ConUserDto;
 import com.B0cka.ege.dto.request.user.EmailRequest;
 import com.B0cka.ege.dto.request.user.LoginRequestDto;
 import com.B0cka.ege.dto.response.AuthResponseDtoWithDetails;
+import com.B0cka.ege.entity.AuthProvider;
 import com.B0cka.ege.entity.UserEntity;
 import com.B0cka.ege.ex.UnauthorizedException;
 import com.B0cka.ege.repository.UserRepository;
@@ -113,6 +114,7 @@ class AuthServiceImplTests {
         UserEntity user = UserEntity.builder()
                 .roles(List.of("ROLE_USER"))
                 .username("name")
+                .authProvider(AuthProvider.LOCAL)
                 .email("testEmail@gmai.com")
                 .passwordHash("blablabla")
                 .externalId("exid")
@@ -121,13 +123,13 @@ class AuthServiceImplTests {
 
         LoginRequestDto dto = new LoginRequestDto("testEmail@gmai.com", "blablabla");
 
-        when(userRepository.findByEmail(dto.getIdentifier())).thenReturn(Optional.ofNullable(user));
+        when(userRepository.findByEmailAndAuthProvider(dto.getIdentifier(), AuthProvider.LOCAL)).thenReturn(Optional.ofNullable(user));
         when(passwordEncoder.matches(dto.getPassword(), user.getPasswordHash())).thenReturn(true);
         when(jwtService.generateToken(anyString(), anyList())).thenReturn("fake-access");
         when(refreshTokenService.createRefreshToken(anyString())).thenReturn("fake-refresh");
 
         AuthResponseDtoWithDetails authoriseUser = authService.authoriseUser(dto);
-        verify(userRepository).findByEmail("testEmail@gmai.com");
+        verify(userRepository).findByEmailAndAuthProvider("testEmail@gmai.com", AuthProvider.LOCAL);
 
         assertThat(authoriseUser.getUsername()).isEqualTo("name");
         assertThat(authoriseUser.getUserId()).isEqualTo("exid");
@@ -145,13 +147,14 @@ class AuthServiceImplTests {
                 .username("name")
                 .email("testEmail@gmai.com")
                 .passwordHash("blablabla")
+                .authProvider(AuthProvider.LOCAL)
                 .externalId("exid")
                 .enabled(true)
                 .build();
 
         LoginRequestDto dto = new LoginRequestDto("testEmail@gmai.com", "blablabla");
 
-        when(userRepository.findByEmail(dto.getIdentifier())).thenReturn(Optional.ofNullable(user));
+        when(userRepository.findByEmailAndAuthProvider(dto.getIdentifier(), AuthProvider.LOCAL)).thenReturn(Optional.ofNullable(user));
         when(passwordEncoder.matches(dto.getPassword(), user.getPasswordHash())).thenReturn(false);
 
         assertThatThrownBy(() -> authService.authoriseUser(dto))
@@ -167,6 +170,7 @@ class AuthServiceImplTests {
                 .roles(List.of("ROLE_USER"))
                 .username("name")
                 .email("testEmail@gmai.com")
+                .authProvider(AuthProvider.LOCAL)
                 .passwordHash("blablabla")
                 .externalId("exid")
                 .enabled(false)
@@ -174,7 +178,7 @@ class AuthServiceImplTests {
 
         LoginRequestDto dto = new LoginRequestDto("testEmail@gmai.com", "blablabla");
 
-        when(userRepository.findByEmail(dto.getIdentifier())).thenReturn(Optional.of(user));
+        when(userRepository.findByEmailAndAuthProvider(dto.getIdentifier(), AuthProvider.LOCAL)).thenReturn(Optional.ofNullable(user));
 
         assertThatThrownBy(() -> authService.authoriseUser(dto))
                 .isInstanceOf(UnauthorizedException.class)

@@ -23,7 +23,8 @@ Directory structure:
     │       │   │           │   │   ├── cache/
     │       │   │           │   │   │   ├── TaskExternalIdCache.java
     │       │   │           │   │   │   ├── TaskIdCache.java
-    │       │   │           │   │   │   └── UserProgressCache.java
+    │       │   │           │   │   │   ├── UserProgressCache.java
+    │       │   │           │   │   │   └── VkOAuthCache.java
     │       │   │           │   │   ├── manadgment/
     │       │   │           │   │   │   └── AdminBootstrapRunner.java
     │       │   │           │   │   ├── mapper/
@@ -50,7 +51,8 @@ Directory structure:
     │       │   │           │   │   ├── OgeTaskController.java
     │       │   │           │   │   ├── StatsController.java
     │       │   │           │   │   ├── UserController.java
-    │       │   │           │   │   └── VariantController.java
+    │       │   │           │   │   ├── VariantController.java
+    │       │   │           │   │   └── VkIdController.java
     │       │   │           │   ├── dto/
     │       │   │           │   │   ├── request/
     │       │   │           │   │   │   ├── CheckPreservationRequestDto.java
@@ -68,28 +70,35 @@ Directory structure:
     │       │   │           │   │   │       ├── VariantTaskRequestDto.java
     │       │   │           │   │   │       ├── VariantTaskResultDto.java
     │       │   │           │   │   │       └── VariantTaskSubmitDto.java
-    │       │   │           │   │   └── response/
-    │       │   │           │   │       ├── AuthResponseDto.java
-    │       │   │           │   │       ├── AuthResponseDtoWithDetails.java
-    │       │   │           │   │       ├── ErrorResponse.java
-    │       │   │           │   │       ├── EventCountDto.java
-    │       │   │           │   │       ├── EventStatsDto.java
-    │       │   │           │   │       ├── FipiTaskDto.java
-    │       │   │           │   │       ├── SolvedTaskHistoryDto.java
-    │       │   │           │   │       ├── TaskDto.java
-    │       │   │           │   │       ├── TasksStats.java
-    │       │   │           │   │       ├── TaskStatsProjection.java
-    │       │   │           │   │       ├── VariantHistoryItemDto.java
-    │       │   │           │   │       ├── VariantResponseDto.java
-    │       │   │           │   │       └── VariantResultDto.java
+    │       │   │           │   │   ├── response/
+    │       │   │           │   │   │   ├── AuthResponseDto.java
+    │       │   │           │   │   │   ├── AuthResponseDtoWithDetails.java
+    │       │   │           │   │   │   ├── ErrorResponse.java
+    │       │   │           │   │   │   ├── EventCountDto.java
+    │       │   │           │   │   │   ├── EventStatsDto.java
+    │       │   │           │   │   │   ├── FipiTaskDto.java
+    │       │   │           │   │   │   ├── SolvedTaskHistoryDto.java
+    │       │   │           │   │   │   ├── TaskDto.java
+    │       │   │           │   │   │   ├── TasksStats.java
+    │       │   │           │   │   │   ├── TaskStatsProjection.java
+    │       │   │           │   │   │   ├── VariantHistoryItemDto.java
+    │       │   │           │   │   │   ├── VariantResponseDto.java
+    │       │   │           │   │   │   └── VariantResultDto.java
+    │       │   │           │   │   └── vk/
+    │       │   │           │   │       ├── VkInitLoginDto.java
+    │       │   │           │   │       ├── VkTokenResponse.java
+    │       │   │           │   │       ├── VkUserInfo.java
+    │       │   │           │   │       └── VkUserInfoResponse.java
     │       │   │           │   ├── entity/
     │       │   │           │   │   ├── AppEventEntity.java
+    │       │   │           │   │   ├── AuthProvider.java
     │       │   │           │   │   ├── SolvedTaskEntity.java
     │       │   │           │   │   ├── TaskEntity.java
     │       │   │           │   │   ├── UserEntity.java
     │       │   │           │   │   ├── VariantAnswerEntity.java
     │       │   │           │   │   ├── VariantEntity.java
-    │       │   │           │   │   └── VariantSubmissionEntity.java
+    │       │   │           │   │   ├── VariantSubmissionEntity.java
+    │       │   │           │   │   └── VkUserInfo.java
     │       │   │           │   ├── enums/
     │       │   │           │   │   └── AppEventType.java
     │       │   │           │   ├── ex/
@@ -121,6 +130,8 @@ Directory structure:
     │       │   │           │       ├── TaskService.java
     │       │   │           │       ├── UserService.java
     │       │   │           │       ├── VariantService.java
+    │       │   │           │       ├── VkAuthService.java
+    │       │   │           │       ├── VkOAuthService.java
     │       │   │           │       └── impl/
     │       │   │           │           ├── AuthServiceImpl.java
     │       │   │           │           ├── CheckServiceImpl.java
@@ -132,7 +143,8 @@ Directory structure:
     │       │   │           │           ├── TaskImportServiceImpl.java
     │       │   │           │           ├── TaskServiceImpl.java
     │       │   │           │           ├── UserServiceImpl.java
-    │       │   │           │           └── VariantServiceImpl.java
+    │       │   │           │           ├── VariantServiceImpl.java
+    │       │   │           │           └── VkOAuthServiceImpl.java
     │       │   │           └── garb/
     │       │   │               ├── FipiParserFinalBoss.java
     │       │   │               ├── GroqSolver.java
@@ -1167,6 +1179,40 @@ public class UserProgressCache {
 
 
 ================================================
+FILE: gia-core/src/main/java/com/B0cka/ege/component/cache/VkOAuthCache.java
+================================================
+package com.B0cka.ege.component.cache;
+
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.stereotype.Component;
+
+import java.util.concurrent.TimeUnit;
+
+@Component
+@RequiredArgsConstructor
+@Slf4j
+public class VkOAuthCache {
+    private final RedisTemplate<String, String> redisTemplate;
+
+    public void setVkAuthState(String state, String codeVerifier, Integer time, TimeUnit timeUnit) {
+        redisTemplate.opsForValue().set("vk_auth:" + state, codeVerifier, time, timeUnit);
+    }
+
+    public String getVkAuthVerifier(String state) {
+        return redisTemplate.opsForValue().get("vk_auth:" + state);
+    }
+
+    public void deleteVkAuthState(String state) {
+        redisTemplate.delete("vk_auth:" + state);
+    }
+}
+
+
+
+================================================
 FILE: gia-core/src/main/java/com/B0cka/ege/component/manadgment/AdminBootstrapRunner.java
 ================================================
 package com.B0cka.ege.component.manadgment;
@@ -1320,7 +1366,17 @@ public class CredentialGenerator {
     }
 
     public static String generateUsername() {
-        return "Student_" + (1000 + RANDOM.nextInt(9000)); // РџСЂРёРјРµСЂ: Student_4821
+        return "Student_" + (1000 + RANDOM.nextInt(9000));
+    }
+
+    public static String generateRandomString(int length) {
+        String chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+        StringBuilder sb = new StringBuilder(length);
+        java.security.SecureRandom random = new java.security.SecureRandom();
+        for (int i = 0; i < length; i++) {
+            sb.append(chars.charAt(random.nextInt(chars.length())));
+        }
+        return sb.toString();
     }
 }
 
@@ -2127,6 +2183,93 @@ Error reading file with 'cp1251': 'charmap' codec can't decode byte 0x98 in posi
 
 
 ================================================
+FILE: gia-core/src/main/java/com/B0cka/ege/controller/VkIdController.java
+================================================
+package com.B0cka.ege.controller;
+
+import com.B0cka.ege.dto.response.AuthResponseDtoWithDetails;
+import com.B0cka.ege.dto.vk.VkUserInfo;
+import com.B0cka.ege.service.AuthService;
+import com.B0cka.ege.service.VkOAuthService;
+import jakarta.servlet.http.HttpServletResponse;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseCookie;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.io.IOException;
+import java.time.Duration;
+
+@RestController
+@RequestMapping("/api/auth/vk")
+@RequiredArgsConstructor
+@Slf4j
+public class VkIdController {
+
+    private final VkOAuthService vkOAuthService;
+    private final AuthService authService;
+
+    @Value("${vk.frontend-success-url}")
+    private String frontendSuccessUrl;
+
+    @Value("${vk.frontend-error-url}")
+    private String frontendErrorUrl;
+
+    @GetMapping("/login")
+    public void initiateVkLogin(HttpServletResponse response) throws IOException {
+        String authUrl = vkOAuthService.buildAuthorizationUrl();
+        response.sendRedirect(authUrl);
+    }
+
+    @GetMapping("/callback")
+    public void handleVkCallback(
+            @RequestParam(value = "code", required = false) String code,
+            @RequestParam(value = "error", required = false) String error,
+            @RequestParam(value = "state", required = false) String state,
+            @RequestParam(value = "device_id", required = false) String deviceId,
+            HttpServletResponse response) throws IOException {
+
+        if (error != null || code == null || state == null || deviceId == null) {
+            log.warn("VK OAuth callback missing params or error: {}", error);
+            response.sendRedirect(frontendErrorUrl + "?reason=invalid_params");
+            return;
+        }
+
+        try {
+
+            VkUserInfo vkUser = vkOAuthService.processCallback(code, state, deviceId);
+            log.info("VK User authenticated: email={}, vkId={}", vkUser.getEmail(), vkUser.getUserId());
+
+            AuthResponseDtoWithDetails appResponse = authService.loginOrRegisterVkUser(vkUser);
+
+            ResponseCookie cookie = ResponseCookie.from("refreshToken", appResponse.getRefreshToken())
+                    .httpOnly(true)
+                    .secure(true)
+                    .sameSite("None")
+                    .path("/")
+                    .maxAge(Duration.ofDays(60))
+                    .build();
+
+            response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
+            response.sendRedirect(frontendSuccessUrl);
+
+        } catch (SecurityException e) {
+            log.warn("Security validation failed during VK callback: {}", e.getMessage());
+            response.sendRedirect(frontendErrorUrl + "?reason=csrf");
+        } catch (Exception e) {
+            log.error("Unexpected error during VK callback", e);
+            response.sendRedirect(frontendErrorUrl + "?reason=server_error");
+        }
+    }
+}
+
+
+================================================
 FILE: gia-core/src/main/java/com/B0cka/ege/dto/request/CheckPreservationRequestDto.java
 ================================================
 package com.B0cka.ege.dto.request;
@@ -2732,6 +2875,120 @@ public class VariantResultDto {
 
 
 ================================================
+FILE: gia-core/src/main/java/com/B0cka/ege/dto/vk/VkInitLoginDto.java
+================================================
+package com.B0cka.ege.dto.vk;
+
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+public class VkInitLoginDto {
+
+    private String state;
+    private String codeChallenge;
+}
+
+
+
+================================================
+FILE: gia-core/src/main/java/com/B0cka/ege/dto/vk/VkTokenResponse.java
+================================================
+package com.B0cka.ege.dto.vk;
+
+import com.fasterxml.jackson.annotation.JsonProperty;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+@Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+public class VkTokenResponse {
+    @JsonProperty("access_token")
+    private String accessToken;
+
+    @JsonProperty("refresh_token")
+    private String refreshToken;
+
+    @JsonProperty("id_token")
+    private String idToken;
+
+    @JsonProperty("token_type")
+    private String tokenType;
+
+    @JsonProperty("expires_in")
+    private Integer expiresIn;
+
+    @JsonProperty("user_id")
+    private String userId;
+
+    private String scope;
+    private String state;
+}
+
+
+================================================
+FILE: gia-core/src/main/java/com/B0cka/ege/dto/vk/VkUserInfo.java
+================================================
+package com.B0cka.ege.dto.vk;
+
+import com.fasterxml.jackson.annotation.JsonProperty;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+@Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+public class VkUserInfo {
+
+    @JsonProperty("user_id")
+    private String userId;
+
+    @JsonProperty("first_name")
+    private String firstName;
+
+    @JsonProperty("last_name")
+    private String lastName;
+
+    private String phone;
+    private String avatar;
+    private String email;
+
+    private Integer sex;
+    private Boolean verified;
+    private String birthday;
+}
+
+
+================================================
+FILE: gia-core/src/main/java/com/B0cka/ege/dto/vk/VkUserInfoResponse.java
+================================================
+package com.B0cka.ege.dto.vk;
+
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class VkUserInfoResponse {
+    private VkUserInfo user;
+}
+
+
+================================================
 FILE: gia-core/src/main/java/com/B0cka/ege/entity/AppEventEntity.java
 ================================================
 package com.B0cka.ege.entity;
@@ -2773,6 +3030,20 @@ public class AppEventEntity {
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
 }
+
+
+================================================
+FILE: gia-core/src/main/java/com/B0cka/ege/entity/AuthProvider.java
+================================================
+package com.B0cka.ege.entity;
+
+public enum AuthProvider {
+
+    VK,
+    LOCAL
+
+}
+
 
 
 ================================================
@@ -2918,7 +3189,15 @@ public class UserEntity {
 
     private String username;
 
+    @Column(name = "oauth_id")
+    private String oauthId;
+
     private String passwordHash;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "auth_provider", nullable = false)
+    @Builder.Default
+    private AuthProvider authProvider = AuthProvider.LOCAL;
 
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "user_roles", joinColumns = @JoinColumn(name = "user_id"))
@@ -3033,6 +3312,39 @@ public class VariantSubmissionEntity {
 
 
 ================================================
+FILE: gia-core/src/main/java/com/B0cka/ege/entity/VkUserInfo.java
+================================================
+package com.B0cka.ege.entity;
+
+import com.fasterxml.jackson.annotation.JsonProperty;
+import lombok.Data;
+
+@Data
+public class VkUserInfo {
+
+    @JsonProperty("user_id")
+    private String userId;
+
+    @JsonProperty("first_name")
+    private String firstName;
+
+    @JsonProperty("last_name")
+    private String lastName;
+
+    @JsonProperty("phone")
+    private String phone;
+
+    @JsonProperty("avatar")
+    private String avatar;
+
+    @JsonProperty("email")
+    private String email;
+
+}
+
+
+
+================================================
 FILE: gia-core/src/main/java/com/B0cka/ege/enums/AppEventType.java
 ================================================
 package com.B0cka.ege.enums;
@@ -3045,7 +3357,8 @@ public enum AppEventType {
     TASK_VIEW,
     VARIANT_GENERATE,
     VARIANT_SUBMIT,
-    TASK_BATCH_REQUEST
+    TASK_BATCH_REQUEST,
+    AUTH_OAUTH_LOGIN
 }
 
 
@@ -3577,6 +3890,7 @@ FILE: gia-core/src/main/java/com/B0cka/ege/repository/UserRepository.java
 ================================================
 package com.B0cka.ege.repository;
 
+import com.B0cka.ege.entity.AuthProvider;
 import com.B0cka.ege.entity.UserEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
@@ -3586,12 +3900,14 @@ import java.util.Optional;
 @Repository
 public interface UserRepository extends JpaRepository<UserEntity, Long> {
     Optional<UserEntity> findByExternalId(String externalId);
-
     Optional<UserEntity> findByUsername(String username);
 
-    Optional<UserEntity> findByEmail(String email);
+    Optional<UserEntity> findByEmailAndAuthProvider(String email, AuthProvider provider);
 
-    boolean existsByEmail (String email);
+    Optional<UserEntity> findByOauthIdAndAuthProvider(String oauthId, AuthProvider provider);
+
+    boolean existsByEmail(String email);
+
 }
 
 
@@ -3673,6 +3989,7 @@ package com.B0cka.ege.service;
 import com.B0cka.ege.dto.response.AuthResponseDtoWithDetails;
 import com.B0cka.ege.dto.request.user.ConUserDto;
 import com.B0cka.ege.dto.request.user.LoginRequestDto;
+import com.B0cka.ege.dto.vk.VkUserInfo;
 
 public interface AuthService {
 
@@ -3687,6 +4004,8 @@ public interface AuthService {
     void logout(String refreshToken);
 
     AuthResponseDtoWithDetails authoriseUser(LoginRequestDto dto);
+
+    AuthResponseDtoWithDetails loginOrRegisterVkUser(VkUserInfo vkUser);
 }
 
 
@@ -3866,216 +4185,42 @@ public interface VariantService {
 
 
 ================================================
+FILE: gia-core/src/main/java/com/B0cka/ege/service/VkAuthService.java
+================================================
+package com.B0cka.ege.service;
+
+import com.B0cka.ege.dto.response.AuthResponseDtoWithDetails;
+import com.B0cka.ege.entity.VkUserInfo;
+
+public interface VkAuthService {
+
+    AuthResponseDtoWithDetails register(VkUserInfo vkUserInfo);
+
+}
+
+
+
+================================================
+FILE: gia-core/src/main/java/com/B0cka/ege/service/VkOAuthService.java
+================================================
+package com.B0cka.ege.service;
+
+import com.B0cka.ege.dto.vk.VkUserInfo;
+
+public interface VkOAuthService {
+
+    String buildAuthorizationUrl();
+
+    VkUserInfo processCallback(String code, String state, String deviceId);
+
+    void logoutFromVk(String accessToken);
+}
+
+
+================================================
 FILE: gia-core/src/main/java/com/B0cka/ege/service/impl/AuthServiceImpl.java
 ================================================
-package com.B0cka.ege.service.impl;
-
-import com.B0cka.ege.aspect.TrackEvent;
-import com.B0cka.ege.component.security.CredentialGenerator;
-import com.B0cka.ege.component.security.EmailVerify;
-import com.B0cka.ege.component.security.JwtService;
-import com.B0cka.ege.component.security.RefreshTokenService;
-import com.B0cka.ege.dto.request.user.ConUserDto;
-import com.B0cka.ege.dto.request.user.EmailRequest;
-import com.B0cka.ege.dto.request.user.LoginRequestDto;
-import com.B0cka.ege.dto.response.AuthResponseDtoWithDetails;
-import com.B0cka.ege.entity.UserEntity;
-import com.B0cka.ege.enums.AppEventType;
-import com.B0cka.ege.ex.ExistEmailException;
-import com.B0cka.ege.ex.UnauthorizedException;
-import com.B0cka.ege.repository.UserRepository;
-import com.B0cka.ege.service.AuthService;
-import com.B0cka.ege.service.MailService;
-import jakarta.transaction.Transactional;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.stereotype.Service;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.UUID;
-
-@Slf4j
-@Service
-@RequiredArgsConstructor
-@Transactional
-public class AuthServiceImpl implements AuthService {
-
-    private final UserRepository userRepository;
-    private final PasswordEncoder passwordEncoder;
-    private final JwtService jwtService;
-    private final RefreshTokenService refreshTokenService;
-    private final EmailVerify emailVerify;
-    private final MailService mailService;
-
-    @Value("${site.path}")
-    private String SITE_PATH;
-
-    @Value("${frontend.site.path}")
-    private String FRONTEND_PATH;
-
-    @TrackEvent(AppEventType.AUTH_GUEST_REGISTER)
-    @Override
-    public AuthResponseDtoWithDetails registerGuest() {
-
-        String uuid = UUID.randomUUID().toString();
-        String rawPassword = CredentialGenerator.generatePassword(8);
-        String username = CredentialGenerator.generateUsername();
-
-        UserEntity user = UserEntity.builder()
-                .externalId(uuid)
-                .username(username)
-                .passwordHash(passwordEncoder.encode(rawPassword))
-                .roles(List.of("ROLE_USER"))
-                .build();
-
-        userRepository.save(user);
-
-        return buildAuthResponse(user, null);
-    }
-
-    @TrackEvent(AppEventType.AUTH_CONSCIOUS_REGISTER)
-    @Override
-    public AuthResponseDtoWithDetails createConUser(ConUserDto dto) {
-
-        if(userRepository.existsByEmail(dto.getEmail())){
-            throw new ExistEmailException("РђРєРєР°СѓРЅС‚ СЃ РїРѕС‡С‚РѕР№ " + dto.getEmail() + " СѓР¶Рµ СЃСѓС‰РµСЃС‚РІСѓРµС‚!");
-        }
-
-        UserEntity user = getCurrentUser();
-
-        user.setEmail(dto.getEmail());
-        user.setPasswordHash(passwordEncoder.encode(dto.getPassword()));
-        user.setUsername(dto.getLogin());
-
-        String token = UUID.randomUUID().toString();
-        emailVerify.saveToken(token, user.getExternalId());
-
-        String link = SITE_PATH + FRONTEND_PATH + token;
-
-        mailService.sendEmail(
-                new EmailRequest(dto.getEmail(), "VERIFY", link)
-        );
-
-        userRepository.save(user);
-
-        return buildAuthResponse(user, null);
-    }
-
-
-    @Override
-    public AuthResponseDtoWithDetails verifyEmail(String token) {
-
-        String userId = emailVerify.getUserId(token);
-
-        if (userId == null) {
-            throw new UnauthorizedException("Invalid or expired token");
-        }
-
-        UserEntity user = userRepository.findByExternalId(userId).orElseThrow();
-
-        if (!user.getRoles().contains("ROLE_CONUSER")) {
-            List<String> roles = new ArrayList<>(user.getRoles());
-            roles.add("ROLE_CONUSER");
-            user.setRoles(roles);
-            user.setEnabled(true);
-            userRepository.save(user);
-        }
-
-        emailVerify.deleteToken(token);
-
-        return buildAuthResponse(user, null);
-    }
-
-    @TrackEvent(AppEventType.AUTH_REFRESH)
-    @Override
-    public AuthResponseDtoWithDetails refresh(String refreshToken) {
-
-        String userId = refreshTokenService.validateRefreshToken(refreshToken);
-
-        if (userId == null) {
-            throw new UnauthorizedException("Invalid refresh token");
-        }
-
-        UserEntity user = userRepository.findByExternalId(userId)
-                .orElseThrow(() -> new UnauthorizedException("Invalid refresh token"));
-
-        refreshTokenService.deleteRefreshToken(refreshToken);
-        String newRefresh = refreshTokenService.createRefreshToken(userId);
-
-        String newAccess = jwtService.generateToken(user.getExternalId(), user.getRoles());
-
-        return AuthResponseDtoWithDetails.builder()
-                .userId(user.getExternalId())
-                .username(user.getUsername())
-                .roles(user.getRoles())
-                .accessToken(newAccess)
-                .refreshToken(newRefresh)
-                .build();
-    }
-
-    @Override
-    public void logout(String refreshToken) {
-        if (refreshToken != null) {
-            refreshTokenService.deleteRefreshToken(refreshToken);
-        }
-    }
-
-    @TrackEvent(AppEventType.AUTH_LOGIN)
-    @Override
-    public AuthResponseDtoWithDetails authoriseUser(LoginRequestDto dto) {
-
-        UserEntity user;
-
-        if (dto.getIdentifier().contains("@")) {
-            user = userRepository.findByEmail(dto.getIdentifier())
-                    .orElseThrow(() -> new UnauthorizedException("РќРµРІРµСЂРЅС‹Рµ СѓС‡РµС‚РЅС‹Рµ РґР°РЅРЅС‹Рµ"));
-            log.info("user from db {}, {}, from dto {}", user.getEmail(), user.isEnabled(), dto);
-            if(!user.isEnabled()){
-                log.info("BAD WAY FOR USER TI AUTHORISE(iSeNABLED IS FALSE)");
-               throw new UnauthorizedException("РќРµРІРµСЂРЅС‹Рµ СѓС‡РµС‚РЅС‹Рµ РґР°РЅРЅС‹Рµ");
-            }
-        } else {
-            user = userRepository.findByUsername(dto.getIdentifier())
-                    .orElseThrow(() -> new UnauthorizedException("РќРµРІРµСЂРЅС‹Рµ СѓС‡РµС‚РЅС‹Рµ РґР°РЅРЅС‹Рµ"));
-
-        }
-
-        if (!passwordEncoder.matches(dto.getPassword(), user.getPasswordHash())) {
-            throw new UnauthorizedException("РќРµРІРµСЂРЅС‹Рµ СѓС‡РµС‚РЅС‹Рµ РґР°РЅРЅС‹Рµ");
-        }
-
-        return buildAuthResponse(user, null);
-    }
-
-
-    private UserEntity getCurrentUser() {
-        String userId = (String) SecurityContextHolder
-                .getContext()
-                .getAuthentication()
-                .getPrincipal();
-
-        return userRepository.findByExternalId(userId).orElseThrow();
-    }
-
-    private AuthResponseDtoWithDetails buildAuthResponse(UserEntity user, String rawPassword) {
-
-        String access = jwtService.generateToken(user.getExternalId(), user.getRoles());
-        String refresh = refreshTokenService.createRefreshToken(user.getExternalId());
-
-        return AuthResponseDtoWithDetails.builder()
-                .userId(user.getExternalId())
-                .accessToken(access)
-                .roles(user.getRoles())
-                .refreshToken(refresh)
-                .username(user.getUsername())
-                .password(rawPassword)
-                .build();
-    }
-}
+Error reading file with 'cp1251': 'charmap' codec can't decode byte 0x98 in position 6813: character maps to <undefined>
 
 
 ================================================
@@ -5001,6 +5146,179 @@ public class VariantServiceImpl implements VariantService {
                 .getAuthentication()
                 .getPrincipal();
     }
+}
+
+
+================================================
+FILE: gia-core/src/main/java/com/B0cka/ege/service/impl/VkOAuthServiceImpl.java
+================================================
+package com.B0cka.ege.service.impl;
+
+import com.B0cka.ege.component.cache.VkOAuthCache;
+import com.B0cka.ege.component.security.CredentialGenerator;
+import com.B0cka.ege.dto.vk.VkInitLoginDto;
+import com.B0cka.ege.dto.vk.VkTokenResponse;
+import com.B0cka.ege.dto.vk.VkUserInfo;
+import com.B0cka.ege.dto.vk.VkUserInfoResponse;
+import com.B0cka.ege.service.VkOAuthService;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.*;
+import org.springframework.stereotype.Service;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
+import org.springframework.web.client.RestTemplate;
+
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.Base64;
+import java.util.UUID;
+import java.util.concurrent.TimeUnit;
+
+@Service
+@RequiredArgsConstructor
+@Slf4j
+public class VkOAuthServiceImpl implements VkOAuthService {
+
+    private final RestTemplate restTemplate;
+    private final VkOAuthCache vkOAuthCache;
+
+    @Value("${vk.client-id}")
+    private String clientId;
+
+    @Value("${vk.service-token:}")
+    private String serviceToken;
+
+    @Value("${vk.redirect-uri}")
+    private String redirectUri;
+
+    private static final String VK_AUTH_URL = "https://id.vk.ru/oauth2/auth";
+    private static final String VK_USER_INFO_URL = "https://id.vk.ru/oauth2/user_info";
+    private static final String VK_AUTHORIZE_URL = "https://id.vk.ru/authorize";
+    private static final String VK_LOGOUT_URL = "https://id.vk.ru/oauth2/logout";
+
+    @Override
+    public String buildAuthorizationUrl() {
+        String state = UUID.randomUUID().toString().replace("-", "");
+        String codeVerifier = CredentialGenerator.generateRandomString(64);
+
+        try {
+            String codeChallenge = Base64.getUrlEncoder().withoutPadding()
+                    .encodeToString(MessageDigest.getInstance("SHA-256")
+                            .digest(codeVerifier.getBytes(StandardCharsets.US_ASCII)));
+
+            vkOAuthCache.setVkAuthState(state, codeVerifier, 10, TimeUnit.MINUTES);
+
+            return String.format(
+                    "%s?response_type=code&client_id=%s&redirect_uri=%s" +
+                            "&state=%s&code_challenge=%s&code_challenge_method=S256" +
+                            "&scope=vkid.personal_info email&scheme=light",
+                    VK_AUTHORIZE_URL,
+                    clientId,
+                    URLEncoder.encode(redirectUri, StandardCharsets.UTF_8),
+                    state,
+                    codeChallenge
+            );
+
+        } catch (Exception e) {
+            log.error("РћС€РёР±РєР° РіРµРЅРµСЂР°С†РёРё PKCE", e);
+            throw new RuntimeException("РќРµ СѓРґР°Р»РѕСЃСЊ РёРЅРёС†РёР°Р»РёР·РёСЂРѕРІР°С‚СЊ VK OAuth", e);
+        }
+    }
+
+    @Override
+    public VkUserInfo processCallback(String code, String state, String deviceId) {
+
+        String savedVerifier = vkOAuthCache.getVkAuthVerifier(state);
+        if (savedVerifier == null) {
+            log.warn("Invalid or expired VK state: {}", state);
+            throw new SecurityException("VK state is invalid or expired (CSRF protection)");
+        }
+
+        vkOAuthCache.deleteVkAuthState(state);
+
+        VkTokenResponse vkTokens = exchangeCodeForTokens(code, state, savedVerifier, deviceId);
+
+        return fetchUserInfo(vkTokens.getAccessToken());
+    }
+
+    private VkTokenResponse exchangeCodeForTokens(String code, String state, String codeVerifier, String deviceId) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
+
+        MultiValueMap<String, String> params = new LinkedMultiValueMap<>();
+        params.add("grant_type", "authorization_code");
+        params.add("code", code);
+        params.add("code_verifier", codeVerifier);
+        params.add("redirect_uri", redirectUri);
+        params.add("client_id", clientId);
+        params.add("device_id", deviceId);
+        params.add("state", state);
+
+        if (serviceToken != null && !serviceToken.isBlank()) {
+            params.add("service_token", serviceToken);
+        }
+
+        HttpEntity<MultiValueMap<String, String>> request = new HttpEntity<>(params, headers);
+
+        try {
+            ResponseEntity<VkTokenResponse> response = restTemplate.postForEntity(
+                    VK_AUTH_URL, request, VkTokenResponse.class);
+            return response.getBody();
+        } catch (Exception e) {
+            log.error("РћС€РёР±РєР° РѕР±РјРµРЅР° РєРѕРґР° РЅР° С‚РѕРєРµРЅС‹ VK", e);
+            throw new RuntimeException("РќРµ СѓРґР°Р»РѕСЃСЊ РѕР±РјРµРЅСЏС‚СЊ РєРѕРґ VK РЅР° С‚РѕРєРµРЅС‹", e);
+        }
+    }
+
+    private VkUserInfo fetchUserInfo(String accessToken) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
+
+        MultiValueMap<String, String> params = new LinkedMultiValueMap<>();
+        params.add("access_token", accessToken);
+        params.add("client_id", clientId);
+
+        HttpEntity<MultiValueMap<String, String>> request = new HttpEntity<>(params, headers);
+
+        try {
+            ResponseEntity<VkUserInfoResponse> response = restTemplate.postForEntity(
+                    VK_USER_INFO_URL, request, VkUserInfoResponse.class);
+
+            if (response.getBody() == null || response.getBody().getUser() == null) {
+                throw new RuntimeException("РќРµ СѓРґР°Р»РѕСЃСЊ РїРѕР»СѓС‡РёС‚СЊ РґР°РЅРЅС‹Рµ РїРѕР»СЊР·РѕРІР°С‚РµР»СЏ РёР· VK");
+            }
+
+            return response.getBody().getUser();
+        } catch (Exception e) {
+            log.error("РћС€РёР±РєР° РїРѕР»СѓС‡РµРЅРёСЏ РґР°РЅРЅС‹С… РїРѕР»СЊР·РѕРІР°С‚РµР»СЏ РёР· VK", e);
+            throw new RuntimeException("РќРµ СѓРґР°Р»РѕСЃСЊ РїРѕР»СѓС‡РёС‚СЊ РґР°РЅРЅС‹Рµ РїРѕР»СЊР·РѕРІР°С‚РµР»СЏ РёР· VK", e);
+        }
+    }
+
+    @Override
+    public void logoutFromVk(String accessToken) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
+
+        MultiValueMap<String, String> params = new LinkedMultiValueMap<>();
+        params.add("access_token", accessToken);
+        params.add("client_id", clientId);
+
+        HttpEntity<MultiValueMap<String, String>> request = new HttpEntity<>(params, headers);
+
+        try {
+            restTemplate.postForEntity(VK_LOGOUT_URL, request, String.class);
+            log.info("РЎРµСЃСЃРёСЏ VK СѓСЃРїРµС€РЅРѕ Р·Р°РІРµСЂС€РµРЅР°");
+        } catch (Exception e) {
+            log.error("РћС€РёР±РєР° Р·Р°РІРµСЂС€РµРЅРёСЏ СЃРµСЃСЃРёРё VK", e);
+        }
+    }
+
+
 }
 
 
@@ -6426,507 +6744,19 @@ fipi.task.ege.solver.link = http://localhost:9999/api/solver/solve/batch
 springdoc.swagger-ui.enabled=false
 
 
+# VK OAuth Configuration
+vk.client-id=YOUR_VK_CLIENT_ID
+vk.service-token=YOUR_VK_SERVICE_TOKEN
+vk.redirect-uri=http://localhost:8080/api/auth/vk/callback
+vk.frontend-success-url=http://localhost:3000/dashboard
+vk.frontend-error-url=http://localhost:3000/login?error=vk_failed
+
+
 
 ================================================
 FILE: gia-core/src/main/resources/db/changelog/db.changelog-master.yaml
 ================================================
-databaseChangeLog:
-  - changeSet:
-      id: 1-create-ege-tasks
-      author: b0cka
-      changes:
-        - createTable:
-            tableName: users
-            columns:
-              - column:
-                  name: id
-                  type: bigint
-                  autoIncrement: true
-                  constraints:
-                    primaryKey: true
-              - column:
-                  name: external_id
-                  type: varchar(500)
-                  constraints:
-                    nullable: false
-                    unique: true
-              - column:
-                  name: username
-                  type: varchar(500)
-              - column:
-                  name: password_hash
-                  type: varchar(500)
-              - column:
-                  name: email
-                  type: varchar(500)
-              - column:
-                  name: roles
-                  type: varchar(500)
-
-        - createTable:
-            tableName: user_roles
-            columns:
-              - column:
-                  name: user_id
-                  type: bigint
-                  constraints:
-                    nullable: false
-                    foreignKeyName: fk_user_roles_user
-                    references: users(id)
-              - column:
-                  name: role
-                  type: varchar(255)
-                  constraints:
-                    nullable: false
-
-        - createIndex:
-            indexName: idx_user_roles_user
-            tableName: user_roles
-            columns:
-              - column:
-                  name: user_id
-
-        - createTable:
-            tableName: ege_tasks
-            columns:
-              - column:
-                  name: id
-                  type: bigint
-                  autoIncrement: true
-                  constraints:
-                    primaryKey: true
-                    nullable: false
-              - column:
-                  name: subject
-                  type: varchar(50)
-                  constraints:
-                    nullable: false
-              - column:
-                  name: external_id
-                  type: varchar(100)
-                  constraints:
-                    nullable: false
-                    unique: true
-              - column:
-                  name: question_html
-                  type: TEXT
-                  constraints:
-                    nullable: false
-              - column:
-                  name: answer
-                  type: varchar(255)
-              - column:
-                  name: task_type
-                  type: varchar(50)
-                  constraints:
-                    nullable: false
-              - column:
-                  name: solution_html
-                  type: TEXT
-              - column:
-                  name: source
-                  type: varchar(50)
-                  constraints:
-                    nullable: false
-
-        - createIndex:
-            indexName: idx_task_type
-            tableName: ege_tasks
-            columns:
-              - column:
-                  name: task_type
-
-  - changeSet:
-      id: 2-create-solved-tasks
-      author: b0cka
-      changes:
-        - createTable:
-            tableName: solved_tasks
-            columns:
-              - column:
-                  name: id
-                  type: bigint
-                  autoIncrement: true
-                  constraints:
-                    primaryKey: true
-                    nullable: false
-              - column:
-                  name: user_id
-                  type: varchar(255)
-                  constraints:
-                    nullable: false
-              - column:
-                  name: task_id
-                  type: bigint
-                  constraints:
-                    nullable: false
-                    foreignKeyName: fk_solved_task_id
-                    references: ege_tasks(id)
-              - column:
-                  name: solved_at
-                  type: timestamp
-                  defaultValueDate: current_timestamp
-
-        - createIndex:
-            indexName: idx_solved_user_task
-            tableName: solved_tasks
-            columns:
-              - column:
-                  name: user_id
-              - column:
-                  name: task_id
-  - changeSet:
-      id: add-enabled-to-users
-      author: timur
-      changes:
-        - addColumn:
-            tableName: users
-            columns:
-              - column:
-                  name: enabled
-                  type: boolean
-                  defaultValueBoolean: false
-                  constraints:
-                    nullable: false
-  - changeSet:
-      id: add-grade-and-structured-fields-to-ege-tasks
-      author: timur
-      changes:
-        - addColumn:
-            tableName: ege_tasks
-            columns:
-              - column:
-                  name: grade
-                  type: bigint
-              - column:
-                  name: formulation
-                  type: TEXT
-              - column:
-                  name: task_text
-                  type: TEXT
-              - column:
-                  name: questions
-                  type: TEXT
-
-  - changeSet:
-      id: add-unique-constraint-for-email
-      author: timur
-      changes:
-        - addUniqueConstraint:
-            tableName: users
-            columnNames: email
-            constraintName: uq_users_email
-
-  - changeSet:
-      id: create-variants
-      author: timur
-      changes:
-        - createTable:
-            tableName: variants
-            columns:
-              - column:
-                  name: id
-                  type: bigint
-                  autoIncrement: true
-                  constraints:
-                    primaryKey: true
-                    nullable: false
-              - column:
-                  name: grade
-                  type: bigint
-              - column:
-                  name: subject
-                  type: varchar(255)
-
-  - changeSet:
-      id: create-variant-tasks
-      author: timur
-      changes:
-        - createTable:
-            tableName: variant_tasks
-            columns:
-              - column:
-                  name: variant_id
-                  type: bigint
-                  constraints:
-                    nullable: false
-                    foreignKeyName: fk_variant_tasks_variant
-                    references: variants(id)
-              - column:
-                  name: task_id
-                  type: bigint
-                  constraints:
-                    nullable: false
-                    foreignKeyName: fk_variant_tasks_task
-                    references: ege_tasks(id)
-
-        - createIndex:
-            indexName: idx_variant_tasks_variant
-            tableName: variant_tasks
-            columns:
-              - column:
-                  name: variant_id
-
-        - createIndex:
-            indexName: idx_variant_tasks_task
-            tableName: variant_tasks
-            columns:
-              - column:
-                  name: task_id
-
-  - changeSet:
-      id: extend-solved-tasks-for-progress-and-history
-      author: timur
-      changes:
-        - addColumn:
-            tableName: solved_tasks
-            columns:
-              - column:
-                  name: external_id
-                  type: varchar(255)
-              - column:
-                  name: myself
-                  type: boolean
-                  defaultValueBoolean: false
-                  constraints:
-                    nullable: false
-              - column:
-                  name: right
-                  type: boolean
-
-        - createIndex:
-            indexName: idx_solved_user_solved_at
-            tableName: solved_tasks
-            columns:
-              - column:
-                  name: user_id
-              - column:
-                  name: solved_at
-  - changeSet:
-      id: rename-right-to-correct-in-solved-tasks
-      author: timur
-      changes:
-        - renameColumn:
-            tableName: solved_tasks
-            oldColumnName: right
-            newColumnName: correct
-            columnDataType: boolean
-  - changeSet:
-      id: create-variant-submissions
-      author: timur
-      changes:
-        - createTable:
-            tableName: variant_submissions
-            columns:
-              - column:
-                  name: id
-                  type: bigint
-                  autoIncrement: true
-                  constraints:
-                    primaryKey: true
-                    nullable: false
-              - column:
-                  name: variant_id
-                  type: bigint
-                  constraints:
-                    nullable: false
-              - column:
-                  name: user_id
-                  type: varchar(255)
-                  constraints:
-                    nullable: false
-              - column:
-                  name: submitted_at
-                  type: timestamp
-                  defaultValueDate: current_timestamp
-                  constraints:
-                    nullable: false
-
-        - addForeignKeyConstraint:
-            baseTableName: variant_submissions
-            baseColumnNames: variant_id
-            referencedTableName: variants
-            referencedColumnNames: id
-            constraintName: fk_variant_submissions_variant
-
-  - changeSet:
-      id: create-variant-answers
-      author: timur
-      changes:
-        - createTable:
-            tableName: variant_answers
-            columns:
-              - column:
-                  name: id
-                  type: bigint
-                  autoIncrement: true
-                  constraints:
-                    primaryKey: true
-                    nullable: false
-              - column:
-                  name: submission_id
-                  type: bigint
-                  constraints:
-                    nullable: false
-              - column:
-                  name: external_id
-                  type: varchar(255)
-                  constraints:
-                    nullable: false
-              - column:
-                  name: correct
-                  type: boolean
-
-        - addForeignKeyConstraint:
-            baseTableName: variant_answers
-            baseColumnNames: submission_id
-            referencedTableName: variant_submissions
-            referencedColumnNames: id
-            constraintName: fk_variant_answers_submission
-  - changeSet:
-      id: add-unique-constraint-to-variant-tasks
-      author: timur
-      changes:
-        - addUniqueConstraint:
-            tableName: variant_tasks
-            columnNames: variant_id, task_id
-            constraintName: uq_variant_task_pair
-  - changeSet:
-      id: add-index-to-variant-answers-submission
-      author: timur
-      changes:
-        - createIndex:
-            indexName: idx_variant_answers_submission
-            tableName: variant_answers
-            columns:
-              - column:
-                  name: submission_id
-  - changeSet:
-      id: add-index-to-variant-submissions-user-time
-      author: timur
-      changes:
-        - createIndex:
-            indexName: idx_variant_submissions_user_time
-            tableName: variant_submissions
-            columns:
-              - column:
-                  name: user_id
-              - column:
-                  name: submitted_at
-  - changeSet:
-      id: create-app-events
-      author: timur
-      changes:
-        - createTable:
-            tableName: app_events
-            columns:
-              - column:
-                  name: id
-                  type: bigint
-                  autoIncrement: true
-                  constraints:
-                    primaryKey: true
-                    nullable: false
-              - column:
-                  name: event_type
-                  type: varchar(255)
-                  constraints:
-                    nullable: false
-              - column:
-                  name: user_id
-                  type: varchar(255)
-              - column:
-                  name: grade
-                  type: bigint
-              - column:
-                  name: subject
-                  type: varchar(255)
-              - column:
-                  name: created_at
-                  type: timestamp
-                  defaultValueDate: current_timestamp
-                  constraints:
-                    nullable: false
-
-        - createIndex:
-            indexName: idx_app_events_type
-            tableName: app_events
-            columns:
-              - column:
-                  name: event_type
-
-        - createIndex:
-            indexName: idx_app_events_created_at
-            tableName: app_events
-            columns:
-              - column:
-                  name: created_at
-
-        - createIndex:
-            indexName: idx_app_events_user
-            tableName: app_events
-            columns:
-              - column:
-                  name: user_id
-
-  - changeSet:
-      id: make-ege-tasks-fields-nullable
-      author: timur
-      changes:
-
-        - dropNotNullConstraint:
-            tableName: ege_tasks
-            columnName: formulation
-            columnDataType: TEXT
-
-        - dropNotNullConstraint:
-            tableName: ege_tasks
-            columnName: task_text
-            columnDataType: TEXT
-
-        - dropNotNullConstraint:
-            tableName: ege_tasks
-            columnName: questions
-            columnDataType: TEXT
-
-        - dropNotNullConstraint:
-            tableName: ege_tasks
-            columnName: task_type
-            columnDataType: varchar(50)
-
-        - dropNotNullConstraint:
-            tableName: ege_tasks
-            columnName: source
-            columnDataType: varchar(50)
-
-        - addDefaultValue:
-            tableName: ege_tasks
-            columnName: source
-            defaultValue: "FIPI"
-
-        - dropNotNullConstraint:
-            tableName: ege_tasks
-            columnName: answer
-            columnDataType: varchar(255)
-
-        - dropNotNullConstraint:
-            tableName: ege_tasks
-            columnName: solution_html
-            columnDataType: TEXT
-  - changeSet:
-      id: make-ege-tasks-nullable-for-fipi-pipeline
-      author: timur
-
-      comment: РЎРЅРёРјР°РµРј NOT NULL СЃ question_html
-      changes:
-
-        - dropNotNullConstraint:
-            tableName: ege_tasks
-            columnName: question_html
-            columnDataType: TEXT
-
-
-
+Error reading file with 'cp1251': 'charmap' codec can't decode byte 0x98 in position 15847: character maps to <undefined>
 
 
 ================================================
@@ -6960,7 +6790,6 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
 
-import java.lang.reflect.Method;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
