@@ -6,98 +6,60 @@ services:
     environment:
       POSTGRES_DB: ege
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-    ports:
-      - "5433:5432"
+      POSTGRES_PASSWORD: postgres132131231321333333
+    restart: unless-stopped
 
   redis:
     image: redis:alpine
     container_name: ege-redis
-    ports:
-      - "6379:6379"
+    restart: unless-stopped
 
   app:
-#    build:
-#      context: .
-#      dockerfile: Dockerfile.backend
-    image: b0cka/ege-backend:1.0.0
+    #    build:
+    #      context: .
+    #      dockerfile: Dockerfile.backend
+    image: b0cka/ege-backend-security:0.19
     restart: always
     depends_on:
       - db
       - redis
-      - parser
-      - solver
-
+      - mail
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/ege
       SPRING_DATASOURCE_USERNAME: postgres
-      SPRING_DATASOURCE_PASSWORD: postgres
+      SPRING_DATASOURCE_PASSWORD: postgres132131231321333333
       SPRING_DATA_REDIS_HOST: redis
       SPRING_DATA_REDIS_PORT: 6379
       SPRING_PROFILES_ACTIVE: dev
-
       MAIL_SERVICE_URL: http://mail:8081
       SITE_PATH: https://eksamenator.ru
       PARSER_SERVICE_PATH: http://parser:8082
-      SOLVER_SERVICE_PATH: http://solver:9999
-
       PARSER_SERVICE_PATH_CONTROLLER_EGE: /parser/ege/rus/resh
       PARSER_SERVICE_PATH_CONTROLLER_OGE: /parser/oge/rus/resh
-      FIPI_TASK_EGE_PARSER_LINK: http://parser:8082/parser/fipi/load
-      FIPI_TASK_EGE_CLASSIFIER_LINK: http://solver:9999/api/solver/classifier
-      FIPI_TASK_EGE_SOLVER_LINK: http://solver:9999/api/solver/solve/batch
-
       FRONTEND_SITE_PATH: "/email-verify?token="
       SECRET_EXPIRATION: 1800000
-      SECRET_KEY: m0ncq631aQ0S+3lf06hQ3relgUxeN/XDhw8s8k4XrQs4HyNOpftL6noc6FOa7HIvJ/aZn7fAKlJs96n7CVr1Hg==
-
       BOOTSTRAP_GOD_MODE_USERNAME: godmode
       BOOTSTRAP_GOD_MODE_PASSWORD: supersecret123
       BOOTSTRAP_GOD_MODE_EMAIL: timurbockarev069@gmail.com
       BOOTSTRAP_GOD_MODE_ENABLED: true
 
-      SPRINGDOC_SWAGGERUI_ENABLED: false
-
     ports:
       - "8080:8080"
 
+  mail:
+    #    build:
+    #      context: .
+    #      dockerfile: Dockerfile.mail
+    image: b0cka/ege-mail-service:0.7
+    container_name: ege-mail-service
+    restart: always
+    environment:
+      MAIL_USERNAME: noreply@eksamenator.ru
+      MAIL_PASSWORD: 93hUwSH1mlrtOu
+
   parser:
-#    build:
-#      context: .
-#      dockerfile: Dockerfile.parser
     image: b0cka/ege-parser-service:0.3
     container_name: ege-parser-service
     restart: always
-    ports:
-      - "8082:8082"
 
-  solver:
-#    build:
-#      context: .
-#      dockerfile: Dockerfile.solver
-    image: b0cka/ege-solver:1.0.0
-    container_name: ege-solver
-    restart: always
-
-    environment:
-      SERVER_PORT: 9999
-
-      SOLVER_AI_PROVIDER: openai-compat
-      SOLVER_AI_BASE_URL: https://api.cerebras.ai/v1
-      SOLVER_AI_ENDPOINT: /chat/completions
-      SOLVER_AI_MODEL: llama-3.3-70b
-      SOLVER_AI_API_KEY: тупой_ключ
-      SOLVER_AI_TEMPERATURE: 0.1
-      SOLVER_AI_MAX_OUTPUT_TOKENS: 8192
-      SOLVER_AI_CONNECTION_TIMEOUT_SEC: 30
-      SOLVER_AI_READ_TIMEOUT_SEC: 300
-      SOLVER_AI_MAX_RETRIES: 3
-      SOLVER_AI_FALLBACK_ON_ERROR: "true"
-
-      FIPI_CLIENT_BASE_URL: http://parser:8082
-      FIPI_CLIENT_CONNECT_TIMEOUT: 5s
-      FIPI_CLIENT_READ_TIMEOUT: 60s
-
-      SOLVER_BATCH_MAX_TASKS: 10
-      SOLVER_BATCH_MAX_TOKENS: 30000
 
