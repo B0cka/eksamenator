@@ -185,8 +185,7 @@ public class AuthServiceImpl implements AuthService {
 
         if (user.getAuthProvider() != AuthProvider.LOCAL) {
             throw new UnauthorizedException(
-                    "Этот аккаунт зарегистрирован через " + user.getAuthProvider() +
-                            ". Используйте соответствующую кнопку входа."
+                    "Этот аккаунт зарегистрирован через " + user.getAuthProvider() + ". Используйте соответствующую кнопку входа."
             );
         }
 

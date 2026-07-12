@@ -164,6 +164,45 @@ class AuthServiceImplTests {
     }
 
     @Test
+    void authorise_user_by_email_non_successful_test_by_authProvider_be_email() {
+        LoginRequestDto dto = new LoginRequestDto("testEmail@gmai.com", "blablabla");
+
+        when(userRepository.findByEmailAndAuthProvider(dto.getIdentifier(), AuthProvider.LOCAL))
+                .thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> authService.authoriseUser(dto))
+                .isInstanceOf(UnauthorizedException.class)
+                .hasMessageContaining("Неверные учетные данные");
+
+        verify(passwordEncoder, never()).matches(anyString(), anyString());
+    }
+
+    @Test
+    void authorise_user_by_name_non_successful_test_by_authProvider() {
+        UserEntity user = UserEntity.builder()
+                .roles(List.of("ROLE_USER"))
+                .username("name")
+                .email("testEmail@gmai.com")
+                .passwordHash(null)
+                .authProvider(AuthProvider.VK)
+                .externalId("exid")
+                .enabled(true)
+                .build();
+
+        LoginRequestDto dto = new LoginRequestDto("name", "blablabla");
+
+        when(userRepository.findByUsername(dto.getIdentifier()))
+                .thenReturn(Optional.of(user));
+
+        assertThatThrownBy(() -> authService.authoriseUser(dto))
+                .isInstanceOf(UnauthorizedException.class)
+                .hasMessageContaining("Этот аккаунт зарегистрирован через " + user.getAuthProvider() + ". Используйте соответствующую кнопку входа.");
+
+        verify(passwordEncoder, never()).matches(anyString(), anyString());
+
+    }
+
+    @Test
     void authorise_non_enbaled_user_by_email_non_successful_test() {
 
         UserEntity user = UserEntity.builder()
@@ -297,6 +336,7 @@ class AuthServiceImplTests {
                 .username("name")
                 .passwordHash("blablabla")
                 .externalId(fakeUserId)
+                .authProvider(AuthProvider.LOCAL)
                 .enabled(false)
                 .build();
 
@@ -389,5 +429,6 @@ class AuthServiceImplTests {
         verify(emailVerify, never()).deleteToken(anyString());
         verify(userRepository, never()).save(any());
     }
+
 
 }
