@@ -10,7 +10,7 @@ import com.B0cka.ege.dto.request.user.EmailRequest;
 import com.B0cka.ege.dto.request.user.LoginRequestDto;
 import com.B0cka.ege.dto.response.AuthResponseDtoWithDetails;
 import com.B0cka.ege.dto.vk.VkUserInfo;
-import com.B0cka.ege.entity.AuthProvider;
+import com.B0cka.ege.enums.AuthProvider;
 import com.B0cka.ege.entity.UserEntity;
 import com.B0cka.ege.enums.AppEventType;
 import com.B0cka.ege.ex.ExistEmailException;

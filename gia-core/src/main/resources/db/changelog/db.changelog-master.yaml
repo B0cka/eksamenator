@@ -534,4 +534,33 @@ databaseChangeLog:
               - column:
                   name: auth_provider
 
+  - changeSet:
+      id: 002-add-user-answers
+      author: claude
+      changes:
+        # Добавляем task_id и user_answer в variant_answers
+        - addColumn:
+            tableName: variant_answers
+            columns:
+              - column:
+                  name: task_id
+                  type: bigint
+                  constraints:
+                    nullable: true
+              - column:
+                  name: user_answer
+                  type: text
+                  constraints:
+                    nullable: true
+
+        # Добавляем user_answer в solved_tasks
+        - addColumn:
+            tableName: solved_tasks
+            columns:
+              - column:
+                  name: user_answer
+                  type: text
+                  constraints:
+                    nullable: true
+
 

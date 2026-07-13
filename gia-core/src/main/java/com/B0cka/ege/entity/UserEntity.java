@@ -1,5 +1,6 @@
 package com.B0cka.ege.entity;
 
+import com.B0cka.ege.enums.AuthProvider;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Email;
 import lombok.*;

@@ -29,6 +29,8 @@ public class SolvedTaskEntity {
     @Column(name = "external_id")
     private String externalId;
 
+    private String userAnswer;
+
     private boolean myself;
 
     private Boolean correct;

@@ -1,6 +1,6 @@
 package com.B0cka.ege.repository;
 
-import com.B0cka.ege.entity.AuthProvider;
+import com.B0cka.ege.enums.AuthProvider;
 import com.B0cka.ege.entity.UserEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;

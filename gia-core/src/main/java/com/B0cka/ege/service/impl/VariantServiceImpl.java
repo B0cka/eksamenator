@@ -137,6 +137,8 @@ public class VariantServiceImpl implements VariantService {
                             .equals(normalizeAnswer(task.getAnswer()));
 
                     return VariantAnswerEntity.builder()
+                            .taskId(task.getId())
+                            .userAnswer(t.getUserAnswer())
                             .submissionId(submission.getId())
                             .externalId(t.getExternalId())
                             .correct(correct)

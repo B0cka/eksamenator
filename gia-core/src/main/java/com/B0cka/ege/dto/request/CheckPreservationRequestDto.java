@@ -11,5 +11,6 @@ public class CheckPreservationRequestDto {
     private String externalId;
     private String source;
     private boolean right;
+    private String userAnswer;
 
 }

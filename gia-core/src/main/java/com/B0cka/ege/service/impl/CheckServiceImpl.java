@@ -31,6 +31,7 @@ public class CheckServiceImpl implements CheckService {
 
         solvedTaskRepository.save(
                 SolvedTaskEntity.builder()
+                        .userAnswer(dto.getUserAnswer())
                         .userId(getCurrentUserId())
                         .taskId(taskId)
                         .externalId(dto.getExternalId())

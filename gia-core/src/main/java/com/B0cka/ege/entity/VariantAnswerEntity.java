@@ -16,9 +16,13 @@ public class VariantAnswerEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    private Long taskId;
+
     private Long submissionId;
 
     private String externalId;
 
     private Boolean correct;
+
+    private String userAnswer;
 }
