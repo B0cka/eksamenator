@@ -1,5 +1,6 @@
 package com.B0cka.ege.service.impl;
 
+import com.B0cka.ege.component.TaskTypeRegistry;
 import com.B0cka.ege.dto.response.TaskDtoForStats;
 import com.B0cka.ege.repository.AnalyticsRepository;
 import com.B0cka.ege.repository.WeaknessStatsProjection;
@@ -18,27 +19,29 @@ import java.util.List;
 public class AnalyticsServiceImpl implements AnalyticsService {
 
     private final AnalyticsRepository analyticsRepository;
+    private final TaskTypeRegistry taskTypeRegistry;
 
     @Override
     @Cacheable(value = "weaknessStats", key = "#root.target.getCurrentUserId()")
-    public List<TaskDtoForStats> getStatsOfWeakness() {
+    public List<TaskDtoForStats> getStatsOfWeakness(Long grade, String subject) {
         String userId = getCurrentUserId();
 
-        List<WeaknessStatsProjection> stats = analyticsRepository.findWeaknessStats(userId);
+        List<WeaknessStatsProjection> stats = analyticsRepository.findWeaknessStats(userId, grade, subject);
 
         return stats.stream()
                 .map(s -> TaskDtoForStats.builder()
                         .type(s.getTaskType())
                         .grade(s.getGrade())
                         .subjectTag(s.getSubject())
-                        .wording(s.getFormulation())
+                        .wording(taskTypeRegistry.getDescription(
+                                s.getGrade(), s.getSubject(), s.getTaskType()
+                        ))
                         .totalAttempts(s.getTotalAttempts())
                         .correctCount(s.getCorrectCount())
                         .successRate(calculateSuccessRate(s.getCorrectCount(), s.getTotalAttempts()))
                         .build())
                 .toList();
     }
-
     private Float calculateSuccessRate(Long correctCount, Long totalAttempts) {
         if (totalAttempts == null || totalAttempts == 0) return 0f;
         if (correctCount == null) return 0f;

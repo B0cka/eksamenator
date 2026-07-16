@@ -5,7 +5,5 @@ import com.B0cka.ege.dto.response.TaskDtoForStats;
 import java.util.List;
 
 public interface AnalyticsService {
-
-    List<TaskDtoForStats> getStatsOfWeakness();
-
+    List<TaskDtoForStats> getStatsOfWeakness(Long grade, String subject);
 }
