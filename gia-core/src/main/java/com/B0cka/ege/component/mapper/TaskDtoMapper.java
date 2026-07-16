@@ -23,22 +23,6 @@ public class TaskDtoMapper {
                 .build();
     }
 
-    public static TaskEntity toEntity(TaskDto dto) {
-        return TaskEntity.builder()
-                .grade(dto.getGrade())
-                .subject(dto.getSubjectTag())
-                .externalId(dto.getId())
-                .formulation(dto.getWording())
-                .taskText(dto.getText())
-                .questions(dto.getQuestions())
-                .answer(dto.getAnswer())
-                .taskType(dto.getType())
-                .solutionHtml(dto.getSolutionHtml())
-                .source(dto.getSource())
-                .questionHtml("")
-                .build();
-    }
-
     public static TaskEntity fromFipi(FipiTaskDto dto) {
         return TaskEntity.builder()
                 .grade(dto.getGrade())
