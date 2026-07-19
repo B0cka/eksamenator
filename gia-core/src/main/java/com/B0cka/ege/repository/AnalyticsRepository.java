@@ -53,4 +53,66 @@ public interface AnalyticsRepository {
                LIMIT 7
         """, nativeQuery = true)
     List<WeaknessStatsProjection> findWeaknessStats(@Param("userId") String userId, @Param("grade") Long grade, @Param("subject") String subject);
+
+
+    @Query(value = """
+    WITH all_attempts AS (
+        SELECT 
+            t.task_type,
+            t.grade,
+            t.subject,
+            st.correct,
+            st.answered_at
+        FROM solved_tasks st
+        JOIN ege_tasks t ON t.id = st.task_id
+        WHERE st.user_id = :userId
+          AND st.myself = true
+          AND t.grade = :grade
+          AND t.subject = :subject
+        
+        UNION ALL
+        
+        SELECT 
+            t.task_type,
+            t.grade,
+            t.subject,
+            va.correct,
+            vs.submitted_at AS answered_at
+        FROM variant_answers va
+        JOIN variant_submissions vs ON vs.id = va.submission_id
+        JOIN ege_tasks t ON t.id = va.task_id
+        WHERE vs.user_id = :userId
+          AND t.grade = :grade
+          AND t.subject = :subject
+    ),
+    ranked AS (
+        SELECT 
+            task_type,
+            grade,
+            subject,
+            correct,
+            answered_at,
+            ROW_NUMBER() OVER (
+                PARTITION BY task_type, grade, subject 
+                ORDER BY answered_at DESC
+            ) AS rn
+        FROM all_attempts
+    )
+    SELECT 
+        task_type AS "taskType",
+        grade AS "grade",
+        subject AS "subject",
+        COUNT(*) AS "totalAttempts",
+        COUNT(CASE WHEN correct = true THEN 1 END) AS "correctCount",
+        MAX(answered_at) AS "lastSolvedAt"
+    FROM ranked
+    WHERE rn <= 20
+    GROUP BY task_type, grade, subject
+    HAVING COUNT(*) >= 5
+    """, nativeQuery = true)
+    List<ForgettingStatsProjection> findForgettingStats(
+            @Param("userId") String userId,
+            @Param("grade") Long grade,
+            @Param("subject") String subject
+    );
 }

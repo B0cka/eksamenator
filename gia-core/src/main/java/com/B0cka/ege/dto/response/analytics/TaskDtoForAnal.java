@@ -1,4 +1,4 @@
-package com.B0cka.ege.dto.response;
+package com.B0cka.ege.dto.response.analytics;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -9,7 +9,7 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @Builder
 @Data
-public class TaskDtoForStats {
+public class TaskDtoForAnal {
 
     private String type;
     private Long grade;

@@ -1,6 +1,7 @@
 package com.B0cka.ege.controller;
 
-import com.B0cka.ege.dto.response.TaskDtoForStats;
+import com.B0cka.ege.dto.response.analytics.ForgettingDto;
+import com.B0cka.ege.dto.response.analytics.TaskDtoForAnal;
 import com.B0cka.ege.service.AnalyticsService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -19,12 +20,19 @@ public class AnalyticsController {
     private final AnalyticsService analyticsService;
 
     @GetMapping("/weaknesses")
-    List<TaskDtoForStats> getStatsOfWeakness(
+    List<TaskDtoForAnal> getStatsOfWeakness(
             @RequestParam Long grade,
             @RequestParam String subject
     ) {
         return analyticsService.getStatsOfWeakness(grade, subject);
     }
 
+    @GetMapping("/forgetting")
+    List<ForgettingDto> getForgettingTopics(
+            @RequestParam Long grade,
+            @RequestParam String subject
+    ) {
+        return analyticsService.getForgettingTopics(grade, subject);
+    }
 
 }
