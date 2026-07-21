@@ -68,33 +68,26 @@ import java.util.regex.Pattern;
 @Slf4j
 public class FipiMathParserServiceImpl implements FipiMathParserService {
 
-    /** Открытый банк заданий ЕГЭ, математика */
     private static final String DEFAULT_MATH_URL =
             "https://ege.fipi.ru/bank/index.php?proj=AC437B34557F88EA4115D2F374B0A07B";
 
-    /** База для превращения относительных src картинок в абсолютные */
     private static final String FIPI_BASE_URL = "https://ege.fipi.ru/bank/";
 
-    /** Коды КЭС вида 2.1 / 2.1.3 внутри текста подсказки */
-    private static final Pattern KES_CODE_PATTERN = Pattern.compile("\\b\\d+(?:\\.\\d+)+\\b");
+    private static final Pattern KES_CODE_PATTERN =
+            Pattern.compile("\\b\\d+(?:\\.\\d+)+\\b");
 
     private static final int DEFAULT_MAX_PAGES = 3;
     private static final long RENDER_SETTLE_MS = 500;
 
-    /**
-     * Пороги "чертёж vs формула" по реальным размерам в px.
-     * Строчные формулы низкие (даже дробь редко выше ~55px), чертежи и
-     * графики — от ~100px и выше. Эвристика, уточнить после живого прогона.
-     */
     private static final int FIGURE_MIN_HEIGHT = 60;
     private static final int FIGURE_MIN_WIDTH = 350;
 
     private final FipiImageStorage imageStorage;
+    private final FirefoxDriverFactory driverFactory;
 
     @Value("${HEADLESS:true}")
     boolean headless;
 
-    /** Скачивать ли картинки к себе (false — оставить прямые ссылки на ФИПИ) */
     @Value("${fipi.images.mirror:true}")
     boolean mirrorImages;
 
@@ -119,17 +112,7 @@ public class FipiMathParserServiceImpl implements FipiMathParserService {
 
         WebDriverManager.chromedriver().setup();
 
-        ChromeOptions options = new ChromeOptions();
-        options.addArguments("--disable-blink-features=AutomationControlled");
-        if (headless) {
-            options.addArguments("--headless=new");
-            options.addArguments("--disable-gpu");
-            options.addArguments("--no-sandbox");
-        } else {
-            options.addArguments("--start-maximized");
-        }
-
-        WebDriver driver = new ChromeDriver(options);
+        WebDriver driver = driverFactory.create();
         driver.manage().timeouts().scriptTimeout(Duration.ofSeconds(30));
         WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(20));
 

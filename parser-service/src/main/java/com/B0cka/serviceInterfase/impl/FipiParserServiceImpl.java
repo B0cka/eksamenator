@@ -27,10 +27,15 @@ public class FipiParserServiceImpl implements FipiParserService {
             "https://ege.fipi.ru/bank/index.php?proj=AF0ED3F2557F8FFC4C06F80B6803FD26";
 
     private static final java.util.regex.Pattern TASK_NUMBER_PATTERN =
-            java.util.regex.Pattern.compile("Задание\\s*№\\s*\\d+", java.util.regex.Pattern.CASE_INSENSITIVE);
-    @Value("${HEADLESS}")
-    boolean HEADLESS;
+            java.util.regex.Pattern.compile(
+                    "Задание\\s*№\\s*\\d+",
+                    java.util.regex.Pattern.CASE_INSENSITIVE
+            );
 
+    private final FirefoxDriverFactory driverFactory;
+
+    @Value("${HEADLESS:true}")
+    boolean HEADLESS;
     @Override
     public List<TaskDto> loadTasks(FipiLoadRequestDto request) {
         List<TaskDto> result = new ArrayList<>();
@@ -45,19 +50,7 @@ public class FipiParserServiceImpl implements FipiParserService {
 
         WebDriverManager.chromedriver().setup();
 
-        ChromeOptions options = new ChromeOptions();
-        options.addArguments("--disable-blink-features=AutomationControlled");
-
-
-        if (HEADLESS) {
-            options.addArguments("--headless=new");
-            options.addArguments("--disable-gpu");
-            options.addArguments("--no-sandbox");
-        } else {
-            options.addArguments("--start-maximized");
-        }
-
-        WebDriver driver = new ChromeDriver(options);
+        WebDriver driver = driverFactory.create();
         WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(20));
 
         try {
