@@ -1,0 +1,3614 @@
+Directory structure:
+└── parser-service/
+    ├── pom.xml
+    └── src/
+        └── main/
+            ├── java/
+            │   └── com/
+            │       └── B0cka/
+            │           ├── ParserServiceApplication.java
+            │           ├── controller/
+            │           │   ├── FipiController.java
+            │           │   ├── FipiMathController.java
+            │           │   └── ParserController.java
+            │           ├── dto/
+            │           │   ├── AnswerCheckDto.java
+            │           │   ├── AnswerCheckedDto.java
+            │           │   ├── FipiAnswerType.java
+            │           │   ├── FipiImageKind.java
+            │           │   ├── FipiLoadRequestDto.java
+            │           │   ├── FipiMathTaskDto.java
+            │           │   ├── FipiTaskImageDto.java
+            │           │   ├── RequestDto.java
+            │           │   └── TaskDto.java
+            │           └── serviceInterfase/
+            │               ├── FipiAnswerCheckService.java
+            │               ├── FipiImageStorage.java
+            │               ├── FipiMathParserService.java
+            │               ├── FipiParserService.java
+            │               ├── ParserEgeReshService.java
+            │               ├── ParserOgeReshService.java
+            │               └── impl/
+            │                   ├── FipiAnswerCheckServiceImpl.java
+            │                   ├── FipiMathParserServiceImpl.java
+            │                   ├── FipiParserServiceImpl.java
+            │                   ├── LocalDiskFipiImageStorage.java
+            │                   ├── ReshuEgeParserEgeReshService.java
+            │                   └── ReshuOgeParserService.java
+            └── resources/
+                └── application.properties
+
+================================================
+FILE: pom.xml
+================================================
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>com.B0cka</groupId>
+        <artifactId>SdamGiaHacker</artifactId>
+        <version>1.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>parser-service</artifactId>
+
+    <dependencies>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+            <optional>true</optional>
+        </dependency>
+
+        <dependency>
+            <groupId>org.liquibase</groupId>
+            <artifactId>liquibase-core</artifactId>
+            <version>4.25.1</version>
+        </dependency>
+
+        <dependency>
+            <groupId>org.jsoup</groupId>
+            <artifactId>jsoup</artifactId>
+            <version>1.21.2</version>
+        </dependency>
+
+        <dependency>
+            <groupId>org.seleniumhq.selenium</groupId>
+            <artifactId>selenium-java</artifactId>
+            <version>4.16.1</version>
+        </dependency>
+        <dependency>
+            <groupId>io.github.bonigarcia</groupId>
+            <artifactId>webdrivermanager</artifactId>
+            <version>5.6.2</version>
+        </dependency>
+        <dependency>
+            <groupId>com.squareup.okhttp3</groupId>
+            <artifactId>okhttp</artifactId>
+            <version>4.12.0</version>
+        </dependency>
+
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+            <version>2.17.2</version>
+        </dependency>
+
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>3.11.0</version>
+                <configuration>
+                    <release>21</release>
+                    <annotationProcessorPaths>
+                        <path>
+                            <groupId>org.projectlombok</groupId>
+                            <artifactId>lombok</artifactId>
+                            <version>1.18.30</version>
+                        </path>
+                    </annotationProcessorPaths>
+                </configuration>
+            </plugin>
+
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+
+    <properties>
+        <maven.compiler.source>23</maven.compiler.source>
+        <maven.compiler.target>23</maven.compiler.target>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    </properties>
+
+</project>
+
+
+================================================
+FILE: src/main/java/com/B0cka/ParserServiceApplication.java
+================================================
+package com.B0cka;
+
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+
+@SpringBootApplication
+public class ParserServiceApplication {
+    public static void main(String[] args){
+        SpringApplication.run(ParserServiceApplication.class);
+    }
+}
+
+
+
+================================================
+FILE: src/main/java/com/B0cka/controller/FipiController.java
+================================================
+package com.B0cka.controller;
+
+import com.B0cka.dto.AnswerCheckDto;
+import com.B0cka.dto.AnswerCheckedDto;
+import com.B0cka.dto.FipiLoadRequestDto;
+import com.B0cka.dto.TaskDto;
+import com.B0cka.serviceInterfase.FipiAnswerCheckService;
+import com.B0cka.serviceInterfase.FipiParserService;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/parser/fipi")
+@RequiredArgsConstructor
+@Slf4j
+public class FipiController {
+
+    private final FipiParserService fipiParserService;
+    private final FipiAnswerCheckService answerCheckService;
+
+    @PostMapping("/load")
+    public List<TaskDto> loadFipi(@RequestBody FipiLoadRequestDto request) {
+        return fipiParserService.loadTasks(request);
+    }
+
+    @PostMapping("/verifacate")
+    public List<AnswerCheckedDto> check(@RequestBody List<AnswerCheckDto> answerCheckDtos){
+        log.info(">>> FIPI Check Request: size={}, raw={}",
+                answerCheckDtos != null ? answerCheckDtos.size() : 0,
+                answerCheckDtos);
+        return answerCheckService.check(answerCheckDtos);
+    }
+}
+
+
+================================================
+FILE: src/main/java/com/B0cka/controller/FipiMathController.java
+================================================
+package com.B0cka.controller;
+
+import com.B0cka.dto.AnswerCheckDto;
+import com.B0cka.dto.AnswerCheckedDto;
+import com.B0cka.dto.FipiLoadRequestDto;
+import com.B0cka.dto.FipiMathTaskDto;
+import com.B0cka.serviceInterfase.FipiMathParserService;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/parser/fipi/math")
+@RequiredArgsConstructor
+@Slf4j
+public class FipiMathController {
+
+    private final FipiMathParserService mathParserService;
+
+    @PostMapping("/load")
+    public List<FipiMathTaskDto> loadMath(@RequestBody FipiLoadRequestDto request) {
+        log.info(">>> FIPI-MATH load: projectUrl={}, startPage={}, maxPages={}",
+                request.getProjectUrl(), request.getStartPage(), request.getMaxPages());
+        return mathParserService.loadTasks(request);
+    }
+
+    /**
+     * TODO ЗАГЛУШКА: проверка ответов по математике.
+     *
+     * Существующий FipiAnswerCheckServiceImpl прибит гвоздями к proj русского
+     * языка (константа FIPI_URL). Сама механика (filters_request + qid,
+     * checkform{externalId}, кнопка .answer-button, статус .task-status)
+     * для математики та же — нужно лишь:
+     *  1) вынести URL проекта в параметр запроса/конфига
+     *     (математика: proj=AC437B34557F88EA4115D2F374B0A07B);
+     *  2) либо параметризовать существующий сервис, либо поднять второй
+     *     бин с математическим URL.
+     */
+    @PostMapping("/verifacate")
+    public List<AnswerCheckedDto> check(@RequestBody List<AnswerCheckDto> answerCheckDtos) {
+        throw new ResponseStatusException(HttpStatus.NOT_IMPLEMENTED,
+                "Проверка ответов по математике ещё не подключена: " +
+                        "параметризуйте FipiAnswerCheckServiceImpl URL-ом проекта математики");
+    }
+}
+
+
+================================================
+FILE: src/main/java/com/B0cka/controller/ParserController.java
+================================================
+package com.B0cka.controller;
+
+import com.B0cka.dto.RequestDto;
+import com.B0cka.dto.TaskDto;
+import com.B0cka.serviceInterfase.ParserEgeReshService;
+import com.B0cka.serviceInterfase.ParserOgeReshService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("parser/")
+@RequiredArgsConstructor
+public class ParserController {
+
+    private final ParserEgeReshService parserEgeReshService;
+    private final ParserOgeReshService parserOgeReshService;
+
+    @PostMapping("ege/rus/resh")
+    public List<TaskDto> parseReshuEgeLinks(@RequestBody RequestDto requestDto){
+        return parserEgeReshService.parseEgeTasks(requestDto.getLinks(), "rus");
+    }
+
+    @PostMapping("oge/rus/resh")
+    public List<TaskDto> parseReshuOgeLinks(@RequestBody RequestDto requestDto){
+        return parserOgeReshService.parseOgeTasks(requestDto.getLinks(), "rus");
+    }
+
+}
+
+
+
+================================================
+FILE: src/main/java/com/B0cka/dto/AnswerCheckDto.java
+================================================
+package com.B0cka.dto;
+
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+@Builder
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class AnswerCheckDto {
+
+    private String externalId;
+    private String answer;
+
+}
+
+
+
+================================================
+FILE: src/main/java/com/B0cka/dto/AnswerCheckedDto.java
+================================================
+package com.B0cka.dto;
+
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+@Builder
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class AnswerCheckedDto {
+
+    private String externalId;
+    private String answer;
+    private boolean right;
+
+}
+
+
+
+================================================
+FILE: src/main/java/com/B0cka/dto/FipiAnswerType.java
+================================================
+package com.B0cka.dto;
+public enum FipiAnswerType {
+
+    /** Краткий ответ — видимый input[name=answer] (большинство заданий части 1) */
+    SHORT_ANSWER,
+
+    /** Множественный выбор — варианты с onclick*=selectVariant */
+    MULTI_CHOICE,
+
+    /** Соответствие — select[name^=ans] */
+    MATCHING,
+
+    /** Развёрнутый ответ — формы проверки нет вообще (часть 2, проверяется экспертом) */
+    OPEN_ANSWER,
+
+    /** Форма есть, но её структура не распознана */
+    UNKNOWN
+}
+
+
+================================================
+FILE: src/main/java/com/B0cka/dto/FipiImageKind.java
+================================================
+package com.B0cka.dto;
+public enum FipiImageKind {
+
+    /** Мелкая строчная картинка — формула внутри текста */
+    FORMULA,
+
+    /**
+     * Крупное изображение — чертёж, график, рисунок на клетчатой бумаге.
+     * Без него задание нечитабельно: фронт обязан его показать.
+     */
+    FIGURE,
+
+    /** Размеры выяснить не удалось (картинка не догрузилась и т.п.) */
+    UNKNOWN
+}
+
+
+================================================
+FILE: src/main/java/com/B0cka/dto/FipiLoadRequestDto.java
+================================================
+package com.B0cka.dto;
+
+import lombok.Data;
+
+@Data
+public class FipiLoadRequestDto {
+
+    private Long grade;
+    private String subject;
+    private String projectUrl;
+    private Integer maxPages;
+    private Integer startPage;
+}
+
+
+================================================
+FILE: src/main/java/com/B0cka/dto/FipiMathTaskDto.java
+================================================
+package com.B0cka.dto;
+
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+import java.util.List;
+
+/**
+ * Задание по математике из открытого банка ФИПИ.
+ *
+ * В отличие от русского языка, в математике текст без картинок бесполезен:
+ * формулы — картинки, а в геометрии/графиках картинка (чертёж на клетках,
+ * график функции) и есть суть задания. Поэтому DTO несёт:
+ *  - formulation — плоский текст, где каждая картинка заменена маркером [РИС N];
+ *  - contentHtml — очищенный HTML задания; src картинок указывают на локальные
+ *    копии (если зеркалирование прошло), можно рендерить как есть;
+ *  - images — картинки с метаданными: images.get(i) соответствует маркеру
+ *    [РИС i+1]; kind=FIGURE означает «чертёж, обязателен к показу».
+ */
+@Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+public class FipiMathTaskDto {
+
+    private Long grade;
+    private String subject;
+
+    /** GUID задания в банке ФИПИ (id блока q{GUID} без префикса q) */
+    private String externalId;
+
+    /** Плоский текст задания, картинки заменены маркерами [РИС N] */
+    private String formulation;
+
+    /** Очищенный HTML содержимого задания, src картинок — рабочие URL */
+    private String contentHtml;
+
+    /** Картинки в порядке появления в тексте; i-я соответствует маркеру [РИС i+1] */
+    private List<FipiTaskImageDto> images;
+
+    /** Варианты ответа (только для MULTI_CHOICE), нумерованный список строкой */
+    private String options;
+
+    /** Тип ответа, определённый по форме checkform{externalId} */
+    private FipiAnswerType answerType;
+
+    /** Сырой текст div.hint (КЭС, метки банка) — пригодится для классификации по темам */
+    private String hint;
+
+    /** Коды КЭС, выдернутые из hint по паттерну N.N[.N], через запятую. Best-effort */
+    private String kes;
+
+    private String taskType;
+    private String source;
+
+    /** Есть ли в задании чертёж/график, без которого оно нечитабельно */
+    public boolean hasFigure() {
+        return images != null && images.stream()
+                .anyMatch(i -> i.getKind() == FipiImageKind.FIGURE);
+    }
+
+    /**
+     * Мост в существующий конвейер (TaskDto -> сохранение в БД).
+     *
+     * TODO ЗАГЛУШКА: в TaskDto сейчас нет полей под contentHtml и images,
+     *  а без картинок математическое задание нечитабельно. Варианты:
+     *  1) добавить в TaskDto поля contentHtml/images (JSON-совместимо, остальные
+     *     парсеры просто оставят их null);
+     *  2) хранить картинки отдельной таблицей (external_id, idx, url, kind)
+     *     и слать их отдельным запросом.
+     *  Пока маппится только текстовая часть.
+     */
+    public TaskDto toTaskDto() {
+        return TaskDto.builder()
+                .grade(grade)
+                .subject(subject)
+                .externalId(externalId)
+                .formulation(formulation == null ? "" : formulation)
+                .taskText("")
+                .questions(options == null ? "" : options)
+                // банк ФИПИ не отдаёт ответы в HTML — проверка только через
+                // форму checkform{externalId} (см. FipiAnswerCheckServiceImpl)
+                .answer(null)
+                .taskType(taskType)
+                .solutionHtml(null)
+                .source(source)
+                .build();
+    }
+}
+
+
+================================================
+FILE: src/main/java/com/B0cka/dto/FipiTaskImageDto.java
+================================================
+package com.B0cka.dto;
+
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+/**
+ * Картинка задания. i-й элемент списка images соответствует маркеру [РИС i+1]
+ * в поле formulation.
+ *
+ * Прямые ссылки на ege.fipi.ru с чужого фронта, скорее всего, не откроются
+ * (DDoS-Guard), поэтому парсер скачивает картинки через живую Selenium-сессию
+ * и подменяет url на локальную копию. sourceUrl всегда хранит оригинал.
+ */
+@Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+public class FipiTaskImageDto {
+
+    /** Рабочий URL: локальная копия, если зеркалирование удалось, иначе = sourceUrl */
+    private String url;
+
+    /** Исходный абсолютный URL на ege.fipi.ru */
+    private String sourceUrl;
+
+    /** Реальные размеры в пикселях (naturalWidth/naturalHeight), 0 = неизвестно */
+    private int width;
+    private int height;
+
+    /** FORMULA — строчная формула, FIGURE — чертёж/график (обязателен к показу) */
+    private FipiImageKind kind;
+
+    /** true — картинка скачана и лежит в нашем хранилище */
+    private boolean mirrored;
+}
+
+
+================================================
+FILE: src/main/java/com/B0cka/dto/RequestDto.java
+================================================
+package com.B0cka.dto;
+
+import lombok.Data;
+
+import java.util.List;
+
+@Data
+public class RequestDto {
+
+    private List<String> links;
+
+}
+
+
+
+================================================
+FILE: src/main/java/com/B0cka/dto/TaskDto.java
+================================================
+package com.B0cka.dto;
+
+import lombok.*;
+
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+public class TaskDto {
+
+    private Long id;
+    private Long grade;
+
+    private String subject;
+    private String externalId;
+
+    private String formulation;
+    private String taskText;
+    private String questions;
+
+    private String answer;
+    private String taskType;
+    private String solutionHtml;
+    private String source;
+}
+
+
+================================================
+FILE: src/main/java/com/B0cka/serviceInterfase/FipiAnswerCheckService.java
+================================================
+package com.B0cka.serviceInterfase;
+
+import com.B0cka.dto.AnswerCheckDto;
+import com.B0cka.dto.AnswerCheckedDto;
+
+import java.util.List;
+
+public interface FipiAnswerCheckService {
+    List<AnswerCheckedDto> check(List<AnswerCheckDto> answerCheckDtos);
+
+}
+
+
+
+================================================
+FILE: src/main/java/com/B0cka/serviceInterfase/FipiImageStorage.java
+================================================
+[Binary file]
+
+
+================================================
+FILE: src/main/java/com/B0cka/serviceInterfase/FipiMathParserService.java
+================================================
+package com.B0cka.serviceInterfase;
+
+import com.B0cka.dto.FipiLoadRequestDto;
+import com.B0cka.dto.FipiMathTaskDto;
+
+import java.util.List;
+
+public interface FipiMathParserService {
+
+    List<FipiMathTaskDto> loadTasks(FipiLoadRequestDto request);
+}
+
+
+================================================
+FILE: src/main/java/com/B0cka/serviceInterfase/FipiParserService.java
+================================================
+package com.B0cka.serviceInterfase;
+
+import com.B0cka.dto.FipiLoadRequestDto;
+import com.B0cka.dto.TaskDto;
+
+import java.util.List;
+
+public interface FipiParserService {
+
+    List<TaskDto> loadTasks(FipiLoadRequestDto request);
+}
+
+
+================================================
+FILE: src/main/java/com/B0cka/serviceInterfase/ParserEgeReshService.java
+================================================
+package com.B0cka.serviceInterfase;
+
+import com.B0cka.dto.TaskDto;
+
+import java.util.List;
+
+public interface ParserEgeReshService {
+    List<TaskDto> parseEgeTasks(List<String> urls, String subjectName);
+}
+
+
+================================================
+FILE: src/main/java/com/B0cka/serviceInterfase/ParserOgeReshService.java
+================================================
+package com.B0cka.serviceInterfase;
+
+import com.B0cka.dto.TaskDto;
+
+import java.util.List;
+
+public interface ParserOgeReshService {
+
+    List<TaskDto> parseOgeTasks(List<String> urls, String subjectName);
+
+}
+
+
+
+================================================
+FILE: src/main/java/com/B0cka/serviceInterfase/impl/FipiAnswerCheckServiceImpl.java
+================================================
+package com.B0cka.serviceInterfase.impl;
+
+import com.B0cka.dto.AnswerCheckDto;
+import com.B0cka.dto.AnswerCheckedDto;
+import com.B0cka.serviceInterfase.FipiAnswerCheckService;
+import io.github.bonigarcia.wdm.WebDriverManager;
+import jakarta.annotation.PostConstruct;
+import jakarta.annotation.PreDestroy;
+import lombok.extern.slf4j.Slf4j;
+import org.openqa.selenium.*;
+import org.openqa.selenium.chrome.ChromeDriver;
+import org.openqa.selenium.chrome.ChromeOptions;
+import org.openqa.selenium.support.ui.ExpectedConditions;
+import org.openqa.selenium.support.ui.WebDriverWait;
+import org.springframework.stereotype.Service;
+
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.locks.ReentrantLock;
+
+@Service
+@Slf4j
+public class FipiAnswerCheckServiceImpl implements FipiAnswerCheckService {
+
+    private static final String FIPI_URL =
+            "https://ege.fipi.ru/bank/index.php?proj=AF0ED3F2557F8FFC4C06F80B6803FD26";
+    private static final long DELAY_MS = 500;
+
+    private WebDriver driver;
+    private WebDriverWait wait;
+    private final ReentrantLock lock = new ReentrantLock();
+
+    // ─────────────────────────────────────────────
+    //  Жизненный цикл браузера
+    // ─────────────────────────────────────────────
+
+    @PostConstruct
+    public void init() {
+        WebDriverManager.chromedriver().setup();
+        startBrowser();
+        log.info("✅ ChromeDriver запущен");
+    }
+
+    @PreDestroy
+    public void destroy() {
+        quitBrowser();
+        log.info("🛑 ChromeDriver остановлен");
+    }
+
+    private void startBrowser() {
+        ChromeOptions options = new ChromeOptions();
+        options.addArguments("--disable-blink-features=AutomationControlled");
+        options.addArguments("--start-maximized");
+        options.addArguments("--disable-infobars");
+        options.addArguments("--no-sandbox");
+        options.addArguments("--disable-dev-shm-usage");
+        // options.addArguments("--headless=new");
+
+        driver = new ChromeDriver(options);
+        wait = new WebDriverWait(driver, Duration.ofSeconds(20));
+        log.info("🌐 Браузер запущен");
+    }
+
+    private void quitBrowser() {
+        if (driver != null) {
+            try {
+                driver.quit();
+            } catch (Exception e) {
+                log.warn("⚠️ Ошибка при закрытии браузера: {}", e.getMessage());
+            } finally {
+                driver = null;
+                wait = null;
+            }
+        }
+    }
+
+    private boolean restartBrowser() {
+        log.warn("🔄 Перезапуск браузера...");
+        quitBrowser();
+        try {
+            startBrowser();
+            log.info("✅ Браузер перезапущен");
+            return true;
+        } catch (Exception e) {
+            log.error("❌ Не удалось перезапустить браузер", e);
+            return false;
+        }
+    }
+
+    private boolean isBrowserAlive() {
+        try {
+            driver.getCurrentUrl();
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    // ─────────────────────────────────────────────
+    //  Основная логика
+    // ─────────────────────────────────────────────
+
+    @Override
+    public List<AnswerCheckedDto> check(List<AnswerCheckDto> answerCheckDtos) {
+        if (answerCheckDtos == null || answerCheckDtos.isEmpty()) return List.of();
+
+        lock.lock();
+        try {
+            List<AnswerCheckedDto> results = new ArrayList<>();
+            for (AnswerCheckDto dto : answerCheckDtos) {
+                AnswerCheckedDto result = checkWithRetry(dto);
+                results.add(result);
+                log.info("✓ FIPI: {} -> {}", dto.getExternalId(), result.isRight() ? "ВЕРНО" : "НЕВЕРНО");
+                sleep(DELAY_MS);
+            }
+            return results;
+        } finally {
+            lock.unlock();
+        }
+    }
+
+    private AnswerCheckedDto checkWithRetry(AnswerCheckDto dto) {
+        int maxAttempts = 2;
+        for (int attempt = 1; attempt <= maxAttempts; attempt++) {
+            try {
+                if (!isBrowserAlive()) {
+                    log.warn("⚠️ Браузер мёртв, перезапуск (попытка {}/{})", attempt, maxAttempts);
+                    if (!restartBrowser()) break;
+                }
+
+                boolean ok = doCheck(dto.getExternalId(), dto.getAnswer());
+                return AnswerCheckedDto.builder()
+                        .externalId(dto.getExternalId())
+                        .answer(dto.getAnswer())
+                        .right(ok)
+                        .build();
+
+            } catch (WebDriverException e) {
+                log.error("❌ WebDriver упал на {} (попытка {}/{}): {}",
+                        dto.getExternalId(), attempt, maxAttempts, e.getMessage());
+                if (attempt < maxAttempts && !restartBrowser()) break;
+
+            } catch (Exception e) {
+                log.error("❌ Ошибка проверки {} (попытка {}/{}): {}",
+                        dto.getExternalId(), attempt, maxAttempts, e.getMessage());
+                if (attempt >= maxAttempts) break;
+            }
+        }
+
+        return AnswerCheckedDto.builder()
+                .externalId(dto.getExternalId())
+                .answer(dto.getAnswer())
+                .right(false)
+                .build();
+    }
+
+    // ─────────────────────────────────────────────
+    //  Selenium логика
+    // ─────────────────────────────────────────────
+
+    private boolean doCheck(String externalId, String rawAnswer) {
+        JavascriptExecutor js = (JavascriptExecutor) driver;
+
+        // ── 1. Открываем страницу ──
+        driver.switchTo().defaultContent();
+        driver.get(FIPI_URL);
+
+        // ── 2. Разворачиваем фильтры ──
+        try {
+            js.executeScript("if (typeof toggleFilters === 'function') toggleFilters();");
+        } catch (Exception ignored) {}
+        sleep(300);
+
+        // ── 3. Сабмитим filters_request с qid ──
+        wait.until(ExpectedConditions.presenceOfElementLocated(By.id("filters_request")));
+        js.executeScript(
+                "var requestForm = document.getElementById('filters_request');" +
+                        "var qidField = requestForm.querySelector('input[name=\"qid\"]');" +
+                        "if (!qidField) {" +
+                        "  qidField = document.createElement('input');" +
+                        "  qidField.type = 'hidden';" +
+                        "  qidField.name = 'qid';" +
+                        "  requestForm.appendChild(qidField);" +
+                        "}" +
+                        "qidField.value = arguments[0];" +
+                        "requestForm.submit();",
+                externalId
+        );
+        log.info("🚀 Отправили запрос с qid={}", externalId);
+        sleep(2000);
+
+        // ── 4. Переходим в iframe ──
+        wait.until(ExpectedConditions.frameToBeAvailableAndSwitchToIt(
+                By.id("questions_container")
+        ));
+
+        // ── 5. Ждём блок задания ──
+        String blockId = "q" + externalId;
+        String resultBlockId = "i" + externalId;
+        String formId = "checkform" + externalId;
+
+        try {
+            wait.until(ExpectedConditions.presenceOfElementLocated(By.id(blockId)));
+            log.info("✅ Загружено задание #{}", blockId);
+        } catch (TimeoutException e) {
+            log.error("❌ Задание {} не загрузилось", externalId);
+            return false;
+        }
+
+        // ── 6. Находим форму ──
+        WebElement answerForm;
+        try {
+            answerForm = driver.findElement(By.id(formId));
+        } catch (NoSuchElementException e) {
+            log.error("❌ Форма {} не найдена", formId);
+            return false;
+        }
+
+        // ── 7. Дебаг формы ──
+        try {
+            String formDebug = (String) js.executeScript(
+                    "var f = document.getElementById(arguments[0]);" +
+                            "if (!f) return 'FORM NOT FOUND';" +
+                            "var inputs = f.querySelectorAll('input, select, textarea');" +
+                            "var info = [];" +
+                            "info.push('Полей: ' + inputs.length);" +
+                            "inputs.forEach(function(el) {" +
+                            "  info.push('  ' + el.tagName + ' name=' + el.name + ' type=' + (el.type||'-') + ' value=' + el.value);" +
+                            "});" +
+                            "var clickables = f.querySelectorAll('[onclick*=\"selectVariant\"]');" +
+                            "info.push('selectVariant clickables: ' + clickables.length);" +
+                            "return info.join('\\n');",
+                    formId
+            );
+            log.info("🔍 Дебаг формы {}:\n{}", formId, formDebug);
+        } catch (Exception e) {
+            log.warn("⚠️ Не удалось получить дебаг формы: {}", e.getMessage());
+        }
+
+        // ── 8. Определяем тип задания ──
+        boolean hasVisibleInput = false;
+        WebElement visibleInput = null;
+        for (WebElement el : answerForm.findElements(By.cssSelector("input[name='answer']"))) {
+            String type = el.getAttribute("type");
+            if (!"hidden".equalsIgnoreCase(type) && el.isDisplayed()) {
+                hasVisibleInput = true;
+                visibleInput = el;
+                break;
+            }
+        }
+
+        boolean hasSelects = !answerForm.findElements(By.cssSelector("select[name^='ans']")).isEmpty();
+        boolean hasVariants = !answerForm.findElements(By.cssSelector("[onclick*='selectVariant']")).isEmpty();
+
+        String answerToSend = prepareAnswer(rawAnswer);
+        log.info("✏️ Ответ '{}' → '{}'", rawAnswer, answerToSend);
+
+        // ── 9. Отправляем ответ ──
+        if (hasVisibleInput) {
+            log.info("📝 Тип: ТЕКСТОВЫЙ");
+            js.executeScript(
+                    "arguments[0].value = arguments[1];" +
+                            "arguments[0].dispatchEvent(new Event('input', {bubbles: true}));" +
+                            "arguments[0].dispatchEvent(new Event('change', {bubbles: true}));",
+                    visibleInput, answerToSend
+            );
+
+        } else if (hasSelects) {
+            log.info("🎯 Тип: СООТВЕТСТВИЕ (selects)");
+            Boolean ok = (Boolean) js.executeScript(
+                    "var form = document.getElementById(arguments[0]);" +
+                            "if (!form) return false;" +
+                            "var digits = arguments[1];" +
+                            "var selects = form.querySelectorAll('select[name^=\"ans\"]');" +
+                            "if (selects.length === 0) return false;" +
+                            "for (var i = 0; i < selects.length && i < digits.length; i++) {" +
+                            "  selects[i].value = digits[i];" +
+                            "  selects[i].dispatchEvent(new Event('change', {bubbles: true}));" +
+                            "}" +
+                            "return true;",
+                    formId, answerToSend
+            );
+            if (Boolean.FALSE.equals(ok)) {
+                log.error("❌ Не удалось установить значения в select для {}", externalId);
+                return false;
+            }
+
+            String hiddenValue = (String) js.executeScript(
+                    "var form = document.getElementById(arguments[0]);" +
+                            "var inp = form.querySelector('input[name=\"answer\"]');" +
+                            "return inp ? inp.value : 'null';",
+                    formId
+            );
+            log.info("📊 Hidden value после select: '{}'", hiddenValue);
+
+        } else if (hasVariants) {
+            log.info("☑️ Тип: МНОЖЕСТВЕННЫЙ ВЫБОР (selectVariant)");
+            if (!clickVariants(externalId, rawAnswer)) return false;
+
+        } else {
+            log.info("🔒 Тип: HIDDEN (запись напрямую)");
+            Boolean ok = (Boolean) js.executeScript(
+                    "var form = document.getElementById(arguments[0]);" +
+                            "if (!form) return false;" +
+                            "var inp = form.querySelector('input[name=\"answer\"]');" +
+                            "if (!inp) return false;" +
+                            "inp.value = arguments[1];" +
+                            "inp.dispatchEvent(new Event('change', {bubbles: true}));" +
+                            "return true;",
+                    formId, answerToSend
+            );
+            if (Boolean.FALSE.equals(ok)) {
+                log.error("❌ Не удалось записать в hidden для {}", externalId);
+                return false;
+            }
+
+            String written = (String) js.executeScript(
+                    "var f = document.getElementById(arguments[0]);" +
+                            "var inp = f.querySelector('input[name=\"answer\"]');" +
+                            "return inp ? inp.value : 'null';",
+                    formId
+            );
+            log.info("📊 Записано в hidden: '{}'", written);
+        }
+
+        // ── 10. Старый статус ──
+        By statusLocator = By.cssSelector("#" + resultBlockId + " .task-status");
+        String oldStatus = "";
+        try {
+            oldStatus = driver.findElement(statusLocator).getText().trim().toUpperCase();
+            log.info("📋 Старый статус: '{}'", oldStatus);
+        } catch (NoSuchElementException ignored) {}
+        final String oldStatusFinal = oldStatus;
+
+        // ── 11. Клик "Ответить" ──
+        By buttonLocator = By.cssSelector("#" + resultBlockId + " .answer-button");
+        WebElement answerButton;
+        try {
+            answerButton = wait.until(ExpectedConditions.elementToBeClickable(buttonLocator));
+        } catch (TimeoutException e) {
+            log.error("❌ Кнопка 'Ответить' не найдена для {}", externalId);
+            return false;
+        }
+        js.executeScript("arguments[0].click();", answerButton);
+        log.info("🖱️ Кликнули 'Ответить'");
+
+        // ── 12. Ждём финального статуса ──
+        try {
+            new WebDriverWait(driver, Duration.ofSeconds(10)).until(drv -> {
+                try {
+                    String txt = drv.findElement(statusLocator).getText().trim().toUpperCase();
+                    return (txt.contains("ВЕРНО") || txt.contains("НЕВЕРНО"))
+                            && !txt.equals(oldStatusFinal);
+                } catch (StaleElementReferenceException | NoSuchElementException e) {
+                    return false;
+                }
+            });
+        } catch (TimeoutException e) {
+            log.warn("⏱️ Таймаут ожидания статуса для {}", externalId);
+        }
+
+        // ── 13. Читаем результат ──
+        String newStatus;
+        try {
+            newStatus = driver.findElement(statusLocator).getText().trim().toUpperCase();
+        } catch (NoSuchElementException e) {
+            log.error("❌ Финальный статус не прочитан для {}", externalId);
+            return false;
+        }
+        log.info("🔍 Финальный статус для {}: '{}'", externalId, newStatus);
+
+        if (newStatus.contains("НЕВЕРНО")) return false;
+        if (newStatus.contains("ВЕРНО"))   return true;
+
+        log.warn("⚠️ Неоднозначный статус '{}' для {}", newStatus, externalId);
+        return false;
+    }
+
+    /**
+     * Кликает по вариантам через selectVariant{externalId}(N).
+     * Ответ "124" / "1,2,4" / "1 2 4" — варианты 1, 2, 4.
+     * ВАЖНО: selectVariant() принимает индекс с 0, поэтому отнимаем 1.
+     */
+    private boolean clickVariants(String externalId, String rawAnswer) {
+        JavascriptExecutor js = (JavascriptExecutor) driver;
+
+        String digits = rawAnswer == null ? "" : rawAnswer.replaceAll("[^0-9]", "");
+        if (digits.isEmpty()) {
+            log.error("❌ Не удалось распарсить варианты из '{}'", rawAnswer);
+            return false;
+        }
+
+        log.info("☑️ Клик по вариантам: {}", digits);
+
+        Boolean ok = (Boolean) js.executeScript(
+                "var fnName = 'selectVariant' + arguments[0];" +
+                        "var fn = window[fnName];" +
+                        "if (typeof fn !== 'function') return false;" +
+                        "var digits = arguments[1];" +
+                        "for (var i = 0; i < digits.length; i++) {" +
+                        "  var num = parseInt(digits[i]) - 1;" +
+                        "  if (!isNaN(num) && num >= 0) fn(num);" +
+                        "}" +
+                        "return true;",
+                externalId, digits
+        );
+
+        if (Boolean.FALSE.equals(ok)) {
+            log.error("❌ Функция selectVariant{} не найдена", externalId);
+            return false;
+        }
+
+        try {
+            String currentValue = (String) js.executeScript(
+                    "var form = document.getElementById('checkform" + externalId + "');" +
+                            "var inp = form.querySelector('input[name=\"answer\"]');" +
+                            "return inp ? inp.value : 'null';"
+            );
+            log.info("📊 Hidden value после кликов: '{}'", currentValue);
+        } catch (Exception ignored) {}
+
+        return true;
+    }
+
+    /**
+     * Простая нормализация: убираем пробелы, запятые, нижний регистр.
+     */
+    private static String prepareAnswer(String raw) {
+        if (raw == null) return "";
+        return raw.trim().toLowerCase().replaceAll("[\\s,]+", "");
+    }
+
+    private void sleep(long ms) {
+        try {
+            Thread.sleep(ms);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+}
+
+
+================================================
+FILE: src/main/java/com/B0cka/serviceInterfase/impl/FipiMathParserServiceImpl.java
+================================================
+package com.B0cka.serviceInterfase.impl;
+
+import com.B0cka.dto.FipiAnswerType;
+import com.B0cka.dto.FipiImageKind;
+import com.B0cka.dto.FipiLoadRequestDto;
+import com.B0cka.dto.FipiMathTaskDto;
+import com.B0cka.dto.FipiTaskImageDto;
+import com.B0cka.serviceInterfase.FipiImageStorage;
+import com.B0cka.serviceInterfase.FipiMathParserService;
+import io.github.bonigarcia.wdm.WebDriverManager;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.jsoup.Jsoup;
+import org.jsoup.nodes.Document;
+import org.jsoup.nodes.Element;
+import org.jsoup.nodes.TextNode;
+import org.jsoup.select.Elements;
+import org.openqa.selenium.By;
+import org.openqa.selenium.JavascriptExecutor;
+import org.openqa.selenium.TimeoutException;
+import org.openqa.selenium.WebDriver;
+import org.openqa.selenium.WebElement;
+import org.openqa.selenium.chrome.ChromeDriver;
+import org.openqa.selenium.chrome.ChromeOptions;
+import org.openqa.selenium.support.ui.ExpectedConditions;
+import org.openqa.selenium.support.ui.WebDriverWait;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Base64;
+import java.util.HashMap;
+import java.util.HexFormat;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * Парсер заданий по МАТЕМАТИКЕ из открытого банка ФИПИ (ЕГЭ).
+ *
+ * Каркас (Selenium + iframe questions_container + пагинация li.button[p=N])
+ * тот же, что в FipiParserServiceImpl для русского языка — движок банка
+ * один для всех предметов, меняется только proj в URL.
+ *
+ * Ключевые отличия от русского парсера:
+ *  1. Формулы в математике — это картинки. getText() их молча выбрасывает,
+ *     поэтому здесь со страницы снимается innerHTML целиком (один JS-вызов
+ *     на страницу вместо сотен обращений к WebElement) и разбирается Jsoup'ом.
+ *  2. Все src картинок приводятся к абсолютным URL, в плоском тексте на их
+ *     месте остаются маркеры [РИС N].
+ *  3. Картинки ЗЕРКАЛИРУЮТСЯ: скачиваются fetch'ем через живую браузерную
+ *     сессию (прямые ссылки на ege.fipi.ru с чужого фронта не работают —
+ *     DDoS-Guard) и складываются в FipiImageStorage; в contentHtml и в
+ *     images[].url подставляются локальные копии.
+ *  4. По реальным пиксельным размерам картинки делятся на FORMULA (строчная
+ *     формула) и FIGURE (чертёж/график/клетки — обязателен к показу).
+ *  5. sup/sub переводятся в ^ и _ (иначе "x²" превращается в "x2").
+ *  6. Тип ответа определяется по форме checkform{externalId} — той же,
+ *     через которую FipiAnswerCheckServiceImpl отправляет ответы.
+ */
+@Service
+@RequiredArgsConstructor
+@Slf4j
+public class FipiMathParserServiceImpl implements FipiMathParserService {
+
+    /** Открытый банк заданий ЕГЭ, математика */
+    private static final String DEFAULT_MATH_URL =
+            "https://ege.fipi.ru/bank/index.php?proj=AC437B34557F88EA4115D2F374B0A07B";
+
+    /** База для превращения относительных src картинок в абсолютные */
+    private static final String FIPI_BASE_URL = "https://ege.fipi.ru/bank/";
+
+    /** Коды КЭС вида 2.1 / 2.1.3 внутри текста подсказки */
+    private static final Pattern KES_CODE_PATTERN = Pattern.compile("\\b\\d+(?:\\.\\d+)+\\b");
+
+    private static final int DEFAULT_MAX_PAGES = 3;
+    private static final long RENDER_SETTLE_MS = 500;
+
+    /**
+     * Пороги "чертёж vs формула" по реальным размерам в px.
+     * Строчные формулы низкие (даже дробь редко выше ~55px), чертежи и
+     * графики — от ~100px и выше. Эвристика, уточнить после живого прогона.
+     */
+    private static final int FIGURE_MIN_HEIGHT = 60;
+    private static final int FIGURE_MIN_WIDTH = 350;
+
+    private final FipiImageStorage imageStorage;
+
+    @Value("${HEADLESS:true}")
+    boolean headless;
+
+    /** Скачивать ли картинки к себе (false — оставить прямые ссылки на ФИПИ) */
+    @Value("${fipi.images.mirror:true}")
+    boolean mirrorImages;
+
+    @Override
+    public List<FipiMathTaskDto> loadTasks(FipiLoadRequestDto request) {
+        // LinkedHashMap — дедупликация по externalId с сохранением порядка
+        Map<String, FipiMathTaskDto> result = new LinkedHashMap<>();
+        // кэш зеркалирования на весь прогон: sourceUrl -> публичный URL копии
+        Map<String, String> mirrorCache = new HashMap<>();
+
+        String targetUrl = (request.getProjectUrl() == null || request.getProjectUrl().isBlank())
+                ? DEFAULT_MATH_URL
+                : request.getProjectUrl();
+
+        int maxPages = (request.getMaxPages() == null || request.getMaxPages() <= 0)
+                ? DEFAULT_MAX_PAGES
+                : request.getMaxPages();
+
+        int startPage = (request.getStartPage() == null || request.getStartPage() < 1)
+                ? 1
+                : request.getStartPage();
+
+        WebDriverManager.chromedriver().setup();
+
+        ChromeOptions options = new ChromeOptions();
+        options.addArguments("--disable-blink-features=AutomationControlled");
+        if (headless) {
+            options.addArguments("--headless=new");
+            options.addArguments("--disable-gpu");
+            options.addArguments("--no-sandbox");
+        } else {
+            options.addArguments("--start-maximized");
+        }
+
+        WebDriver driver = new ChromeDriver(options);
+        driver.manage().timeouts().scriptTimeout(Duration.ofSeconds(30));
+        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(20));
+
+        try {
+            driver.get(targetUrl);
+            wait.until(ExpectedConditions.presenceOfElementLocated(By.id("questions_container")));
+
+            // ── Перемотка до startPage (русский парсер это поле игнорировал) ──
+            int currentPage = 1;
+            while (currentPage < startPage) {
+                if (!goToPage(driver, currentPage + 1)) {
+                    log.warn("FIPI-MATH: не удалось домотать до страницы {}, остановились на {}",
+                            startPage, currentPage);
+                    return new ArrayList<>(result.values());
+                }
+                currentPage++;
+            }
+
+            // ── Основной цикл по страницам ──
+            int parsedPages = 0;
+            while (parsedPages < maxPages) {
+                log.info("FIPI-MATH: страница {}", currentPage);
+                long startTime = System.currentTimeMillis();
+
+                String pageHtml = grabQuestionsHtml(driver, wait);
+                if (pageHtml == null) {
+                    log.error("FIPI-MATH: не удалось снять HTML страницы {}, стоп", currentPage);
+                    break;
+                }
+
+                // реальные размеры картинок — пока страница ещё открыта
+                Map<String, long[]> imageDims = readImageDimensions(driver);
+
+                List<FipiMathTaskDto> pageTasks = parsePageHtml(pageHtml, imageDims, request);
+
+                // скачиваем картинки через живую сессию, пока мы на этой странице
+                if (mirrorImages) {
+                    mirrorPageImages(driver, pageTasks, mirrorCache);
+                }
+
+                for (FipiMathTaskDto task : pageTasks) {
+                    result.putIfAbsent(task.getExternalId(), task);
+                }
+
+                long duration = (System.currentTimeMillis() - startTime) / 1000;
+                log.info("FIPI-MATH: страница {} — {} заданий за {} сек.",
+                        currentPage, pageTasks.size(), duration);
+
+                parsedPages++;
+                if (parsedPages >= maxPages) {
+                    log.info("FIPI-MATH: достигнут лимит страниц {}", maxPages);
+                    break;
+                }
+
+                if (!goToPage(driver, currentPage + 1)) {
+                    log.info("FIPI-MATH: кнопка страницы {} не найдена, парсинг завершён", currentPage + 1);
+                    break;
+                }
+                currentPage++;
+            }
+
+        } catch (Exception e) {
+            log.error("FIPI-MATH: ошибка в процессе парсинга", e);
+        } finally {
+            try {
+                driver.quit();
+            } catch (Exception ignored) {
+            }
+        }
+
+        log.info("FIPI-MATH: всего задач собрано {}", result.size());
+        return new ArrayList<>(result.values());
+    }
+
+    // ─────────────────────────────────────────────
+    //  Selenium: съём HTML и пагинация
+    // ─────────────────────────────────────────────
+
+    /**
+     * Ждёт появления заданий, дожидается дозагрузки картинок и снимает
+     * innerHTML контейнера одним JS-вызовом. Работает и когда задания
+     * в iframe questions_container, и когда прямо в корне.
+     */
+    private String grabQuestionsHtml(WebDriver driver, WebDriverWait wait) {
+        try {
+            wait.until(d -> readFirstQblockId(d) != null);
+        } catch (TimeoutException e) {
+            log.error("FIPI-MATH: блоки .qblock так и не появились");
+            return null;
+        }
+        sleep(RENDER_SETTLE_MS);
+
+        // ждём, пока догрузятся картинки: без этого naturalWidth даст нули,
+        // а классификация формула/чертёж развалится
+        try {
+            new WebDriverWait(driver, Duration.ofSeconds(10)).until(d ->
+                    Boolean.TRUE.equals(((JavascriptExecutor) d).executeScript(
+                            "var fr = document.getElementById('questions_container');" +
+                                    "var doc = (fr && fr.contentDocument) ? fr.contentDocument : document;" +
+                                    "return Array.prototype.every.call(doc.images, function(i){ return i.complete; });"
+                    )));
+        } catch (TimeoutException e) {
+            log.warn("FIPI-MATH: не все картинки догрузились за 10 сек, размеры могут быть неполными");
+        }
+
+        return (String) ((JavascriptExecutor) driver).executeScript(
+                "var fr = document.getElementById('questions_container');" +
+                        "var doc = (fr && fr.contentDocument) ? fr.contentDocument : document;" +
+                        "return doc.body ? doc.body.innerHTML : null;"
+        );
+    }
+
+    /**
+     * Реальные размеры всех картинок страницы: абсолютный src -> [width, height].
+     * Браузер в i.src всегда отдаёт абсолютный URL — он совпадает с тем,
+     * что Jsoup строит через absUrl() от той же базы.
+     */
+    @SuppressWarnings("unchecked")
+    private Map<String, long[]> readImageDimensions(WebDriver driver) {
+        Map<String, long[]> dims = new HashMap<>();
+        try {
+            Object res = ((JavascriptExecutor) driver).executeScript(
+                    "var fr = document.getElementById('questions_container');" +
+                            "var doc = (fr && fr.contentDocument) ? fr.contentDocument : document;" +
+                            "return Array.prototype.map.call(doc.images, function(i){" +
+                            "  return [i.src, i.naturalWidth, i.naturalHeight];" +
+                            "});"
+            );
+            if (res instanceof List<?> rows) {
+                for (Object row : rows) {
+                    if (row instanceof List<?> t && t.size() == 3) {
+                        String src = String.valueOf(t.get(0));
+                        long w = ((Number) t.get(1)).longValue();
+                        long h = ((Number) t.get(2)).longValue();
+                        dims.put(src, new long[]{w, h});
+                    }
+                }
+            }
+        } catch (Exception e) {
+            log.warn("FIPI-MATH: не удалось прочитать размеры картинок: {}", e.getMessage());
+        }
+        return dims;
+    }
+
+    /**
+     * id первого блока задания (q{GUID}) — маркер того, какая страница сейчас загружена.
+     * Читаем через contentDocument, без хождений switchTo() туда-обратно.
+     */
+    private String readFirstQblockId(WebDriver driver) {
+        try {
+            Object id = ((JavascriptExecutor) driver).executeScript(
+                    "var fr = document.getElementById('questions_container');" +
+                            "var doc = (fr && fr.contentDocument) ? fr.contentDocument : document;" +
+                            "var q = doc.querySelector('div.qblock[id]');" +
+                            "return q ? q.id : null;"
+            );
+            return id == null ? null : id.toString();
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /**
+     * Клик по кнопке пагинации (li.button[p=N], живёт вне iframe)
+     * и ожидание фактической смены контента вместо слепого sleep(2000).
+     */
+    private boolean goToPage(WebDriver driver, int pageNum) {
+        driver.switchTo().defaultContent();
+
+        List<WebElement> buttons = driver.findElements(
+                By.xpath("//li[contains(@class, 'button') and @p='" + pageNum + "']"));
+        if (buttons.isEmpty()) {
+            return false;
+        }
+
+        String firstIdBefore = readFirstQblockId(driver);
+
+        WebElement nextButton = buttons.get(0);
+        JavascriptExecutor js = (JavascriptExecutor) driver;
+        js.executeScript("arguments[0].scrollIntoView({block: 'center'});", nextButton);
+        js.executeScript("arguments[0].click();", nextButton);
+
+        try {
+            new WebDriverWait(driver, Duration.ofSeconds(10)).until(d -> {
+                String id = readFirstQblockId(d);
+                return id != null && !id.equals(firstIdBefore);
+            });
+        } catch (TimeoutException e) {
+            log.warn("FIPI-MATH: контент не сменился за 10 сек после клика на страницу {}", pageNum);
+        }
+        return true;
+    }
+
+    // ─────────────────────────────────────────────
+    //  Зеркалирование картинок
+    // ─────────────────────────────────────────────
+
+    /**
+     * Скачивает картинки всех заданий страницы через fetch в браузерной сессии —
+     * это единственный канал, который гарантированно проходит DDoS-Guard
+     * (те же куки, тот же TLS, тот же IP; к тому же картинки уже в кэше браузера).
+     * Складывает в FipiImageStorage и подменяет url + src в contentHtml.
+     */
+    private void mirrorPageImages(WebDriver driver, List<FipiMathTaskDto> tasks,
+                                  Map<String, String> mirrorCache) {
+        int ok = 0;
+        int failed = 0;
+
+        for (FipiMathTaskDto task : tasks) {
+            if (task.getImages() == null || task.getImages().isEmpty()) {
+                continue;
+            }
+            boolean anyMirrored = false;
+
+            for (FipiTaskImageDto image : task.getImages()) {
+                String sourceUrl = image.getSourceUrl();
+                if (sourceUrl == null || sourceUrl.isBlank()) {
+                    continue;
+                }
+
+                String stored = mirrorCache.get(sourceUrl);
+                if (stored == null) {
+                    stored = downloadAndStore(driver, sourceUrl);
+                    if (stored != null) {
+                        mirrorCache.put(sourceUrl, stored);
+                    }
+                }
+
+                if (stored != null) {
+                    image.setUrl(stored);
+                    image.setMirrored(true);
+                    anyMirrored = true;
+                    ok++;
+                } else {
+                    failed++;
+                    if (image.getKind() == FipiImageKind.FIGURE) {
+                        // без чертежа задание неполноценно — отдельный крик в лог
+                        log.error("FIPI-MATH: задание {} — ЧЕРТЁЖ не скачался ({}), " +
+                                "задание без него нечитабельно", task.getExternalId(), sourceUrl);
+                    }
+                }
+            }
+
+            if (anyMirrored) {
+                rewriteContentHtml(task);
+            }
+        }
+
+        if (ok + failed > 0) {
+            log.info("FIPI-MATH: зеркалирование картинок — ок {}, не удалось {}", ok, failed);
+        }
+    }
+
+    /** @return публичный URL сохранённой копии либо null при неудаче */
+    private String downloadAndStore(WebDriver driver, String sourceUrl) {
+        String dataUrl = fetchAsDataUrl(driver, sourceUrl);
+        if (dataUrl == null) {
+            // одна повторная попытка — DDoS-Guard иногда отбивает первый запрос
+            sleep(300);
+            dataUrl = fetchAsDataUrl(driver, sourceUrl);
+        }
+        if (dataUrl == null) {
+            return null;
+        }
+
+        try {
+            int comma = dataUrl.indexOf(',');
+            String meta = dataUrl.substring("data:".length(), comma); // например image/png;base64
+            String contentType = meta.split(";")[0];
+            byte[] bytes = Base64.getDecoder().decode(dataUrl.substring(comma + 1));
+
+            if (bytes.length == 0) {
+                log.warn("FIPI-MATH: пустой ответ при скачивании {}", sourceUrl);
+                return null;
+            }
+
+            String fileName = buildFileName(sourceUrl, contentType);
+            return imageStorage.store(fileName, bytes, contentType);
+
+        } catch (Exception e) {
+            log.warn("FIPI-MATH: не удалось сохранить картинку {}: {}", sourceUrl, e.getMessage());
+            return null;
+        }
+    }
+
+    /**
+     * fetch картинки в контексте страницы -> data:URL (base64).
+     * Выполняется в top-документе: он на том же origin (ege.fipi.ru),
+     * что и картинки, так что CORS не мешает.
+     */
+    private String fetchAsDataUrl(WebDriver driver, String url) {
+        try {
+            Object res = ((JavascriptExecutor) driver).executeAsyncScript(
+                    "var url = arguments[0];" +
+                            "var done = arguments[arguments.length - 1];" +
+                            "fetch(url, {credentials: 'include'})" +
+                            "  .then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.blob(); })" +
+                            "  .then(function(b){" +
+                            "    var fr = new FileReader();" +
+                            "    fr.onloadend = function(){ done(fr.result); };" +
+                            "    fr.onerror = function(){ done('ERR:FileReader'); };" +
+                            "    fr.readAsDataURL(b);" +
+                            "  })" +
+                            "  .catch(function(e){ done('ERR:' + e.message); });",
+                    url
+            );
+            String s = res == null ? null : res.toString();
+            if (s == null || !s.startsWith("data:")) {
+                log.warn("FIPI-MATH: fetch {} -> {}", url, s);
+                return null;
+            }
+            return s;
+        } catch (Exception e) {
+            log.warn("FIPI-MATH: fetch {} упал: {}", url, e.getMessage());
+            return null;
+        }
+    }
+
+    /**
+     * Детерминированное имя файла от хэша исходного URL: повторный парсинг
+     * перезаписывает те же файлы, дублей и мусора не копится.
+     */
+    private String buildFileName(String sourceUrl, String contentType) {
+        String hash;
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-1")
+                    .digest(sourceUrl.getBytes(StandardCharsets.UTF_8));
+            hash = HexFormat.of().formatHex(digest, 0, 10);
+        } catch (Exception e) {
+            hash = Integer.toHexString(sourceUrl.hashCode());
+        }
+
+        String ext = switch (contentType == null ? "" : contentType.toLowerCase()) {
+            case "image/png" -> "png";
+            case "image/gif" -> "gif";
+            case "image/jpeg", "image/jpg" -> "jpg";
+            case "image/svg+xml" -> "svg";
+            case "image/webp" -> "webp";
+            case "image/bmp" -> "bmp";
+            default -> extFromUrl(sourceUrl);
+        };
+        return "fipi_" + hash + "." + ext;
+    }
+
+    private String extFromUrl(String url) {
+        Matcher m = Pattern.compile("\\.(png|gif|jpe?g|svg|webp|bmp)(?:[?#]|$)",
+                Pattern.CASE_INSENSITIVE).matcher(url);
+        return m.find() ? m.group(1).toLowerCase() : "bin";
+    }
+
+    /** Подменяет src картинок в contentHtml на рабочие (локальные) URL по порядку следования */
+    private void rewriteContentHtml(FipiMathTaskDto task) {
+        if (task.getContentHtml() == null || task.getImages() == null || task.getImages().isEmpty()) {
+            return;
+        }
+        Document doc = Jsoup.parseBodyFragment(task.getContentHtml(), FIPI_BASE_URL);
+        Elements imgs = doc.body().select("img");
+        List<FipiTaskImageDto> images = task.getImages();
+
+        for (int i = 0; i < imgs.size() && i < images.size(); i++) {
+            String workUrl = images.get(i).getUrl();
+            if (workUrl != null && !workUrl.isBlank()) {
+                imgs.get(i).attr("src", workUrl);
+            }
+        }
+        task.setContentHtml(doc.body().html());
+    }
+
+    // ─────────────────────────────────────────────
+    //  Jsoup: разбор снятого HTML (офлайн, без браузера)
+    // ─────────────────────────────────────────────
+
+    private List<FipiMathTaskDto> parsePageHtml(String html, Map<String, long[]> imageDims,
+                                                FipiLoadRequestDto request) {
+        List<FipiMathTaskDto> tasks = new ArrayList<>();
+
+        // baseUri нужен, чтобы absUrl() правильно разворачивал относительные src
+        Document doc = Jsoup.parse(html, FIPI_BASE_URL);
+        Elements blocks = doc.select("div.qblock");
+        log.info("FIPI-MATH: найдено блоков: {}", blocks.size());
+
+        for (Element block : blocks) {
+            String rawId = block.id();
+
+            // В математике общих текстовых блоков (безымянных qblock) быть не должно,
+            // но на всякий случай просто пропускаем их, а не падаем
+            if (rawId == null || !rawId.startsWith("q") || rawId.length() < 2) {
+                log.debug("FIPI-MATH: пропущен блок без id задания");
+                continue;
+            }
+            String externalId = rawId.substring(1);
+
+            try {
+                FipiMathTaskDto dto = parseTaskBlock(doc, block, externalId, imageDims, request);
+                if (dto != null) {
+                    tasks.add(dto);
+                }
+            } catch (Exception e) {
+                log.error("FIPI-MATH: ошибка разбора блока {}: {}", externalId, e.getMessage(), e);
+            }
+        }
+        return tasks;
+    }
+
+    private FipiMathTaskDto parseTaskBlock(Document doc, Element block, String externalId,
+                                           Map<String, long[]> imageDims,
+                                           FipiLoadRequestDto request) {
+        Element cell = block.selectFirst("td.cell_0");
+        if (cell == null) {
+            cell = block; // fallback: разбираем блок целиком
+        }
+
+        // ── Подсказка банка (КЭС и пр.) ──
+        String hint = "";
+        Element hintEl = block.selectFirst("div.hint");
+        if (hintEl != null) {
+            hint = cleanText(hintEl.text());
+        }
+        String kes = extractKesCodes(hint);
+
+        // ── HTML-версия: чистим служебное, absolutize картинки, метаданные ──
+        Element htmlClone = cell.clone();
+        htmlClone.select("div.hint, script, style, noscript").remove();
+
+        List<FipiTaskImageDto> images = new ArrayList<>();
+        for (Element img : htmlClone.select("img")) {
+            String abs = img.absUrl("src");
+            if (abs.isBlank()) {
+                abs = img.attr("src");
+            }
+            img.attr("src", abs);
+
+            long[] wh = imageDims.get(abs);
+            int w = wh == null ? 0 : (int) wh[0];
+            int h = wh == null ? 0 : (int) wh[1];
+
+            images.add(FipiTaskImageDto.builder()
+                    .url(abs)          // до зеркалирования рабочий URL = исходный
+                    .sourceUrl(abs)
+                    .width(w)
+                    .height(h)
+                    .kind(classifyImage(w, h))
+                    .mirrored(false)
+                    .build());
+        }
+        String contentHtml = htmlClone.html();
+
+        // ── Текстовая версия: картинки -> маркеры [РИС N] ──
+        Element textClone = htmlClone.clone();
+        int imgNum = 0;
+        for (Element img : textClone.select("img")) {
+            imgNum++;
+            img.replaceWith(new TextNode(" [РИС " + imgNum + "] "));
+        }
+        String formulation = extractTextPreserveLines(textClone);
+
+        if (formulation.isBlank() && images.isEmpty()) {
+            log.warn("FIPI-MATH: пустой блок {}, пропущен", externalId);
+            return null;
+        }
+
+        // ── Варианты ответа (редкий для математики случай MULTI_CHOICE) ──
+        // Внимание: варианты остаются и в formulation/contentHtml,
+        // options — их отдельная копия для удобства фронта
+        String options = extractVariants(block);
+
+        // ── Тип ответа по форме проверки ──
+        FipiAnswerType answerType = detectAnswerType(doc, externalId, block);
+
+        return FipiMathTaskDto.builder()
+                .grade(request.getGrade())
+                .subject(request.getSubject())
+                .externalId(externalId)
+                .formulation(formulation)
+                .contentHtml(contentHtml)
+                .images(images)
+                .options(options)
+                .answerType(answerType)
+                .hint(hint)
+                .kes(kes)
+                .taskType("FIPI_MATH")
+                .source("FIPI")
+                .build();
+    }
+
+    /**
+     * FORMULA vs FIGURE по реальным размерам. Нулевые размеры (картинка
+     * не догрузилась или размер не сняли) -> UNKNOWN: фронту безопаснее
+     * показать такую картинку блоком, как FIGURE.
+     */
+    private FipiImageKind classifyImage(int width, int height) {
+        if (width <= 0 || height <= 0) {
+            return FipiImageKind.UNKNOWN;
+        }
+        if (height >= FIGURE_MIN_HEIGHT || width >= FIGURE_MIN_WIDTH) {
+            return FipiImageKind.FIGURE;
+        }
+        return FipiImageKind.FORMULA;
+    }
+
+    /**
+     * Классификация по форме checkform{externalId} — зеркально логике
+     * FipiAnswerCheckServiceImpl (шаг "Определяем тип задания").
+     * Формы нет вообще -> задание части 2 с развёрнутым ответом.
+     */
+    private FipiAnswerType detectAnswerType(Document doc, String externalId, Element block) {
+        // getElementById, а не селектор #...: GUID может начинаться с цифры
+        Element form = doc.getElementById("checkform" + externalId);
+        if (form == null) {
+            return FipiAnswerType.OPEN_ANSWER;
+        }
+
+        boolean hasVisibleInput = form.select("input[name=answer]").stream()
+                .anyMatch(el -> !"hidden".equalsIgnoreCase(el.attr("type")));
+        if (hasVisibleInput) {
+            return FipiAnswerType.SHORT_ANSWER;
+        }
+
+        if (!form.select("select[name^=ans]").isEmpty()) {
+            return FipiAnswerType.MATCHING;
+        }
+
+        if (!form.select("[onclick*=selectVariant]").isEmpty()
+                || !block.select("[onclick*=selectVariant]").isEmpty()) {
+            return FipiAnswerType.MULTI_CHOICE;
+        }
+
+        return FipiAnswerType.UNKNOWN;
+    }
+
+    private String extractVariants(Element block) {
+        Elements variantEls = block.select("[onclick*=selectVariant]");
+        if (variantEls.isEmpty()) {
+            return "";
+        }
+        StringBuilder sb = new StringBuilder();
+        int n = 0;
+        for (Element el : variantEls) {
+            String text = normalizeBlock(cleanText(el.text()));
+            if (text.isBlank()) {
+                continue;
+            }
+            n++;
+            if (!sb.isEmpty()) {
+                sb.append("\n");
+            }
+            sb.append(n).append(") ").append(text);
+        }
+        return sb.toString();
+    }
+
+    // ─────────────────────────────────────────────
+    //  Извлечение текста
+    // ─────────────────────────────────────────────
+
+    /**
+     * Плоский текст с сохранением строк (идиома из русского парсера) плюс
+     * математические поправки: sup/sub -> ^/_ и построчные таблицы.
+     */
+    private String extractTextPreserveLines(Element el) {
+        Element c = el.clone();
+
+        c.select("p, li, div.left_margin").prepend("\\n");
+        c.select("br").append("\\n");
+        c.select("tr").prepend("\\n");
+        c.select("td, th").append(" | ");
+
+        // степени и индексы: x<sup>2</sup> -> x^2, a<sub>1</sub> -> a_1
+        c.select("sup").prepend("^");
+        c.select("sub").prepend("_");
+
+        String text = c.text()
+                .replace("\\n", "\n")
+                // служебные надписи интерфейса банка
+                .replace("Свернуть", "")
+                .replace("Развернуть", "")
+                .replace("Показать", "")
+                .replace("Скрыть", "");
+
+        // убираем висячие разделители ячеек в концах строк
+        text = text.replaceAll("\\s*\\|\\s*(?=\n|$)", "");
+
+        return normalizeBlock(cleanText(text));
+    }
+
+    private String extractKesCodes(String hint) {
+        if (hint == null || hint.isBlank()) {
+            return "";
+        }
+        StringBuilder sb = new StringBuilder();
+        Matcher m = KES_CODE_PATTERN.matcher(hint);
+        while (m.find()) {
+            if (!sb.isEmpty()) {
+                sb.append(", ");
+            }
+            sb.append(m.group());
+        }
+        return sb.toString();
+    }
+
+    // ─────────────────────────────────────────────
+    //  Нормализация (та же, что в русском парсере)
+    // ─────────────────────────────────────────────
+
+    private String normalizeBlock(String s) {
+        if (s == null) return "";
+        String t = s
+                .replace("\u00AD", "")
+                .replace("\u00A0", " ")
+                .replace("\u200B", "")
+                .replace("\r", "")
+                .trim();
+
+        t = t.replaceAll("[ \\t]+", " ");
+        t = t.replaceAll(" *\n *", "\n");
+        t = t.replaceAll("\n{3,}", "\n\n");
+
+        return t.trim();
+    }
+
+    private String cleanText(String text) {
+        if (text == null) return "";
+        return text
+                .replace("\u00AD", "")
+                .replace("\u00A0", " ")
+                .replace("\u200B", "")
+                .trim();
+    }
+
+    private void sleep(long ms) {
+        try {
+            Thread.sleep(ms);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+}
+
+
+================================================
+FILE: src/main/java/com/B0cka/serviceInterfase/impl/FipiParserServiceImpl.java
+================================================
+package com.B0cka.serviceInterfase.impl;
+
+import com.B0cka.dto.FipiLoadRequestDto;
+import com.B0cka.dto.TaskDto;
+import com.B0cka.serviceInterfase.FipiParserService;
+import io.github.bonigarcia.wdm.WebDriverManager;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.openqa.selenium.*;
+import org.openqa.selenium.chrome.ChromeDriver;
+import org.openqa.selenium.chrome.ChromeOptions;
+import org.openqa.selenium.support.ui.ExpectedConditions;
+import org.openqa.selenium.support.ui.WebDriverWait;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+
+@Service
+@RequiredArgsConstructor
+@Slf4j
+public class FipiParserServiceImpl implements FipiParserService {
+
+    private static final String DEFAULT_FIPI_URL =
+            "https://ege.fipi.ru/bank/index.php?proj=AF0ED3F2557F8FFC4C06F80B6803FD26";
+
+    private static final java.util.regex.Pattern TASK_NUMBER_PATTERN =
+            java.util.regex.Pattern.compile("Задание\\s*№\\s*\\d+", java.util.regex.Pattern.CASE_INSENSITIVE);
+    @Value("${HEADLESS}")
+    boolean HEADLESS;
+
+    @Override
+    public List<TaskDto> loadTasks(FipiLoadRequestDto request) {
+        List<TaskDto> result = new ArrayList<>();
+
+        String targetUrl = (request.getProjectUrl() == null || request.getProjectUrl().isBlank())
+                ? DEFAULT_FIPI_URL
+                : request.getProjectUrl();
+
+        int maxPages = (request.getMaxPages() == null || request.getMaxPages() <= 0)
+                ? 3
+                : request.getMaxPages();
+
+        WebDriverManager.chromedriver().setup();
+
+        ChromeOptions options = new ChromeOptions();
+        options.addArguments("--disable-blink-features=AutomationControlled");
+
+
+        if (HEADLESS) {
+            options.addArguments("--headless=new");
+            options.addArguments("--disable-gpu");
+            options.addArguments("--no-sandbox");
+        } else {
+            options.addArguments("--start-maximized");
+        }
+
+        WebDriver driver = new ChromeDriver(options);
+        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(20));
+
+        try {
+            driver.get(targetUrl);
+            wait.until(ExpectedConditions.presenceOfElementLocated(By.id("questions_container")));
+
+            int currentPage = 1;
+            boolean hasNextPage = true;
+
+            while (hasNextPage && currentPage <= maxPages) {
+                log.info("FIPI: страница {}", currentPage);
+                long startTime = System.currentTimeMillis();
+
+                switchToQuestionsContext(driver, wait);
+
+                List<WebElement> blocks = driver.findElements(By.className("qblock"));
+                log.info("FIPI: найдено блоков на странице {}: {}", currentPage, blocks.size());
+
+                String pendingSharedText = null;
+
+                for (WebElement block : blocks) {
+                    try {
+                        String rawId = block.getAttribute("id");
+                        String externalId = rawId != null && rawId.startsWith("q")
+                                ? rawId.substring(1)
+                                : rawId;
+
+                        // Блок без id — это текст для заданий
+                        if (externalId == null || externalId.isBlank()) {
+                            String sharedText = extractQuestionTextPreserveLines(block);
+
+                            if (sharedText != null && !sharedText.isBlank()
+                                    && !"[Текст пустой]".equals(sharedText)) {
+
+                                // Вырезаем "Прочитайте текст и выполните задания."
+                                sharedText = removeReadTextInstruction(sharedText);
+
+                                if (!sharedText.isBlank()) {
+                                    pendingSharedText = normalizeBlock(sharedText);
+                                    log.info("FIPI shared context captured, length={}",
+                                            pendingSharedText.length());
+                                }
+                            }
+                            continue;
+                        }
+
+                        // Блок с id — задание
+                        ParsedFipiTask parsed = parseFipiTask(block);
+
+                        if (parsed.externalId() == null || parsed.externalId().isBlank()) {
+                            log.warn("FIPI SKIP (no externalId)");
+                            continue;
+                        }
+
+                        String finalTaskText = parsed.taskText();
+                        String finalFormulation = parsed.formulation();
+
+                        // Если в hint есть "Задание №X" — берём pendingSharedText как taskText
+                        String hintText = getHintText(block);
+                        boolean isNumberedTask = hintText != null &&
+                                TASK_NUMBER_PATTERN.matcher(hintText).find();
+
+                        if (isNumberedTask && pendingSharedText != null) {
+                            // taskText = последний накопленный текст
+                            finalTaskText = pendingSharedText;
+                            // formulation = то что в самом задании (без общего текста)
+                            finalFormulation = parsed.formulation();
+                            // НЕ сбрасываем pendingSharedText — следующие задания тоже используют тот же текст
+                            log.info("FIPI: задание с номером '{}', прикрепляем общий текст", hintText);
+
+                        } else if (pendingSharedText != null) {
+                            // Старая логика для обычных блоков
+                            if (finalTaskText == null || finalTaskText.isBlank()) {
+                                finalTaskText = pendingSharedText;
+                            } else {
+                                finalTaskText = pendingSharedText + "\n\n" + finalTaskText;
+                            }
+                            pendingSharedText = null;
+                        }
+
+                        TaskDto dto = TaskDto.builder()
+                                .grade(request.getGrade())
+                                .subject(request.getSubject())
+                                .externalId(parsed.externalId())
+                                .formulation(finalFormulation == null ? "" : finalFormulation)
+                                .taskText(finalTaskText == null ? "" : finalTaskText)
+                                .questions(parsed.questions())
+                                .answer(null)
+                                .taskType("FIPI")
+                                .solutionHtml(null)
+                                .source("FIPI")
+                                .build();
+
+                        result.add(dto);
+
+                    } catch (Exception e) {
+                        log.error("Ошибка при чтении блока FIPI HTML: {}", e.getMessage(), e);
+                    }
+                }
+
+                long duration = (System.currentTimeMillis() - startTime) / 1000;
+                log.info("FIPI: страница {} обработана за {} сек.", currentPage, duration);
+
+                driver.switchTo().defaultContent();
+
+                int nextPage = currentPage + 1;
+                String xpath = "//li[contains(@class, 'button') and @p='" + nextPage + "']";
+                List<WebElement> buttons = driver.findElements(By.xpath(xpath));
+
+                if (buttons.isEmpty()) {
+                    log.info("FIPI: кнопка {} не найдена, парсинг завершён", nextPage);
+                    hasNextPage = false;
+                    break;
+                }
+
+                WebElement nextButton = buttons.get(0);
+                ((JavascriptExecutor) driver)
+                        .executeScript("arguments[0].scrollIntoView({block: 'center'});", nextButton);
+                ((JavascriptExecutor) driver)
+                        .executeScript("arguments[0].click();", nextButton);
+
+                Thread.sleep(2000);
+                currentPage++;
+            }
+
+            if (currentPage > maxPages) {
+                log.info("FIPI: достигнут лимит страниц {}", maxPages);
+            }
+
+        } catch (Exception e) {
+            log.error("Ошибка в процессе парсинга ФИПИ", e);
+        } finally {
+            try {
+                driver.quit();
+            } catch (Exception ignored) {
+            }
+        }
+
+        log.info("FIPI: всего задач собрано {}", result.size());
+        return result;
+    }
+
+    private TaskDto buildTaskDto(FipiLoadRequestDto request, ParsedFipiTask parsed) {
+        return TaskDto.builder()
+                .grade(request.getGrade())
+                .subject(request.getSubject())
+                .externalId(parsed.externalId())
+                .formulation(parsed.formulation())
+                .taskText(parsed.taskText())
+                .questions(parsed.questions())
+                .answer(null)
+                .taskType("FIPI")
+                .solutionHtml(null)
+                .source("FIPI")
+                .build();
+    }
+
+    private ParsedFipiTask parseFipiTask(WebElement block) {
+        String rawId = block.getAttribute("id");
+        String externalId = rawId != null && rawId.startsWith("q") ? rawId.substring(1) : rawId;
+
+        String hint = "";
+        try {
+            WebElement hintEl = block.findElement(By.cssSelector("div.hint"));
+            hint = cleanText(hintEl.getText());
+        } catch (NoSuchElementException ignored) {
+        }
+
+        // 1. Сначала задачи с distractors-table
+        ParsedFipiTask distractorTask = parseWithDistractorsTable(block, externalId, hint);
+        if (distractorTask != null) {
+            return distractorTask;
+        }
+
+        // 2. Потом matching-таблицы с двумя колонками
+        ParsedFipiTask matchingTask = parseWithMatchingColumns(block, externalId, hint);
+        if (matchingTask != null) {
+            return matchingTask;
+        }
+
+        // 3. Потом inner-table обычного вида
+        ParsedFipiTask innerTableTask = parseWithInnerQuestionTable(block, externalId, hint);
+        if (innerTableTask != null) {
+            return innerTableTask;
+        }
+
+        // 4. Потом обычный text split
+        String fullText = extractQuestionTextPreserveLines(block);
+
+        String formulation = normalizeBlock(fullText);
+        String taskText = "";
+        String questions = "";
+
+        List<String> lines = splitMeaningfulLines(fullText);
+
+        if (!lines.isEmpty()) {
+            StringBuilder left = new StringBuilder();
+            StringBuilder right = new StringBuilder();
+
+            boolean bodyStarted = false;
+
+            for (String line : lines) {
+                if (!bodyStarted && looksLikeTaskBody(line)) {
+                    bodyStarted = true;
+                }
+
+                if (bodyStarted) {
+                    if (!right.isEmpty()) right.append("\n");
+                    right.append(line);
+                } else {
+                    if (!left.isEmpty()) left.append("\n");
+                    left.append(line);
+                }
+            }
+
+            if (!left.isEmpty() && !right.isEmpty()) {
+                formulation = left.toString().trim();
+                questions = right.toString().trim();
+            }
+        }
+
+        return new ParsedFipiTask(
+                externalId,
+                hint,
+                normalizeBlock(formulation),
+                normalizeBlock(taskText),
+                normalizeBlock(questions)
+        );
+    }
+
+    /**
+     * Кейс с вариантами ответов в distractors-table
+     */
+    private ParsedFipiTask parseWithDistractorsTable(WebElement block, String externalId, String hint) {
+        try {
+            WebElement distractorsTable = block.findElement(By.cssSelector("table.distractors-table"));
+
+            String fullText = extractQuestionTextPreserveLines(block);
+
+            List<WebElement> rows = distractorsTable.findElements(By.cssSelector("tr.active-distractor"));
+            StringBuilder questions = new StringBuilder();
+
+            for (WebElement row : rows) {
+                String rowText = normalizeBlock(row.getText());
+                if (!rowText.isBlank()) {
+                    if (!questions.isEmpty()) questions.append("\n");
+                    questions.append(rowText);
+                }
+            }
+
+            String formulation = fullText;
+
+            if (!questions.isEmpty()) {
+                String firstQuestionLine = questions.toString().split("\n")[0];
+                int idx = fullText.indexOf(firstQuestionLine);
+                if (idx > 0) {
+                    formulation = fullText.substring(0, idx).trim();
+                }
+            }
+
+            return new ParsedFipiTask(
+                    externalId,
+                    hint,
+                    normalizeBlock(formulation),
+                    "",
+                    normalizeBlock(questions.toString())
+            );
+
+        } catch (NoSuchElementException e) {
+            return null;
+        }
+    }
+
+    /**
+     * Matching-таблица: слева блок А/Б/В, справа блок 1/2/3
+     */
+    private ParsedFipiTask parseWithMatchingColumns(WebElement block, String externalId, String hint) {
+        try {
+            WebElement outerCell = block.findElement(By.cssSelector("td.cell_0"));
+            String fullText = extractQuestionTextPreserveLines(block);
+
+            List<WebElement> innerTables = outerCell.findElements(By.cssSelector("table[cellpadding='3']"));
+            if (innerTables.size() < 2) {
+                return null;
+            }
+
+            String left = normalizeBlock(innerTables.get(0).getText());
+            String right = normalizeBlock(innerTables.get(1).getText());
+
+            if (left.isBlank() || right.isBlank()) {
+                return null;
+            }
+
+            String questions = right;
+            String taskText = left;
+            String formulation = fullText;
+
+            List<String> leftLines = splitMeaningfulLines(left);
+            if (!leftLines.isEmpty()) {
+                String firstLeftLine = leftLines.get(0);
+                int idx = fullText.indexOf(firstLeftLine);
+                if (idx > 0) {
+                    formulation = fullText.substring(0, idx).trim();
+                }
+            }
+
+            return new ParsedFipiTask(
+                    externalId,
+                    hint,
+                    normalizeBlock(formulation),
+                    normalizeBlock(taskText),
+                    normalizeBlock(questions)
+            );
+
+        } catch (NoSuchElementException e) {
+            return null;
+        }
+    }
+
+    /**
+     * Кейс inner-table с обычным списком предложений/вариантов
+     */
+    private ParsedFipiTask parseWithInnerQuestionTable(WebElement block, String externalId, String hint) {
+        try {
+            WebElement outerCell = block.findElement(By.cssSelector("td.cell_0"));
+            WebElement innerTable = outerCell.findElement(By.cssSelector("table[cellpadding='3']"));
+
+            String fullText = extractQuestionTextPreserveLines(block);
+            String rawInnerTableText = normalizeBlock(innerTable.getText());
+
+            if (rawInnerTableText.isBlank()) {
+                return null;
+            }
+
+            // matching-таблицу здесь не обрабатываем
+            boolean isMatchingTable =
+                    rawInnerTableText.contains("ГРАММАТИЧЕСКИЕ ОШИБКИ") &&
+                            rawInnerTableText.contains("ПРЕДЛОЖЕНИЯ");
+
+            if (isMatchingTable) {
+                return null;
+            }
+
+            String questionsText = rawInnerTableText;
+            String formulation = fullText;
+
+            List<String> qLines = splitMeaningfulLines(questionsText);
+            if (!qLines.isEmpty()) {
+                String firstQuestionLine = qLines.get(0);
+                int idx = fullText.indexOf(firstQuestionLine);
+
+                if (idx > 0) {
+                    formulation = fullText.substring(0, idx).trim();
+                } else {
+                    List<String> lines = splitMeaningfulLines(fullText);
+                    if (!lines.isEmpty()) {
+                        formulation = lines.get(0);
+                    }
+                }
+            }
+
+            return new ParsedFipiTask(
+                    externalId,
+                    hint,
+                    normalizeBlock(formulation),
+                    "",
+                    normalizeBlock(questionsText)
+            );
+
+        } catch (NoSuchElementException e) {
+            return null;
+        }
+    }
+
+    private String extractQuestionTextPreserveLines(WebElement block) {
+        try {
+            WebElement cell0 = block.findElement(By.className("cell_0"));
+            String text = cell0.getText();
+
+            if (text == null || text.isBlank()) {
+                return "[Текст пустой]";
+            }
+
+            text = text.replace("Свернуть", "")
+                    .replace("Развернуть", "")
+                    .replace("Показать", "")
+                    .replace("Скрыть", "")
+                    .replace("\r", "")
+                    .trim();
+
+            return text.isBlank() ? "[Текст пустой]" : text;
+        } catch (NoSuchElementException e) {
+            String text = block.getText();
+            if (text == null || text.isBlank()) {
+                return "[Текст пустой]";
+            }
+            return text.replace("\r", "").trim();
+        }
+    }
+
+    private List<String> splitMeaningfulLines(String text) {
+        List<String> result = new ArrayList<>();
+        if (text == null || text.isBlank()) return result;
+
+        String[] rawLines = text.split("\n");
+        for (String raw : rawLines) {
+            String line = normalizeBlock(raw);
+            if (!line.isBlank()) {
+                result.add(line);
+            }
+        }
+        return result;
+    }
+
+    private boolean looksLikeTaskBody(String line) {
+        if (line == null || line.isBlank()) return false;
+
+        String trimmed = line.trim();
+        String lower = trimmed.toLowerCase();
+
+        if (lower.startsWith("на месте")
+                || lower.startsWith("в котором")
+                || lower.startsWith("в которых")
+                || lower.startsWith("в предложении")
+                || lower.startsWith("в предложениях")
+                || lower.startsWith("из приведённых")
+                || lower.startsWith("из приведенных")
+                || lower.startsWith("в тексте")) {
+            return false;
+        }
+
+        if (trimmed.contains("(1)") || trimmed.contains("(2)") || trimmed.contains("(3)")) {
+            return true;
+        }
+
+        boolean instructionLike =
+                lower.startsWith("расставьте") ||
+                        lower.startsWith("укажите") ||
+                        lower.startsWith("определите") ||
+                        lower.startsWith("отредактируйте") ||
+                        lower.startsWith("выпишите") ||
+                        lower.startsWith("найдите") ||
+                        lower.startsWith("раскройте") ||
+                        lower.startsWith("вставьте") ||
+                        lower.startsWith("выберите");
+
+        return !instructionLike;
+    }
+
+    private void switchToQuestionsContext(WebDriver driver, WebDriverWait wait) {
+        driver.switchTo().defaultContent();
+        List<WebElement> frames = driver.findElements(By.id("questions_container"));
+        if (!frames.isEmpty()) {
+            driver.switchTo().frame(frames.get(0));
+            try {
+                wait.until(ExpectedConditions.presenceOfElementLocated(By.className("qblock")));
+            } catch (Exception ignored) {
+            }
+        } else {
+            log.warn("FIPI: фрейм questions_container не найден, ищем в корне...");
+        }
+    }
+
+    private String normalizeBlock(String s) {
+        if (s == null) return "";
+        String t = s
+                .replace("\u00AD", "")
+                .replace("\u00A0", " ")
+                .replace("\u200B", "")
+                .replace("\r", "")
+                .trim();
+
+        t = t.replaceAll("[ \\t]+", " ");
+        t = t.replaceAll(" *\n *", "\n");
+        t = t.replaceAll("\n{3,}", "\n\n");
+
+        return t.trim();
+    }
+
+    private String cleanText(String text) {
+        if (text == null) return "";
+        return text
+                .replace("\u00AD", "")
+                .replace("\u00A0", " ")
+                .replace("\u200B", "")
+                .trim();
+    }
+
+    private record ParsedFipiTask(
+            String externalId,
+            String hint,
+            String formulation,
+            String taskText,
+            String questions
+    ) {}
+
+
+    /**
+     * Вырезает "Прочитайте текст и выполните задания." из текста
+     */
+    private String removeReadTextInstruction(String text) {
+        if (text == null) return "";
+        return text
+                .replaceAll("(?i)Прочитайте\\s+текст\\s+и\\s+выполните\\s+задания\\.?\\s*", "")
+                .trim();
+    }
+
+    /**
+     * Достаём текст из div.hint блока
+     */
+    private String getHintText(WebElement block) {
+        try {
+            WebElement hintEl = block.findElement(By.cssSelector("div.hint"));
+            return cleanText(hintEl.getText());
+        } catch (NoSuchElementException e) {
+            return null;
+        }
+    }
+}
+
+
+================================================
+FILE: src/main/java/com/B0cka/serviceInterfase/impl/LocalDiskFipiImageStorage.java
+================================================
+package com.B0cka.serviceInterfase.impl;
+
+import com.B0cka.serviceInterfase.FipiImageStorage;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+
+/**
+ * Дефолтное хранилище: папка на диске.
+ *
+ * TODO ЗАГЛУШКА: раздачу папки нужно подключить самим — например, в nginx:
+ *
+ *   location /fipi-images/ {
+ *       alias /var/eksamenator/fipi-images/;
+ *       expires 30d;
+ *   }
+ *
+ *  и тогда в конфиге приложения:
+ *   fipi.images.dir=/var/eksamenator/fipi-images
+ *   fipi.images.public-base-url=/fipi-images/
+ *
+ *  Для S3/CDN — написать другую реализацию FipiImageStorage и пометить её
+ *  @Primary (или убрать эту).
+ */
+@Service
+@Slf4j
+public class LocalDiskFipiImageStorage implements FipiImageStorage {
+
+    @Value("${fipi.images.dir:fipi-images}")
+    private String dir;
+
+    @Value("${fipi.images.public-base-url:/fipi-images/}")
+    private String publicBaseUrl;
+
+    @Override
+    public String store(String fileName, byte[] data, String contentType) {
+        try {
+            Path folder = Paths.get(dir);
+            Files.createDirectories(folder);
+            Files.write(folder.resolve(fileName), data);
+        } catch (IOException e) {
+            throw new UncheckedIOException("Не удалось сохранить картинку " + fileName, e);
+        }
+        return publicBaseUrl.endsWith("/")
+                ? publicBaseUrl + fileName
+                : publicBaseUrl + "/" + fileName;
+    }
+}
+
+
+================================================
+FILE: src/main/java/com/B0cka/serviceInterfase/impl/ReshuEgeParserEgeReshService.java
+================================================
+package com.B0cka.serviceInterfase.impl;
+
+import com.B0cka.dto.TaskDto;
+import com.B0cka.serviceInterfase.ParserEgeReshService;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.jsoup.Jsoup;
+import org.jsoup.nodes.Document;
+import org.jsoup.nodes.Element;
+import org.jsoup.select.Elements;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+@Service
+@RequiredArgsConstructor
+@Slf4j
+public class ReshuEgeParserEgeReshService implements ParserEgeReshService {
+
+    @Value("${application.COOK.name}")
+    private String COOKIES;
+
+    private static final String USER_AGENT =
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
+
+    private static final Pattern TYPE_PATTERN = Pattern.compile("Тип[\\s\\u00A0]+(\\d+)");
+
+    /**
+     * Типы, где body состоит из:
+     * 1) первой инструкции
+     * 2) остального задания
+     */
+    private static final Set<String> PROMPT_AND_REST_TYPES = Set.of(
+            "5", "6", "7", "15", "17", "18", "19", "20", "21"
+    );
+
+    @Override
+    public List<TaskDto> parseEgeTasks(List<String> urls, String subjectName) {
+        log.info("Начинаю парсинг {} ссылок...", urls.size());
+
+        List<TaskDto> result = new ArrayList<>();
+
+        for (int i = 0; i < urls.size(); i++) {
+            String url = urls.get(i);
+            log.info("Ссылка [{}/{}]: {}", i + 1, urls.size(), url);
+
+            try {
+                List<TaskDto> pageTasks = parseOnePage(url, subjectName);
+                result.addAll(pageTasks);
+                Thread.sleep(1500);
+            } catch (Exception e) {
+                log.error("Ошибка ссылки {}: {}", url, e.getMessage(), e);
+            }
+        }
+
+        log.info("Готово! Всего задач: {}", result.size());
+        return result;
+    }
+
+    private List<TaskDto> parseOnePage(String url, String subjectName) throws Exception {
+        List<TaskDto> tasks = new ArrayList<>();
+
+        Document doc = Jsoup.connect(url)
+                .userAgent(USER_AGENT)
+                .header("Cookie", COOKIES == null ? "" : COOKIES)
+                .maxBodySize(0)
+                .timeout((int) Duration.ofSeconds(60).toMillis())
+                .get();
+
+        Elements blocks = doc.select(".prob_maindiv");
+        log.info("Найдено заданий: {}", blocks.size());
+
+        if (blocks.isEmpty()) {
+            log.warn("Пусто! Возможно, куки/защита.");
+            return tasks;
+        }
+
+        for (Element block : blocks) {
+            try {
+                TaskData t = parseBlock(block, doc);
+                if (t == null || t.externalId == null || t.externalId.isBlank()) continue;
+
+                boolean hasContent =
+                        (t.formulation != null && !t.formulation.isBlank()) ||
+                                (t.taskText != null && !t.taskText.isBlank()) ||
+                                (t.questions != null && !t.questions.isBlank());
+
+                if (!hasContent) continue;
+
+                TaskDto entity = TaskDto.builder()
+                        .source("RESHU")
+                        .grade(11L)
+                        .subject(subjectName)
+                        .externalId(t.externalId)
+                        .taskType(t.taskType)
+                        .formulation(t.formulation)
+                        .taskText(t.taskText)
+                        .questions(t.questions)
+                        .answer(t.answer)
+                        .solutionHtml(t.explanation)
+                        .build();
+
+                tasks.add(entity);
+                log.info("Parsed extId={} type={}", t.externalId, t.taskType);
+
+            } catch (Exception ex) {
+                log.error("Ошибка парсинга блока: {}", ex.getMessage(), ex);
+            }
+        }
+
+        return tasks;
+    }
+
+    private TaskData parseBlock(Element block, Document doc) {
+        String externalId = "???";
+        Element idEl = block.selectFirst(".prob_nums a");
+        if (idEl != null) {
+            externalId = cleanText(idEl.text());
+        }
+
+        String taskType = null;
+        Element numsEl = block.selectFirst(".prob_nums");
+        if (numsEl != null) {
+            String txt = numsEl.text();
+            if (txt != null) {
+                txt = txt.replace('\u00A0', ' ');
+                Matcher m = TYPE_PATTERN.matcher(txt);
+                if (m.find()) taskType = m.group(1);
+            }
+        }
+
+        String blockId = block.id();
+        String num = blockId.replace("maindiv", "");
+
+        String formulation = "";
+        String bodyTaskText = "";
+        String questions = "";
+
+        Element bodyEl = doc.selectFirst("#body" + num);
+        if (bodyEl == null) {
+            bodyEl = block.selectFirst("#body" + num);
+        }
+
+        if (bodyEl != null) {
+            BodyParts bodyParts;
+
+            if (taskType != null && PROMPT_AND_REST_TYPES.contains(taskType)) {
+                bodyParts = extractPromptAndRest(bodyEl);
+            } else {
+                bodyParts = extractStructuredBodyParts(bodyEl);
+            }
+
+            formulation = bodyParts.formulation();
+            bodyTaskText = bodyParts.taskText();
+            questions = bodyParts.questions();
+        }
+
+        // отдельный текст задания (если вынесен в probtext)
+        String taskText = "";
+        if (externalId != null && !externalId.isBlank() && !"???".equals(externalId)) {
+            Element ctx = block.selectFirst("#text" + externalId + " .pbody");
+            if (ctx == null) ctx = block.selectFirst("#text" + externalId);
+            if (ctx == null) ctx = doc.selectFirst("#text" + externalId + " .pbody");
+            if (ctx == null) ctx = doc.selectFirst("#text" + externalId);
+            taskText = extractNiceText(ctx);
+        }
+
+        if (taskText.isBlank()) taskText = extractNiceText(block.selectFirst(".probtext[data-text_id] .pbody"));
+        if (taskText.isBlank()) taskText = extractNiceText(block.selectFirst(".probtext[data-text_id]"));
+        if (taskText.isBlank()) taskText = extractNiceText(block.selectFirst(".probtext .pbody"));
+        if (taskText.isBlank()) taskText = extractNiceText(block.selectFirst(".probtext"));
+
+        if (taskText.isBlank()) {
+            taskText = bodyTaskText;
+        }
+
+        String answer = "СКРЫТ";
+        String explanation = null;
+
+        Element answerEl = block.selectFirst(".answer");
+        if (answerEl != null) {
+            answer = cleanText(answerEl.text().replace("Ответ:", ""));
+        }
+
+        Element solEl = block.selectFirst(".solution");
+        if (solEl != null) {
+            if (answerEl == null && solEl.text().contains("Ответ:")) {
+                String txt = solEl.text();
+                answer = txt.substring(txt.lastIndexOf("Ответ:"))
+                        .replace("Ответ:", "")
+                        .trim();
+            }
+
+            Element solClone = solEl.clone();
+            solClone.select("p").prepend("\\n");
+            solClone.select("br").append("\\n");
+
+            String rawSol = solClone.text();
+            if (rawSol.contains("Ответ:")) {
+                rawSol = rawSol.substring(0, rawSol.lastIndexOf("Ответ:"));
+            }
+            explanation = cutJunkTheory(rawSol);
+        }
+
+        if (answer != null) {
+            if (answer.endsWith(".")) answer = answer.substring(0, answer.length() - 1);
+            if (answer.contains("|")) answer = answer.split("\\|")[0];
+            answer = answer.trim();
+        }
+
+        TaskData rawData = new TaskData(
+                externalId,
+                formulation,
+                taskText,
+                questions,
+                answer,
+                explanation,
+                taskType
+        );
+
+        return normalizeByTaskType(rawData);
+    }
+
+    /**
+     * Для типов 5,6,7,15,17,18,19,20,21:
+     * первый абзац = formulation
+     * остальное = questions
+     */
+    private BodyParts extractPromptAndRest(Element bodyEl) {
+        if (bodyEl == null) return new BodyParts("", "", "");
+
+        Element clone = bodyEl.clone();
+        clone.select(".solution, .prob_nums, .minor, .prob_answer, .answer").remove();
+        clone.select(".probtext").remove();
+
+        Elements ps = clone.select("p");
+
+        List<String> parts = new ArrayList<>();
+        for (Element p : ps) {
+            String text = normalizeBlock(cleanText(p.text()));
+            if (!text.isBlank()) {
+                parts.add(text);
+            }
+        }
+
+        if (parts.isEmpty()) {
+            String raw = normalizeNewlines(clone.text());
+            return new BodyParts(raw, "", "");
+        }
+
+        String formulation = parts.get(0);
+
+        StringBuilder rest = new StringBuilder();
+        for (int i = 1; i < parts.size(); i++) {
+            if (!parts.get(i).isBlank()) {
+                if (!rest.isEmpty()) rest.append("\n\n");
+                rest.append(parts.get(i));
+            }
+        }
+
+        return new BodyParts(
+                formulation.trim(),
+                "",
+                rest.toString().trim()
+        );
+    }
+
+    /**
+     * Для сложных типов:
+     * formulation = короткая инструкция
+     * taskText = промежуточный блок (A), Б)... / заголовки)
+     * questions = список 1), 2), 3)...
+     */
+    private BodyParts extractStructuredBodyParts(Element bodyEl) {
+        String raw = extractBodyText(bodyEl);
+
+        if (raw.isBlank()) {
+            return new BodyParts("", "", "");
+        }
+
+        String[] lines = raw.split("\n");
+
+        StringBuilder formulation = new StringBuilder();
+        StringBuilder taskText = new StringBuilder();
+        StringBuilder questions = new StringBuilder();
+
+        boolean taskTextStarted = false;
+        boolean questionsStarted = false;
+
+        for (String line : lines) {
+            String trimmed = line.trim();
+            if (trimmed.isBlank()) continue;
+
+            boolean isLetterBlock =
+                    trimmed.matches("^[A-ZА-ЯЁ]\\)\\s*.*") ||
+                            trimmed.equalsIgnoreCase("ПРЕДЛОЖЕНИЯ") ||
+                            trimmed.equalsIgnoreCase("ГРАММАТИЧЕСКИЕ ОШИБКИ") ||
+                            trimmed.equalsIgnoreCase("ИЗОБРАЗИТЕЛЬНО-ВЫРАЗИТЕЛЬНЫЕ") ||
+                            trimmed.equalsIgnoreCase("СРЕДСТВА ЯЗЫКА") ||
+                            trimmed.equalsIgnoreCase("ИЗОБРАЗИТЕЛЬНО-ВЫРАЗИТЕЛЬНЫЕ СРЕДСТВА ЯЗЫКА") ||
+                            trimmed.equalsIgnoreCase("ПРЕДЛОЖЕНИЯ ИЗ ТЕКСТА");
+
+            boolean isNumericOptions = trimmed.matches("^1[\\)\\.]\\s*.*");
+
+            if (!questionsStarted && isNumericOptions) {
+                questionsStarted = true;
+                taskTextStarted = true;
+            } else if (!taskTextStarted && isLetterBlock) {
+                taskTextStarted = true;
+            }
+
+            if (questionsStarted) {
+                questions.append(trimmed).append("\n");
+            } else if (taskTextStarted) {
+                taskText.append(trimmed).append("\n");
+            } else {
+                formulation.append(trimmed).append("\n");
+            }
+        }
+
+        return new BodyParts(
+                formulation.toString().trim(),
+                taskText.toString().trim(),
+                questions.toString().trim()
+        );
+    }
+
+    /**
+     * Нормализация в зависимости от типа задания
+     */
+    private TaskData normalizeByTaskType(TaskData t) {
+        if (t == null || t.taskType == null) return t;
+
+        String formulation = normalizeBlock(t.formulation);
+        String taskText = normalizeBlock(t.taskText);
+        String questions = normalizeBlock(t.questions);
+
+        switch (t.taskType) {
+            // текстовые задания
+            case "1", "2", "3", "23", "24", "25", "26" -> {
+                return new TaskData(
+                        t.externalId,
+                        formulation,
+                        taskText,
+                        questions,
+                        t.answer,
+                        t.explanation,
+                        t.taskType
+                );
+            }
+
+            // matching / двойные блоки
+            case "8", "22" -> {
+                return new TaskData(
+                        t.externalId,
+                        formulation,
+                        taskText,
+                        questions,
+                        t.answer,
+                        t.explanation,
+                        t.taskType
+                );
+            }
+
+            // prompt + rest
+            case "5", "6", "7", "15", "17", "18", "19", "20", "21" -> {
+                return new TaskData(
+                        t.externalId,
+                        formulation,
+                        "",
+                        questions,
+                        t.answer,
+                        t.explanation,
+                        t.taskType
+                );
+            }
+
+            // короткие задания с вариантами
+            case "4", "9", "10", "11", "12", "13", "14", "16" -> {
+                return new TaskData(
+                        t.externalId,
+                        formulation,
+                        "",
+                        questions,
+                        t.answer,
+                        t.explanation,
+                        t.taskType
+                );
+            }
+
+            default -> {
+                return new TaskData(
+                        t.externalId,
+                        formulation,
+                        taskText,
+                        questions,
+                        t.answer,
+                        t.explanation,
+                        t.taskType
+                );
+            }
+        }
+    }
+
+    private String extractBodyText(Element bodyEl) {
+        if (bodyEl == null) return "";
+
+        Element clone = bodyEl.clone();
+        clone.select(".solution, .prob_nums, .minor, .prob_answer, .answer").remove();
+        clone.select(".probtext").remove();
+
+        clone.select("p").prepend("\\n");
+        clone.select("br").append("\\n");
+        clone.select(".left_margin").prepend("\\n");
+
+        return normalizeNewlines(clone.text());
+    }
+
+    private String extractNiceText(Element el) {
+        if (el == null) return "";
+        Element c = el.clone();
+        c.select("p").prepend("\\n");
+        c.select("br").append("\\n");
+        c.select(".left_margin").prepend("\\n");
+        return normalizeNewlines(c.text());
+    }
+
+    private String normalizeBlock(String s) {
+        if (s == null) return "";
+        String t = s.trim();
+        t = t.replaceAll("[ \\t]+", " ");
+        t = t.replaceAll(" *\n *", "\n");
+        t = t.replaceAll("\n{3,}", "\n\n");
+        return t.trim();
+    }
+
+    private String normalizeNewlines(String s) {
+        if (s == null) return "";
+        String t = cleanText(s)
+                .replace("\\n", "\n")
+                .replace("\r", "")
+                .replace("\n ", "\n")
+                .trim();
+        t = t.replaceAll("\n{3,}", "\n\n");
+        return t;
+    }
+
+    private String cleanText(String text) {
+        if (text == null) return "";
+        return text
+                .replace("\u00AD", "")
+                .replace("\u00A0", " ")
+                .replace("\u200B", "")
+                .trim();
+    }
+
+    private String cutJunkTheory(String text) {
+        if (text == null) return null;
+        String clean = cleanText(text).replace("\\n", "\n").replace("\n ", "\n");
+
+        String[] stopPhrases = {
+                "Пример 1:", "Пример 2:", "Правило 1", "Правило 2",
+                "Примечание для учителей", "Пункт правила",
+                "8.1.", "8.2.", "8.3.", "8.4.", "8.5.", "8.6.",
+                "ВВЕДЕНИЕ.", "Приводимые ниже типы ошибок"
+        };
+
+        int cutIndex = clean.length();
+        boolean found = false;
+        for (String phrase : stopPhrases) {
+            int idx = clean.indexOf(phrase);
+            if (idx != -1 && idx < cutIndex) {
+                cutIndex = idx;
+                found = true;
+            }
+        }
+
+        if (found) clean = clean.substring(0, cutIndex);
+        return clean.trim();
+    }
+
+    private record BodyParts(String formulation, String taskText, String questions) {}
+
+    private record TaskData(
+            String externalId,
+            String formulation,
+            String taskText,
+            String questions,
+            String answer,
+            String explanation,
+            String taskType
+    ) {}
+}
+
+
+================================================
+FILE: src/main/java/com/B0cka/serviceInterfase/impl/ReshuOgeParserService.java
+================================================
+package com.B0cka.serviceInterfase.impl;
+
+import com.B0cka.dto.TaskDto;
+import com.B0cka.serviceInterfase.ParserOgeReshService;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.jsoup.Jsoup;
+import org.jsoup.nodes.Document;
+import org.jsoup.nodes.Element;
+import org.jsoup.select.Elements;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+@Service
+@RequiredArgsConstructor
+@Slf4j
+public class ReshuOgeParserService implements ParserOgeReshService {
+
+    @Value("${application.COOK.name}")
+    private String COOKIES;
+
+    private static final String USER_AGENT =
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
+
+    private static final Pattern TYPE_PATTERN = Pattern.compile("Тип[\\s\\u00A0]+(\\d+)");
+    private static final Pattern OGE_D_PATTERN = Pattern.compile("Д\\s*(\\d+)");
+
+    @Override
+    public List<TaskDto> parseOgeTasks(List<String> urls, String subjectName) {
+        log.info("Начинаю парсинг {} ссылок...", urls.size());
+
+        List<TaskDto> result = new ArrayList<>();
+
+        for (int i = 0; i < urls.size(); i++) {
+            String url = urls.get(i);
+            log.info("Ссылка [{}/{}]: {}", i + 1, urls.size(), url);
+
+            try {
+                List<TaskDto> pageTasks = parseOnePage(url, subjectName);
+                result.addAll(pageTasks);
+                Thread.sleep(1500);
+            } catch (Exception e) {
+                log.error("Ошибка ссылки {}: {}", url, e.getMessage(), e);
+            }
+        }
+
+        log.info("Готово! Всего задач: {}", result.size());
+        return result;
+    }
+
+    private List<TaskDto> parseOnePage(String url, String subjectName) throws Exception {
+        List<TaskDto> tasks = new ArrayList<>();
+
+        Document doc = Jsoup.connect(url)
+                .userAgent(USER_AGENT)
+                .header("Cookie", COOKIES == null ? "" : COOKIES)
+                .maxBodySize(0)
+                .timeout((int) Duration.ofSeconds(60).toMillis())
+                .get();
+
+        Elements blocks = doc.select(".prob_maindiv");
+        log.info("Найдено заданий: {}", blocks.size());
+
+        if (blocks.isEmpty()) {
+            log.warn("Пусто! Возможно, куки/защита.");
+            return tasks;
+        }
+
+        for (Element block : blocks) {
+            try {
+                TaskData t = parseBlock(block, doc);
+                if (t == null || t.externalId == null || t.externalId.isBlank()) continue;
+                if (t.mergedText == null || t.mergedText.length() < 3) continue;
+
+                SplitResult split = splitOgeTask(
+                        t.mergedText,
+                        t.taskType,
+                        t.bodyEl,
+                        t.taskTextRaw
+                );
+
+                TaskDto entity = TaskDto.builder()
+                        .source("RESHU")
+                        .grade(9L)
+                        .subject(subjectName)
+                        .externalId(t.externalId)
+                        .taskType(t.taskType)
+                        .formulation(split.formulation())
+                        .taskText(split.taskText())
+                        .questions(split.questions())
+                        .answer(t.answer)
+                        .solutionHtml(t.explanation)
+                        .build();
+
+                tasks.add(entity);
+                log.info("Parsed extId={} type={}", t.externalId, t.taskType);
+
+            } catch (Exception ex) {
+                log.error("Ошибка парсинга блока: {}", ex.getMessage(), ex);
+            }
+        }
+
+        return tasks;
+    }
+
+    private TaskData parseBlock(Element block, Document doc) {
+        String externalId = "???";
+        Element idEl = block.selectFirst(".prob_nums a");
+        if (idEl != null) {
+            externalId = cleanText(idEl.text());
+        }
+
+        Element numsEl = block.selectFirst(".prob_nums");
+        String taskType = extractTaskType(numsEl);
+
+        if (taskType == null) {
+            log.warn("Не удалось определить taskType для externalId={}, numsText={}",
+                    externalId,
+                    numsEl != null ? numsEl.text() : "null");
+        }
+
+        String instruction = "";
+        String blockId = block.id();
+        String num = blockId.replace("maindiv", "");
+        Element bodyEl = doc.selectFirst("#body" + num);
+
+        if (bodyEl != null) {
+            instruction = extractInstructionFromBody(bodyEl);
+        }
+
+        String context = "";
+        if (externalId != null && !externalId.isBlank() && !"???".equals(externalId)) {
+            Element ctx = block.selectFirst("#text" + externalId + " .pbody");
+            if (ctx == null) ctx = block.selectFirst("#text" + externalId);
+            if (ctx == null) ctx = doc.selectFirst("#text" + externalId + " .pbody");
+            if (ctx == null) ctx = doc.selectFirst("#text" + externalId);
+            context = extractNiceText(ctx);
+        }
+
+        if (context.isBlank()) context = extractNiceText(block.selectFirst(".probtext[data-text_id] .pbody"));
+        if (context.isBlank()) context = extractNiceText(block.selectFirst(".probtext[data-text_id]"));
+        if (context.isBlank()) context = extractNiceText(block.selectFirst(".probtext .pbody"));
+        if (context.isBlank()) context = extractNiceText(block.selectFirst(".probtext"));
+
+        String mergedText = mergeNoDupTopBottom(instruction, context);
+
+        String answer = "СКРЫТ";
+        String explanation = null;
+
+        Element answerEl = block.selectFirst(".answer");
+        if (answerEl != null) {
+            answer = cleanText(answerEl.text().replace("Ответ:", ""));
+        }
+
+        Element solEl = block.selectFirst(".solution");
+        if (solEl != null) {
+            if (answerEl == null && solEl.text().contains("Ответ:")) {
+                String txt = solEl.text();
+                answer = txt.substring(txt.lastIndexOf("Ответ:"))
+                        .replace("Ответ:", "")
+                        .trim();
+            }
+
+            Element solClone = solEl.clone();
+            solClone.select("p").prepend("\\n");
+            solClone.select("br").append("\\n");
+
+            String rawSol = solClone.text();
+            if (rawSol.contains("Ответ:")) {
+                rawSol = rawSol.substring(0, rawSol.lastIndexOf("Ответ:"));
+            }
+            explanation = cutJunkTheory(rawSol);
+        }
+
+        if (answer != null) {
+            if (answer.endsWith(".")) answer = answer.substring(0, answer.length() - 1);
+            if (answer.contains("|")) answer = answer.split("\\|")[0];
+            answer = answer.trim();
+        }
+
+        return new TaskData(
+                9L,
+                externalId,
+                mergedText,
+                context,
+
+                answer,
+                explanation,
+                taskType,
+                bodyEl
+        );
+    }
+
+    /**
+     * Главная логика split для ОГЭ:
+     * 1. flex-table -> formulation + questions
+     * 2. типы 2/3/10/11/12 -> body: formulation+questions, probtext: taskText
+     * 3. типы 5/6 -> первые 2 блока в formulation, остальные в questions
+     * 4. типы 7/8/9 -> первый блок в formulation, остальные в questions
+     * 5. иначе всё в formulation
+     */
+    private SplitResult splitOgeTask(String mergedText, String taskType, Element bodyEl, String extractedTaskText) {
+        if (mergedText == null || mergedText.isBlank()) {
+            return new SplitResult("", "", "");
+        }
+
+        SplitResult flexSplit = splitOgeBodyByFlexTable(bodyEl);
+        if (flexSplit != null) {
+            return flexSplit;
+        }
+
+        if (isBodyPromptWithExternalTextType(taskType)) {
+            return splitBodyPromptAndQuestions(bodyEl, extractedTaskText);
+        }
+
+        if (isTwoPartPromptType(taskType)) {
+            return splitPromptAndRest(bodyEl, 2);
+        }
+
+        if (isOnePartPromptType(taskType)) {
+            return splitPromptAndRest(bodyEl, 1);
+        }
+
+        return new SplitResult(normalizeBlock(mergedText), "", "");
+    }
+
+    /**
+     * body = formulation + questions
+     * probtext = taskText
+     */
+    private boolean isBodyPromptWithExternalTextType(String taskType) {
+        return "2".equals(taskType)
+                || "3".equals(taskType)
+                || "10".equals(taskType)
+                || "11".equals(taskType)
+                || "12".equals(taskType);
+    }
+
+    /**
+     * первые 2 p = formulation
+     * остальные = questions
+     */
+    private boolean isTwoPartPromptType(String taskType) {
+        return "5".equals(taskType) || "6".equals(taskType);
+    }
+
+    /**
+     * первый p = formulation
+     * остальные = questions
+     */
+    private boolean isOnePartPromptType(String taskType) {
+        return "7".equals(taskType)
+                || "8".equals(taskType)
+                || "9".equals(taskType);
+    }
+
+    /**
+     * body -> formulation/questions
+     * probtext -> taskText
+     */
+    private SplitResult splitBodyPromptAndQuestions(Element bodyEl, String taskText) {
+        if (bodyEl == null) {
+            return new SplitResult("", normalizeBlock(taskText), "");
+        }
+
+        Element clone = bodyEl.clone();
+        clone.select(".solution, .prob_nums, .minor, .prob_answer, .answer").remove();
+
+        Elements ps = clone.select("p");
+
+        List<String> parts = new ArrayList<>();
+        for (Element p : ps) {
+            String txt = normalizeBlock(cleanText(p.text()));
+            if (!txt.isBlank()) {
+                parts.add(txt);
+            }
+        }
+
+        if (parts.isEmpty()) {
+            return new SplitResult("", normalizeBlock(taskText), "");
+        }
+
+        String formulation = parts.get(0);
+
+        StringBuilder questions = new StringBuilder();
+        for (int i = 1; i < parts.size(); i++) {
+            if (!parts.get(i).isBlank()) {
+                if (!questions.isEmpty()) questions.append("\n\n");
+                questions.append(parts.get(i));
+            }
+        }
+
+        return new SplitResult(
+                normalizeBlock(formulation),
+                normalizeBlock(taskText),
+                normalizeBlock(questions.toString())
+        );
+    }
+
+    /**
+     * flex-table:
+     * formulation = верхний текст
+     * questions = содержимое таблицы
+     */
+    private SplitResult splitOgeBodyByFlexTable(Element bodyEl) {
+        if (bodyEl == null) {
+            return null;
+        }
+
+        Element clone = bodyEl.clone();
+        Element flexTable = clone.selectFirst(".wrap_flex_table");
+
+        if (flexTable == null) {
+            return null;
+        }
+
+        Element topClone = clone.clone();
+        topClone.select(".wrap_flex_table").remove();
+        topClone.select(".wrap_scroll_table").remove();
+        topClone.select("p").prepend("\\n");
+        topClone.select("br").append("\\n");
+        topClone.select(".left_margin").prepend("\\n");
+
+        String formulation = normalizeNewlines(topClone.text());
+
+        StringBuilder questions = new StringBuilder();
+        Elements cols = flexTable.select(".wrap_flex_table_col");
+
+        for (Element col : cols) {
+            String colName = cleanText(col.select(".col_name").text());
+            if (!colName.isBlank()) {
+                if (!questions.isEmpty()) questions.append("\n\n");
+                questions.append(colName).append(":\n");
+            }
+
+            Element colContent = col.selectFirst(".col_content");
+            if (colContent != null) {
+                Element cc = colContent.clone();
+                cc.select("p").prepend("\\n");
+                cc.select("br").append("\\n");
+                cc.select(".left_margin").prepend("\\n");
+
+                String content = normalizeNewlines(cc.text());
+                if (!content.isBlank()) {
+                    questions.append(content);
+                }
+            }
+        }
+
+        return new SplitResult(
+                normalizeBlock(formulation),
+                "",
+                normalizeBlock(questions.toString())
+        );
+    }
+
+    /**
+     * первые N блоков = formulation
+     * остальные = questions
+     */
+    private SplitResult splitPromptAndRest(Element bodyEl, int formulationPartsCount) {
+        if (bodyEl == null) {
+            return new SplitResult("", "", "");
+        }
+
+        Element clone = bodyEl.clone();
+        clone.select(".solution, .prob_nums, .minor, .prob_answer, .answer").remove();
+
+        Elements ps = clone.select("p");
+
+        List<String> parts = new ArrayList<>();
+        for (Element p : ps) {
+            String txt = normalizeBlock(cleanText(p.text()));
+            if (!txt.isBlank()) {
+                parts.add(txt);
+            }
+        }
+
+        if (parts.isEmpty()) {
+            String raw = normalizeBlock(clone.text());
+            return new SplitResult(raw, "", "");
+        }
+
+        StringBuilder formulation = new StringBuilder();
+        StringBuilder questions = new StringBuilder();
+
+        for (int i = 0; i < parts.size(); i++) {
+            if (i < formulationPartsCount) {
+                if (!formulation.isEmpty()) formulation.append("\n\n");
+                formulation.append(parts.get(i));
+            } else {
+                if (!questions.isEmpty()) questions.append("\n\n");
+                questions.append(parts.get(i));
+            }
+        }
+
+        return new SplitResult(
+                normalizeBlock(formulation.toString()),
+                "",
+                normalizeBlock(questions.toString())
+        );
+    }
+
+    private String extractInstructionFromBody(Element bodyEl) {
+        Element clone = bodyEl.clone();
+        clone.select(".solution, .prob_nums, .minor, .prob_answer, .answer").remove();
+
+        Element flexTable = clone.selectFirst(".wrap_flex_table");
+        if (flexTable != null) {
+            StringBuilder sb = new StringBuilder();
+            Elements columns = flexTable.select(".wrap_flex_table_col");
+            flexTable.remove();
+
+            clone.select("p").prepend("\\n");
+            String head = cleanText(clone.text());
+            if (!head.isEmpty()) sb.append(head).append("\n\n");
+
+            for (Element col : columns) {
+                String colName = cleanText(col.select(".col_name").text());
+                if (!colName.isEmpty()) sb.append(colName).append(":\n");
+
+                Element colContent = col.selectFirst(".col_content");
+                if (colContent != null) {
+                    colContent.select("p").prepend("\\n");
+                    colContent.select("br").append("\\n");
+                    sb.append(cleanText(colContent.text())).append("\n\n");
+                }
+            }
+            return normalizeNewlines(sb.toString());
+        }
+
+        clone.select("p").prepend("\\n");
+        clone.select("br").append("\\n");
+        clone.select(".left_margin").prepend("\\n");
+
+        return normalizeNewlines(clone.text());
+    }
+
+    private String extractNiceText(Element el) {
+        if (el == null) return "";
+        Element c = el.clone();
+        c.select("p").prepend("\\n");
+        c.select("br").append("\\n");
+        c.select(".left_margin").prepend("\\n");
+        return normalizeNewlines(c.text());
+    }
+
+    private String mergeNoDupTopBottom(String top, String bottom) {
+        String a = normalizeNewlines(top);
+        String b = normalizeNewlines(bottom);
+
+        if (a.isBlank()) return b;
+        if (b.isBlank()) return a;
+
+        String aCmp = a.replaceAll("\\s+", " ").trim();
+        String bCmp = b.replaceAll("\\s+", " ").trim();
+
+        if (aCmp.contains(bCmp)) return a;
+        if (bCmp.contains(aCmp)) return b;
+
+        return (a + "\n\n" + b).trim();
+    }
+
+    private String normalizeBlock(String s) {
+        if (s == null) return "";
+        String t = s.trim();
+        t = t.replaceAll("[ \\t]+", " ");
+        t = t.replaceAll(" *\n *", "\n");
+        t = t.replaceAll("\n{3,}", "\n\n");
+        return t.trim();
+    }
+
+    private String normalizeNewlines(String s) {
+        if (s == null) return "";
+        String t = cleanText(s)
+                .replace("\\n", "\n")
+                .replace("\r", "")
+                .replace("\n ", "\n")
+                .trim();
+        t = t.replaceAll("\n{3,}", "\n\n");
+        return t;
+    }
+
+    private String cleanText(String text) {
+        if (text == null) return "";
+        return text
+                .replace("\u00AD", "")
+                .replace("\u00A0", " ")
+                .replace("\u200B", "")
+                .trim();
+    }
+
+    private String cutJunkTheory(String text) {
+        if (text == null) return null;
+        String clean = cleanText(text).replace("\\n", "\n").replace("\n ", "\n");
+
+        String[] stopPhrases = {
+                "Пример 1:", "Пример 2:", "Правило 1", "Правило 2",
+                "Примечание для учителей", "Пункт правила",
+                "8.1.", "8.2.", "8.3.", "8.4.", "8.5.", "8.6.",
+                "ВВЕДЕНИЕ.", "Приводимые ниже типы ошибок"
+        };
+
+        int cutIndex = clean.length();
+        boolean found = false;
+        for (String phrase : stopPhrases) {
+            int idx = clean.indexOf(phrase);
+            if (idx != -1 && idx < cutIndex) {
+                cutIndex = idx;
+                found = true;
+            }
+        }
+
+        if (found) clean = clean.substring(0, cutIndex);
+        return clean.trim();
+    }
+
+    private record TaskData(
+            Long grade,
+            String externalId,
+            String mergedText,
+
+            String taskTextRaw,
+            String answer,
+            String explanation,
+            String taskType,
+            Element bodyEl
+    ) {}
+    private String extractTaskType(Element numsEl) {
+        if (numsEl == null) return null;
+
+        String txt = numsEl.text();
+        if (txt == null || txt.isBlank()) return null;
+
+        txt = txt.replace('\u00A0', ' ').trim();
+
+        Matcher m1 = TYPE_PATTERN.matcher(txt);
+        if (m1.find()) {
+            return m1.group(1);
+        }
+
+        Matcher m2 = OGE_D_PATTERN.matcher(txt);
+        if (m2.find()) {
+            int raw = Integer.parseInt(m2.group(1));
+            if (raw >= 16) {
+                return String.valueOf(raw - 6);
+            }
+        }
+
+        return null;
+    }
+    private record SplitResult(String formulation, String taskText, String questions) {}
+}
+
+
+================================================
+FILE: src/main/resources/application.properties
+================================================
+application.COOK.name=__ddg1_=nOu7DRRQikiJbbF3Hp8d; tmr_lvid=afa900ea05c75d919d13e2b94b791c1e; tmr_lvidTS=1766322110802; _ym_uid=1766322111114094686; _ym_d=1766322111; _ymab_param=WPLXduCsudlyXK1C9lyaxIdlHiGNiemn2BZsGFyDkWCpCo8VOn5-ZTXUqfEhFSHtUUPghLLE9nxd-PtckVqjf9Pdc6Q; domain_sid=gHTkqbW47P-mCnJGPNvRz%3A1770136202197; __ddg9_=146.103.120.29; atoken=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJleHAiOjE3NzAzOTE3MjUsImJ1aWQiOjE0ODI3OX0.c7bjpTznMOFwj-noQnF8L4sbF-AeFGojtzret4RhhkQ; __ddg8_=o57UjkcYK8ePaoch; __ddg10_=1770393954
+
+server.port = 8082
+
+HEADLESS = true
+
