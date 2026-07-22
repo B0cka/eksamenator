@@ -1,6 +1,7 @@
 package com.B0cka.ege.controller;
 
 import com.B0cka.ege.dto.response.analytics.ForgettingDto;
+import com.B0cka.ege.dto.response.analytics.ProgressDto;
 import com.B0cka.ege.dto.response.analytics.TaskDtoForAnal;
 import com.B0cka.ege.service.AnalyticsService;
 import lombok.RequiredArgsConstructor;
@@ -34,5 +35,16 @@ public class AnalyticsController {
     ) {
         return analyticsService.getForgettingTopics(grade, subject);
     }
+
+    @GetMapping("/progress")
+    ProgressDto progressDto(
+            @RequestParam Long grade,
+            @RequestParam String subject
+    ){
+
+        return  analyticsService.progressDto(grade, subject);
+
+    }
+
 
 }
