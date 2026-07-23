@@ -8,11 +8,15 @@ services:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres132131231321333333
     restart: unless-stopped
+    ports:
+      - "5433:5432"
 
   redis:
     image: redis:alpine
     container_name: ege-redis
     restart: unless-stopped
+    ports:
+      - "6379:6379"
 
   app:
     #    build:

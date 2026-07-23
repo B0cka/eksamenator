@@ -59,6 +59,7 @@ Directory structure:
     │       │   │           │   │   └── VkIdController.java
     │       │   │           │   ├── dto/
     │       │   │           │   │   ├── request/
+    │       │   │           │   │   │   ├── ActivityAnal.java
     │       │   │           │   │   │   ├── CheckPreservationRequestDto.java
     │       │   │           │   │   │   ├── FipiLoadRequestDto.java
     │       │   │           │   │   │   ├── LoadLinkDto.java
@@ -90,6 +91,9 @@ Directory structure:
     │       │   │           │   │   │   ├── VariantResultDto.java
     │       │   │           │   │   │   └── analytics/
     │       │   │           │   │   │       ├── ForgettingDto.java
+    │       │   │           │   │   │       ├── ForgettingMasteringDto.java
+    │       │   │           │   │   │       ├── MasteringDto.java
+    │       │   │           │   │   │       ├── ProgressDto.java
     │       │   │           │   │   │       └── TaskDtoForAnal.java
     │       │   │           │   │   └── vk/
     │       │   │           │   │       ├── VkInitLoginDto.java
@@ -106,9 +110,11 @@ Directory structure:
     │       │   │           │   │   ├── VariantSubmissionEntity.java
     │       │   │           │   │   └── VkUserInfo.java
     │       │   │           │   ├── enums/
+    │       │   │           │   │   ├── ActivityEnum.java
     │       │   │           │   │   ├── AppEventType.java
     │       │   │           │   │   ├── AuthProvider.java
     │       │   │           │   │   ├── EgeRussianTask.java
+    │       │   │           │   │   ├── MasteryStatusEnum.java
     │       │   │           │   │   └── OgeRussianTask.java
     │       │   │           │   ├── ex/
     │       │   │           │   │   ├── ExistEmailException.java
@@ -119,6 +125,7 @@ Directory structure:
     │       │   │           │   │       ├── CustomAuthenticationEntryPoint.java
     │       │   │           │   │       └── GlobalExceptionHandler.java
     │       │   │           │   ├── repository/
+    │       │   │           │   │   ├── ActivityAnalProjection.java
     │       │   │           │   │   ├── AnalyticsRepository.java
     │       │   │           │   │   ├── AppEventRepository.java
     │       │   │           │   │   ├── ForgettingStatsProjection.java
@@ -197,21 +204,31 @@ Directory structure:
     │           │           ├── ParserServiceApplication.java
     │           │           ├── controller/
     │           │           │   ├── FipiController.java
+    │           │           │   ├── FipiMathController.java
     │           │           │   └── ParserController.java
     │           │           ├── dto/
     │           │           │   ├── AnswerCheckDto.java
     │           │           │   ├── AnswerCheckedDto.java
+    │           │           │   ├── FipiAnswerType.java
+    │           │           │   ├── FipiImageKind.java
     │           │           │   ├── FipiLoadRequestDto.java
+    │           │           │   ├── FipiMathTaskDto.java
+    │           │           │   ├── FipiTaskImageDto.java
     │           │           │   ├── RequestDto.java
     │           │           │   └── TaskDto.java
     │           │           └── serviceInterfase/
     │           │               ├── FipiAnswerCheckService.java
+    │           │               ├── FipiImageStorage.java
+    │           │               ├── FipiMathParserService.java
     │           │               ├── FipiParserService.java
     │           │               ├── ParserEgeReshService.java
     │           │               ├── ParserOgeReshService.java
     │           │               └── impl/
     │           │                   ├── FipiAnswerCheckServiceImpl.java
+    │           │                   ├── FipiMathParserServiceImpl.java
     │           │                   ├── FipiParserServiceImpl.java
+    │           │                   ├── FirefoxDriverFactory.java
+    │           │                   ├── LocalDiskFipiImageStorage.java
     │           │                   ├── ReshuEgeParserEgeReshService.java
     │           │                   └── ReshuOgeParserService.java
     │           └── resources/
@@ -301,11 +318,15 @@ services:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres132131231321333333
     restart: unless-stopped
+    ports:
+      - "5433:5432"
 
   redis:
     image: redis:alpine
     container_name: ege-redis
     restart: unless-stopped
+    ports:
+      - "6379:6379"
 
   app:
     #    build:
@@ -936,6 +957,12 @@ import org.springframework.stereotype.Component;
 
 @Component
 public class TaskTypeRegistry {
+
+    public long getTotalTaskCount(Long grade, String subject) {
+        if (grade == 11L) return EgeRussianTask.values().length;  // 27
+        if (grade == 9L) return OgeRussianTask.values().length;   // 13
+        return 0;
+    }
 
     public String getDescription(Long grade, String subject, String taskType) {
         if (grade == null || subject == null || taskType == null) {
@@ -1952,6 +1979,7 @@ FILE: gia-core/src/main/java/com/B0cka/ege/controller/AnalyticsController.java
 package com.B0cka.ege.controller;
 
 import com.B0cka.ege.dto.response.analytics.ForgettingDto;
+import com.B0cka.ege.dto.response.analytics.ProgressDto;
 import com.B0cka.ege.dto.response.analytics.TaskDtoForAnal;
 import com.B0cka.ege.service.AnalyticsService;
 import lombok.RequiredArgsConstructor;
@@ -1985,6 +2013,17 @@ public class AnalyticsController {
     ) {
         return analyticsService.getForgettingTopics(grade, subject);
     }
+
+    @GetMapping("/progress")
+    ProgressDto progressDto(
+            @RequestParam Long grade,
+            @RequestParam String subject
+    ){
+
+        return  analyticsService.progressDto(grade, subject);
+
+    }
+
 
 }
 
@@ -2642,6 +2681,33 @@ public class VkIdController {
 
 
 ================================================
+FILE: gia-core/src/main/java/com/B0cka/ege/dto/request/ActivityAnal.java
+================================================
+package com.B0cka.ege.dto.request;
+
+import com.B0cka.ege.enums.ActivityEnum;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+public class ActivityAnal {
+
+    private ActivityEnum activityEnum;
+    private LocalDate solvedTime;
+
+}
+
+
+
+================================================
 FILE: gia-core/src/main/java/com/B0cka/ege/dto/request/CheckPreservationRequestDto.java
 ================================================
 package com.B0cka.ege.dto.request;
@@ -3273,6 +3339,85 @@ public class ForgettingDto {
 
 
 ================================================
+FILE: gia-core/src/main/java/com/B0cka/ege/dto/response/analytics/ForgettingMasteringDto.java
+================================================
+package com.B0cka.ege.dto.response.analytics;
+
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+@Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+public class ForgettingMasteringDto {
+    private Long totalAttempts;
+    private Long correctCount;
+}
+
+
+
+================================================
+FILE: gia-core/src/main/java/com/B0cka/ege/dto/response/analytics/MasteringDto.java
+================================================
+package com.B0cka.ege.dto.response.analytics;
+
+import com.B0cka.ege.enums.MasteryStatusEnum;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+import java.util.Map;
+
+@Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+public class MasteringDto {
+
+    private Long masteringTasksCount;
+    private Long allTasksCount;
+    private Map<String, String> masteringByType;
+
+}
+
+
+
+================================================
+FILE: gia-core/src/main/java/com/B0cka/ege/dto/response/analytics/ProgressDto.java
+================================================
+package com.B0cka.ege.dto.response.analytics;
+
+import com.B0cka.ege.enums.ActivityEnum;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.Map;
+
+@Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+public class ProgressDto {
+
+    private Long allSolvedTasks;
+    private Long solvedLastNDays;
+    private Long currentStreak;
+    private Map<LocalDate, ActivityEnum> activityMap;
+    private MasteringDto masteringDto;
+
+}
+
+
+
+================================================
 FILE: gia-core/src/main/java/com/B0cka/ege/dto/response/analytics/TaskDtoForAnal.java
 ================================================
 package com.B0cka.ege.dto.response.analytics;
@@ -3764,6 +3909,22 @@ public class VkUserInfo {
 
 
 ================================================
+FILE: gia-core/src/main/java/com/B0cka/ege/enums/ActivityEnum.java
+================================================
+package com.B0cka.ege.enums;
+
+public enum ActivityEnum {
+
+    COLD,
+    WARM,
+    HOT,
+    SUPERNOVA
+
+}
+
+
+
+================================================
 FILE: gia-core/src/main/java/com/B0cka/ege/enums/AppEventType.java
 ================================================
 package com.B0cka.ege.enums;
@@ -3850,6 +4011,14 @@ public enum EgeRussianTask {
         return "Задание " + taskNumber + ": " + description;
     }
 }
+
+
+================================================
+FILE: gia-core/src/main/java/com/B0cka/ege/enums/MasteryStatusEnum.java
+================================================
+package com.B0cka.ege.enums;
+
+public enum MasteryStatusEnum { MASTERED, IN_PROGRESS, NOT_STARTED }
 
 
 ================================================
@@ -4166,124 +4335,231 @@ public class GlobalExceptionHandler {
 
 
 ================================================
+FILE: gia-core/src/main/java/com/B0cka/ege/repository/ActivityAnalProjection.java
+================================================
+package com.B0cka.ege.repository;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+
+public interface ActivityAnalProjection {
+
+    Long getTotalAttempts();
+    LocalDate getSolvedTime();
+
+}
+
+
+
+================================================
 FILE: gia-core/src/main/java/com/B0cka/ege/repository/AnalyticsRepository.java
 ================================================
 package com.B0cka.ege.repository;
 
+import com.B0cka.ege.entity.TaskEntity;
+import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import java.util.List;
 
 @Repository
-public interface AnalyticsRepository {
+public interface AnalyticsRepository extends JpaRepository<TaskEntity, Long>  {
 
     @Query(value = """
+        WITH all_attempts AS (
+            SELECT
+                t.task_type,
+                t.grade,
+                t.subject,
+                t.formulation,
+                st.correct
+            FROM solved_tasks st
+            JOIN ege_tasks t ON t.id = st.task_id
+            WHERE st.user_id = :userId
+              AND st.myself = true
+              AND t.grade = :grade
+              AND t.subject = :subject
 
-            WITH all_attempts AS (
-                   SELECT\s
-                       t.task_type,
-                       t.grade,
-                       t.subject,
-                       t.formulation,
-                       st.correct
-                   FROM solved_tasks st
-                   JOIN ege_tasks t ON t.id = st.task_id
-                   WHERE st.user_id = :userId
-                     AND st.myself = true
-                     AND t.grade = :grade          
-                     AND t.subject = :subject       
-               
-                   UNION ALL
-               
-                   SELECT\s
-                       t.task_type,
-                       t.grade,
-                       t.subject,
-                       t.formulation,
-                       va.correct
-                   FROM variant_answers va
-                   JOIN variant_submissions vs ON vs.id = va.submission_id
-                   JOIN ege_tasks t ON t.id = va.task_id
-                   WHERE vs.user_id = :userId
-                     AND t.grade = :grade           -- ДОБАВИЛИ
-                     AND t.subject = :subject       -- ДОБАВИЛИ
-               )
-               SELECT\s
-                   task_type AS "taskType",
-                   grade AS "grade",
-                   subject AS "subject",
-                   MIN(formulation) AS "formulation",
-                   COUNT(*) AS "totalAttempts",
-                   COUNT(CASE WHEN correct = true THEN 1 END) AS "correctCount"
-               FROM all_attempts
-               GROUP BY task_type, grade, subject
-               HAVING COUNT(*) >= 5
-               ORDER BY (COUNT(CASE WHEN correct = true THEN 1 END)::float / COUNT(*)) ASC
-               LIMIT 7
-        """, nativeQuery = true)
-    List<WeaknessStatsProjection> findWeaknessStats(@Param("userId") String userId, @Param("grade") Long grade, @Param("subject") String subject);
+            UNION ALL
 
-
-    @Query(value = """
-    WITH all_attempts AS (
-        SELECT 
-            t.task_type,
-            t.grade,
-            t.subject,
-            st.correct,
-            st.answered_at
-        FROM solved_tasks st
-        JOIN ege_tasks t ON t.id = st.task_id
-        WHERE st.user_id = :userId
-          AND st.myself = true
-          AND t.grade = :grade
-          AND t.subject = :subject
-        
-        UNION ALL
-        
-        SELECT 
-            t.task_type,
-            t.grade,
-            t.subject,
-            va.correct,
-            vs.submitted_at AS answered_at
-        FROM variant_answers va
-        JOIN variant_submissions vs ON vs.id = va.submission_id
-        JOIN ege_tasks t ON t.id = va.task_id
-        WHERE vs.user_id = :userId
-          AND t.grade = :grade
-          AND t.subject = :subject
-    ),
-    ranked AS (
-        SELECT 
-            task_type,
-            grade,
-            subject,
-            correct,
-            answered_at,
-            ROW_NUMBER() OVER (
-                PARTITION BY task_type, grade, subject 
-                ORDER BY answered_at DESC
-            ) AS rn
+            SELECT
+                t.task_type,
+                t.grade,
+                t.subject,
+                t.formulation,
+                va.correct
+            FROM variant_answers va
+            JOIN variant_submissions vs ON vs.id = va.submission_id
+            JOIN ege_tasks t ON t.id = va.task_id
+            WHERE vs.user_id = :userId
+              AND t.grade = :grade
+              AND t.subject = :subject
+        )
+        SELECT
+            task_type AS "taskType",
+            grade AS "grade",
+            subject AS "subject",
+            MIN(formulation) AS "formulation",
+            COUNT(*) AS "totalAttempts",
+            COUNT(CASE WHEN correct = true THEN 1 END) AS "correctCount"
         FROM all_attempts
-    )
-    SELECT 
-        task_type AS "taskType",
-        grade AS "grade",
-        subject AS "subject",
-        COUNT(*) AS "totalAttempts",
-        COUNT(CASE WHEN correct = true THEN 1 END) AS "correctCount",
-        MAX(answered_at) AS "lastSolvedAt"
-    FROM ranked
-    WHERE rn <= 20
-    GROUP BY task_type, grade, subject
-    HAVING COUNT(*) >= 5
-    """, nativeQuery = true)
+        GROUP BY task_type, grade, subject
+        HAVING COUNT(*) >= 5
+        ORDER BY (COUNT(CASE WHEN correct = true THEN 1 END)::float / COUNT(*)) ASC
+        LIMIT 7
+        """, nativeQuery = true)
+    List<WeaknessStatsProjection> findWeaknessStats(
+            @Param("userId") String userId,
+            @Param("grade") Long grade,
+            @Param("subject") String subject
+    );
+
+    @Query(value = """
+        WITH all_attempts AS (
+            SELECT
+                t.task_type,
+                t.grade,
+                t.subject,
+                st.correct,
+                st.answered_at
+            FROM solved_tasks st
+            JOIN ege_tasks t ON t.id = st.task_id
+            WHERE st.user_id = :userId
+              AND st.myself = true
+              AND t.grade = :grade
+              AND t.subject = :subject
+
+            UNION ALL
+
+            SELECT
+                t.task_type,
+                t.grade,
+                t.subject,
+                va.correct,
+                vs.submitted_at AS answered_at
+            FROM variant_answers va
+            JOIN variant_submissions vs ON vs.id = va.submission_id
+            JOIN ege_tasks t ON t.id = va.task_id
+            WHERE vs.user_id = :userId
+              AND t.grade = :grade
+              AND t.subject = :subject
+        ),
+        ranked AS (
+            SELECT
+                task_type,
+                grade,
+                subject,
+                correct,
+                answered_at,
+                ROW_NUMBER() OVER (
+                    PARTITION BY task_type, grade, subject
+                    ORDER BY answered_at DESC
+                ) AS rn
+            FROM all_attempts
+        )
+        SELECT
+            task_type AS "taskType",
+            grade AS "grade",
+            subject AS "subject",
+            COUNT(*) AS "totalAttempts",
+            COUNT(CASE WHEN correct = true THEN 1 END) AS "correctCount",
+            MAX(answered_at) AS "lastSolvedAt"
+        FROM ranked
+        WHERE rn <= 20
+        GROUP BY task_type, grade, subject
+        HAVING COUNT(*) >= 5
+        """, nativeQuery = true)
     List<ForgettingStatsProjection> findForgettingStats(
             @Param("userId") String userId,
             @Param("grade") Long grade,
             @Param("subject") String subject
+    );
+
+    @Query(value = """
+        WITH all_attempts AS (
+            SELECT st.answered_at
+            FROM solved_tasks st
+            JOIN ege_tasks t ON t.id = st.task_id
+            WHERE st.user_id = :userId AND st.myself = true
+              AND t.grade = :grade AND t.subject = :subject
+
+            UNION ALL
+
+            SELECT vs.submitted_at AS answered_at
+            FROM variant_answers va
+            JOIN variant_submissions vs ON vs.id = va.submission_id
+            JOIN ege_tasks t ON t.id = va.task_id
+            WHERE vs.user_id = :userId
+              AND t.grade = :grade AND t.subject = :subject
+        )
+        SELECT COUNT(*) FROM all_attempts
+        """, nativeQuery = true)
+    Long allSolvedTasks(
+            @Param("userId") String userId,
+            @Param("grade") Long grade,
+            @Param("subject") String subject
+    );
+
+    @Query(value = """
+        WITH all_attempts AS (
+            SELECT st.answered_at
+            FROM solved_tasks st
+            JOIN ege_tasks t ON t.id = st.task_id
+            WHERE st.user_id = :userId AND st.myself = true
+              AND t.grade = :grade AND t.subject = :subject
+
+            UNION ALL
+
+            SELECT vs.submitted_at AS answered_at
+            FROM variant_answers va
+            JOIN variant_submissions vs ON vs.id = va.submission_id
+            JOIN ege_tasks t ON t.id = va.task_id
+            WHERE vs.user_id = :userId
+              AND t.grade = :grade AND t.subject = :subject
+        )
+        SELECT COUNT(*) FROM all_attempts
+        WHERE answered_at >= CURRENT_DATE - CAST(:time AS INTEGER) * INTERVAL '1 day'
+          AND answered_at < CURRENT_DATE + INTERVAL '1 day'
+        """, nativeQuery = true)
+    Long allSolvedTasksByTime(
+            @Param("userId") String userId,
+            @Param("grade") Long grade,
+            @Param("subject") String subject,
+            @Param("time") Long time
+    );
+
+    @Query(value = """
+        WITH all_attempts AS (
+            SELECT st.answered_at
+            FROM solved_tasks st
+            JOIN ege_tasks t ON t.id = st.task_id
+            WHERE st.user_id = :userId AND st.myself = true
+              AND t.grade = :grade AND t.subject = :subject
+
+            UNION ALL
+
+            SELECT vs.submitted_at AS answered_at
+            FROM variant_answers va
+            JOIN variant_submissions vs ON vs.id = va.submission_id
+            JOIN ege_tasks t ON t.id = va.task_id
+            WHERE vs.user_id = :userId
+              AND t.grade = :grade AND t.subject = :subject
+        )
+        SELECT
+            DATE(answered_at) AS "solvedTime",
+            COUNT(*) AS "totalAttempts"
+        FROM all_attempts
+        WHERE answered_at >= CURRENT_DATE - CAST(:time AS INTEGER) * INTERVAL '1 day'
+          AND answered_at < CURRENT_DATE + INTERVAL '1 day'
+        GROUP BY DATE(answered_at)
+        ORDER BY DATE(answered_at)
+        """, nativeQuery = true)
+    List<ActivityAnalProjection> activityUser(
+            @Param("userId") String userId,
+            @Param("grade") Long grade,
+            @Param("subject") String subject,
+            @Param("time") Long time
     );
 }
 
@@ -4662,6 +4938,7 @@ FILE: gia-core/src/main/java/com/B0cka/ege/service/AnalyticsService.java
 package com.B0cka.ege.service;
 
 import com.B0cka.ege.dto.response.analytics.ForgettingDto;
+import com.B0cka.ege.dto.response.analytics.ProgressDto;
 import com.B0cka.ege.dto.response.analytics.TaskDtoForAnal;
 
 import java.util.List;
@@ -4670,6 +4947,8 @@ public interface AnalyticsService {
     List<TaskDtoForAnal> getStatsOfWeakness(Long grade, String subject);
 
     List<ForgettingDto> getForgettingTopics(Long grade, String subject);
+
+    ProgressDto progressDto(Long grade, String subject);
 }
 
 
@@ -4915,22 +5194,28 @@ FILE: gia-core/src/main/java/com/B0cka/ege/service/impl/AnalyticsServiceImpl.jav
 package com.B0cka.ege.service.impl;
 
 import com.B0cka.ege.component.TaskTypeRegistry;
-import com.B0cka.ege.dto.response.analytics.ForgettingDto;
-import com.B0cka.ege.dto.response.analytics.TaskDtoForAnal;
+import com.B0cka.ege.dto.request.ActivityAnal;
+import com.B0cka.ege.dto.response.analytics.*;
+import com.B0cka.ege.enums.ActivityEnum;
+import com.B0cka.ege.enums.MasteryStatusEnum;
+import com.B0cka.ege.repository.ActivityAnalProjection;
 import com.B0cka.ege.repository.AnalyticsRepository;
 import com.B0cka.ege.repository.ForgettingStatsProjection;
 import com.B0cka.ege.repository.WeaknessStatsProjection;
 import com.B0cka.ege.service.AnalyticsService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
-import java.sql.Date;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Service
@@ -4941,8 +5226,10 @@ public class AnalyticsServiceImpl implements AnalyticsService {
     private final AnalyticsRepository analyticsRepository;
     private final TaskTypeRegistry taskTypeRegistry;
 
+    @Value("${count.for.through.days}")
+    private Long COUNT_FOR_THROUGH_DAYS;
+
     @Override
-    @Cacheable(value = "weaknessStats", key = "T(com.B0cka.ege.service.impl.AnalyticsServiceImpl).getCurrentUserIdStatic()")
     public List<TaskDtoForAnal> getStatsOfWeakness(Long grade, String subject) {
         String userId = getCurrentUserId();
 
@@ -4992,11 +5279,96 @@ public class AnalyticsServiceImpl implements AnalyticsService {
 
     }
 
+    @Override
+    public ProgressDto progressDto(Long grade, String subject) {
+        String userId = getCurrentUserId();
+
+        return ProgressDto.builder()
+                .activityMap(getActivityEnumMap(userId, grade, subject, COUNT_FOR_THROUGH_DAYS))
+                .allSolvedTasks(getAllSolvedTasks(userId, grade, subject))
+                .solvedLastNDays(getAllSolvedTasksByTime(userId, grade, subject, COUNT_FOR_THROUGH_DAYS))
+                .currentStreak(getCurrentStreak(userId, grade, subject, COUNT_FOR_THROUGH_DAYS))
+                .masteringDto(getMastering(userId, grade, subject))
+                .build();
+    }
+
+    private Map<LocalDate, ActivityEnum> getActivityEnumMap(String userId, Long grade, String subject, Long time) {
+
+        return analyticsRepository.activityUser(userId, grade, subject, time)
+                .stream()
+                .map(a ->
+                        ActivityAnal.builder()
+                                .solvedTime(a.getSolvedTime())
+                                .activityEnum(correctActivity(a.getTotalAttempts()))
+                                .build()
+                ).collect(Collectors.toMap(ActivityAnal::getSolvedTime, ActivityAnal::getActivityEnum));
+
+    }
+
+    private Long getAllSolvedTasks(String userId, Long grade, String subject){
+        return analyticsRepository.allSolvedTasks(userId, grade, subject);
+    }
+
+    private Long getAllSolvedTasksByTime(String userId, Long grade, String subject, Long time){
+        return analyticsRepository.allSolvedTasksByTime(userId, grade, subject, time);
+    }
+
+    private Long getCurrentStreak(String userId, Long grade, String subject, Long time){
+
+        List<LocalDate> dates = analyticsRepository.activityUser(userId, grade, subject, COUNT_FOR_THROUGH_DAYS)
+    .stream()
+                .map(ActivityAnalProjection::getSolvedTime)
+                .toList();
+
+        LocalDate today = LocalDate.now();
+        long streak = 0;
+        while (dates.contains(today)) {
+            streak++;
+            today = today.minusDays(1);
+        }
+
+        return streak;
+    }
+
+    private MasteringDto getMastering(String userId, Long grade, String subject) {
+
+        List<ForgettingStatsProjection> stats = analyticsRepository.findForgettingStats(userId, grade, subject);
+
+        Map<String, String> masteryMap = stats.stream()
+                .filter(s -> s.getCorrectCount() != null && s.getTotalAttempts() != null
+                        && s.getTotalAttempts() > 0
+                        && (double) s.getCorrectCount() / s.getTotalAttempts() >= 0.85)
+                .collect(Collectors.toMap(
+                        ForgettingStatsProjection::getTaskType,
+                        s -> taskTypeRegistry.getDescription(grade, subject, s.getTaskType()),
+                        (existing, replacement) -> existing
+                ));
+
+        return MasteringDto.builder()
+                .allTasksCount(taskTypeRegistry.getTotalTaskCount(grade, subject))
+                .masteringByType(masteryMap)
+                .masteringTasksCount((long) masteryMap.size())
+                .build();
+    }
+
     private Float calculateSuccessRate(Long correctCount, Long totalAttempts) {
         if (totalAttempts == null || totalAttempts == 0) return 0f;
         if (correctCount == null) return 0f;
         float rate = (correctCount.floatValue() / totalAttempts.floatValue()) * 100f;
         return Math.round(rate * 100f) / 100f;
+    }
+
+    private ActivityEnum correctActivity(Long count){
+
+        if (count >= 50){
+            return ActivityEnum.SUPERNOVA;
+        } else if (count >= 25) {
+            return ActivityEnum.HOT;
+        } else if (count >= 1) {
+            return ActivityEnum.WARM;
+        } else{
+            return ActivityEnum.COLD;
+        }
     }
 
     private String getCurrentUserId() {
@@ -8871,7 +9243,7 @@ FILE: gia-core/src/main/resources/application.properties
 ================================================
 spring.datasource.url=jdbc:postgresql://localhost:5433/ege
 spring.datasource.username=postgres
-spring.datasource.password=postgres
+spring.datasource.password=postgres132131231321333333
 
 spring.datasource.driver-class-name=org.postgresql.Driver
 
@@ -8914,7 +9286,6 @@ fipi.task.ege.solver.link = http://localhost:9999/api/solver/solve/batch
 
 springdoc.swagger-ui.enabled=false
 
-
 # VK OAuth Configuration
 vk.client-id=${VK_CLIENT_ID:your-client-id-here}
 vk.service-token=${VK_SERVICE_TOKEN:}
@@ -8926,9 +9297,7 @@ vk.frontend-error-url=${VK_FRONTEND_ERROR_URL:http://localhost:3000/login?error=
 # vk.urls.authorize=https://id.vk.ru/authorize
 # vk.urls.auth=https://id.vk.ru/oauth2/auth
 
-spring.cache.type=caffeine
-spring.cache.cache-names=weaknessStats
-spring.cache.caffeine.spec=maximumSize=1000,expireAfterWrite=15m
+count.for.through.days = 30
 
 
 ================================================
@@ -9526,8 +9895,10 @@ FILE: gia-core/src/test/java/service/AnalyticsServiceImplTest.java
 package service;
 
 import com.B0cka.ege.component.TaskTypeRegistry;
+import com.B0cka.ege.dto.response.analytics.ForgettingDto;
 import com.B0cka.ege.dto.response.analytics.TaskDtoForAnal;
 import com.B0cka.ege.repository.AnalyticsRepository;
+import com.B0cka.ege.repository.ForgettingStatsProjection;
 import com.B0cka.ege.repository.WeaknessStatsProjection;
 import com.B0cka.ege.service.impl.AnalyticsServiceImpl;
 import org.junit.jupiter.api.AfterEach;
@@ -9544,10 +9915,12 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 
+import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.AssertionsForClassTypes.offset;
 import static org.assertj.core.api.AssertionsForClassTypes.within;
 import static org.mockito.Mockito.*;
 
@@ -9555,7 +9928,7 @@ import static org.mockito.Mockito.*;
 @MockitoSettings(strictness = Strictness.LENIENT)
 @DisplayName("AnalyticsServiceImpl тесты")
 class AnalyticsServiceImplTest {
-
+// Act
     @Mock
     private AnalyticsRepository analyticsRepository;
     @Mock
@@ -9734,7 +10107,155 @@ class AnalyticsServiceImplTest {
         assertThat(result.get(0).getSuccessRate()).isCloseTo(33.33f, within(0.01f));
     }
 
+    @Test
+    @DisplayName("Положительный тест для getForgettingTopics()")
+    void getForgettingTopics_happy_path_test(){
+
+        LocalDateTime lastSolved = LocalDateTime.now().minusDays(14);
+        int expectedDaysSince = 14;
+        float expectedBaseAcc = 0.8f;
+        double expectedDecay = Math.pow(0.95, expectedDaysSince / 7.0);
+        float expectedAcc = (float) (expectedBaseAcc * expectedDecay);
+
+        ForgettingStatsProjection proj = createProjection(
+                "8", GRADE, SUBJECT, 10L, 8L, lastSolved
+        );
+
+        when(analyticsRepository.findForgettingStats(USER_ID, GRADE, SUBJECT)).thenReturn(List.of(proj));
+        when(taskTypeRegistry.getDescription(GRADE, SUBJECT, "8")).thenReturn("Орфоэпия");
+
+        List<ForgettingDto> result = analyticsService.getForgettingTopics(GRADE, SUBJECT);
+
+        assertThat(result).hasSize(1);
+        ForgettingDto dto = result.get(0);
+
+        assertThat(dto.getGrade()).isEqualTo(GRADE);
+        assertThat(dto.getSubjectTag()).isEqualTo(SUBJECT);
+        assertThat(dto.getType()).isEqualTo("8");
+        assertThat(dto.getWording()).isEqualTo("Орфоэпия");
+        assertThat(dto.getDaysSinceLastPractice()).isEqualTo(expectedDaysSince);
+        assertThat(dto.getBaseAccuracy()).isCloseTo(expectedBaseAcc, offset(0.01f));
+        assertThat(dto.getExpectedAccuracy()).isCloseTo(expectedAcc, offset(0.01f));
+
+        verify(analyticsRepository).findForgettingStats(USER_ID, GRADE, SUBJECT);
+        verify(taskTypeRegistry).getDescription(GRADE, SUBJECT, "8");
+
+
+    }
+
+
+    @Test
+    @DisplayName("Положительный тест для getForgettingTopics() c несколькими")
+    void getForgettingTopics_happy_path_1_more_test(){
+
+        LocalDateTime recent = LocalDateTime.now().minusDays(2);
+        LocalDateTime old = LocalDateTime.now().minusDays(30);
+
+        ForgettingStatsProjection proj1 = createProjection("8", GRADE, SUBJECT, 10L, 9L, recent);
+        ForgettingStatsProjection proj2 = createProjection("12", GRADE, SUBJECT, 20L, 5L, old);
+
+        when(analyticsRepository.findForgettingStats(USER_ID, GRADE, SUBJECT))
+                .thenReturn(List.of(proj1, proj2));
+        when(taskTypeRegistry.getDescription(GRADE, SUBJECT, "8")).thenReturn("Тип 8");
+        when(taskTypeRegistry.getDescription(GRADE, SUBJECT, "12")).thenReturn("Тип 12");
+
+        List<ForgettingDto> result = analyticsService.getForgettingTopics(GRADE, SUBJECT);
+
+        assertThat(result).hasSize(2);
+        ForgettingDto recentDto = result.get(0);
+        ForgettingDto oldDto = result.get(1);
+
+        assertThat(recentDto.getGrade()).isEqualTo(GRADE);
+        assertThat(recentDto.getSubjectTag()).isEqualTo(SUBJECT);
+        assertThat(recentDto.getType()).isEqualTo("8");
+        assertThat(recentDto.getWording()).isEqualTo("Тип 8");
+        assertThat(recentDto.getDaysSinceLastPractice()).isEqualTo(2);
+        assertThat(recentDto.getBaseAccuracy()).isCloseTo(0.9f, offset(0.01f));
+        float decay1 = (float) Math.pow(0.95, 2.0 / 7.0);
+        assertThat(recentDto.getExpectedAccuracy()).isCloseTo(0.9f * decay1, offset(0.01f));
+
+
+        assertThat(oldDto.getGrade()).isEqualTo(GRADE);
+        assertThat(oldDto.getSubjectTag()).isEqualTo(SUBJECT);
+        assertThat(oldDto.getType()).isEqualTo("12");
+        assertThat(oldDto.getWording()).isEqualTo("Тип 12");
+        assertThat(oldDto.getDaysSinceLastPractice()).isEqualTo(30);
+        assertThat(oldDto.getBaseAccuracy()).isCloseTo(0.25f, offset(0.01f));
+        float decay2 = (float) Math.pow(0.95, 30.0 / 7.0); // ~0.233
+        assertThat(oldDto.getExpectedAccuracy()).isCloseTo(0.25f * decay2, offset(0.01f));
+
+
+        verify(analyticsRepository).findForgettingStats(USER_ID, GRADE, SUBJECT);
+        verify(taskTypeRegistry).getDescription(GRADE, SUBJECT, "8");
+
+
+    }
+
+    @Test
+    @DisplayName("Пустой результат из репозитория → пустой список")
+    void getForgettingTopics_emptyResult() {
+        when(analyticsRepository.findForgettingStats(USER_ID, GRADE, SUBJECT))
+                .thenReturn(Collections.emptyList());
+
+        List<ForgettingDto> result = analyticsService.getForgettingTopics(GRADE, SUBJECT);
+
+        assertThat(result).isEmpty();
+        verify(taskTypeRegistry, never()).getDescription(anyLong(), anyString(), anyString());
+    }
+
+
+    @Test
+    @DisplayName("0 дней прошло → decay = 1.0, expectedAcc = baseAcc")
+    void getForgettingTopics_zeroDaysSince() {
+        // lastSolvedAt = прямо сейчас
+        LocalDateTime lastSolved = LocalDateTime.now();
+        ForgettingStatsProjection proj = createProjection("8", GRADE, SUBJECT, 10L, 7L, lastSolved);
+
+        when(analyticsRepository.findForgettingStats(USER_ID, GRADE, SUBJECT))
+                .thenReturn(List.of(proj));
+        when(taskTypeRegistry.getDescription(GRADE, SUBJECT, "8")).thenReturn("Тип 8");
+
+        List<ForgettingDto> result = analyticsService.getForgettingTopics(GRADE, SUBJECT);
+
+        assertThat(result.get(0).getDaysSinceLastPractice()).isEqualTo(0);
+        assertThat(result.get(0).getBaseAccuracy()).isCloseTo(0.7f, offset(0.01f));
+        assertThat(result.get(0).getExpectedAccuracy()).isCloseTo(0.7f, offset(0.01f));
+    }
+
+    @Test
+    @DisplayName("7 дней прошло → decay ≈ 0.95")
+    void getForgettingTopics_exactlyOneWeek() {
+        LocalDateTime lastSolved = LocalDateTime.now().minusDays(7);
+        ForgettingStatsProjection proj = createProjection("8", GRADE, SUBJECT, 10L, 10L, lastSolved);
+
+        when(analyticsRepository.findForgettingStats(USER_ID, GRADE, SUBJECT))
+                .thenReturn(List.of(proj));
+        when(taskTypeRegistry.getDescription(GRADE, SUBJECT, "8")).thenReturn("Тип 8");
+
+        List<ForgettingDto> result = analyticsService.getForgettingTopics(GRADE, SUBJECT);
+
+        assertThat(result.get(0).getDaysSinceLastPractice()).isEqualTo(7);
+        // baseAcc = 1.0, decay = 0.95^1 = 0.95
+        assertThat(result.get(0).getBaseAccuracy()).isCloseTo(1.0f, offset(0.01f));
+        assertThat(result.get(0).getExpectedAccuracy()).isCloseTo(0.95f, offset(0.01f));
+    }
+
+
     // ============= Helpers =============
+
+    private ForgettingStatsProjection createProjection(
+            String taskType, Long grade, String subject,
+            Long totalAttempts, Long correctCount, LocalDateTime lastSolvedAt) {
+
+        ForgettingStatsProjection proj = mock(ForgettingStatsProjection.class);
+        when(proj.getTaskType()).thenReturn(taskType);
+        when(proj.getGrade()).thenReturn(grade);
+        when(proj.getSubject()).thenReturn(subject);
+        when(proj.getTotalAttempts()).thenReturn(totalAttempts);
+        when(proj.getCorrectCount()).thenReturn(correctCount);
+        when(proj.getLastSolvedAt()).thenReturn(lastSolvedAt);
+        return proj;
+    }
 
     private WeaknessStatsProjection createProjection(
             String taskType, Long grade, String subject,
@@ -10754,6 +11275,63 @@ public class FipiController {
 
 
 ================================================
+FILE: parser-service/src/main/java/com/B0cka/controller/FipiMathController.java
+================================================
+package com.B0cka.controller;
+
+import com.B0cka.dto.AnswerCheckDto;
+import com.B0cka.dto.AnswerCheckedDto;
+import com.B0cka.dto.FipiLoadRequestDto;
+import com.B0cka.dto.FipiMathTaskDto;
+import com.B0cka.serviceInterfase.FipiMathParserService;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/parser/fipi/math")
+@RequiredArgsConstructor
+@Slf4j
+public class FipiMathController {
+
+    private final FipiMathParserService mathParserService;
+
+    @PostMapping("/load")
+    public List<FipiMathTaskDto> loadMath(@RequestBody FipiLoadRequestDto request) {
+        log.info(">>> FIPI-MATH load: projectUrl={}, startPage={}, maxPages={}",
+                request.getProjectUrl(), request.getStartPage(), request.getMaxPages());
+        return mathParserService.loadTasks(request);
+    }
+
+    /**
+     * TODO ЗАГЛУШКА: проверка ответов по математике.
+     *
+     * Существующий FipiAnswerCheckServiceImpl прибит гвоздями к proj русского
+     * языка (константа FIPI_URL). Сама механика (filters_request + qid,
+     * checkform{externalId}, кнопка .answer-button, статус .task-status)
+     * для математики та же — нужно лишь:
+     *  1) вынести URL проекта в параметр запроса/конфига
+     *     (математика: proj=AC437B34557F88EA4115D2F374B0A07B);
+     *  2) либо параметризовать существующий сервис, либо поднять второй
+     *     бин с математическим URL.
+     */
+    @PostMapping("/verifacate")
+    public List<AnswerCheckedDto> check(@RequestBody List<AnswerCheckDto> answerCheckDtos) {
+        throw new ResponseStatusException(HttpStatus.NOT_IMPLEMENTED,
+                "Проверка ответов по математике ещё не подключена: " +
+                        "параметризуйте FipiAnswerCheckServiceImpl URL-ом проекта математики");
+    }
+}
+
+
+================================================
 FILE: parser-service/src/main/java/com/B0cka/controller/ParserController.java
 ================================================
 package com.B0cka.controller;
@@ -10840,6 +11418,49 @@ public class AnswerCheckedDto {
 
 
 ================================================
+FILE: parser-service/src/main/java/com/B0cka/dto/FipiAnswerType.java
+================================================
+package com.B0cka.dto;
+public enum FipiAnswerType {
+
+    /** Краткий ответ — видимый input[name=answer] (большинство заданий части 1) */
+    SHORT_ANSWER,
+
+    /** Множественный выбор — варианты с onclick*=selectVariant */
+    MULTI_CHOICE,
+
+    /** Соответствие — select[name^=ans] */
+    MATCHING,
+
+    /** Развёрнутый ответ — формы проверки нет вообще (часть 2, проверяется экспертом) */
+    OPEN_ANSWER,
+
+    /** Форма есть, но её структура не распознана */
+    UNKNOWN
+}
+
+
+================================================
+FILE: parser-service/src/main/java/com/B0cka/dto/FipiImageKind.java
+================================================
+package com.B0cka.dto;
+public enum FipiImageKind {
+
+    /** Мелкая строчная картинка — формула внутри текста */
+    FORMULA,
+
+    /**
+     * Крупное изображение — чертёж, график, рисунок на клетчатой бумаге.
+     * Без него задание нечитабельно: фронт обязан его показать.
+     */
+    FIGURE,
+
+    /** Размеры выяснить не удалось (картинка не догрузилась и т.п.) */
+    UNKNOWN
+}
+
+
+================================================
 FILE: parser-service/src/main/java/com/B0cka/dto/FipiLoadRequestDto.java
 ================================================
 package com.B0cka.dto;
@@ -10854,6 +11475,144 @@ public class FipiLoadRequestDto {
     private String projectUrl;
     private Integer maxPages;
     private Integer startPage;
+}
+
+
+================================================
+FILE: parser-service/src/main/java/com/B0cka/dto/FipiMathTaskDto.java
+================================================
+package com.B0cka.dto;
+
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+import java.util.List;
+
+/**
+ * Задание по математике из открытого банка ФИПИ.
+ *
+ * В отличие от русского языка, в математике текст без картинок бесполезен:
+ * формулы — картинки, а в геометрии/графиках картинка (чертёж на клетках,
+ * график функции) и есть суть задания. Поэтому DTO несёт:
+ *  - formulation — плоский текст, где каждая картинка заменена маркером [РИС N];
+ *  - contentHtml — очищенный HTML задания; src картинок указывают на локальные
+ *    копии (если зеркалирование прошло), можно рендерить как есть;
+ *  - images — картинки с метаданными: images.get(i) соответствует маркеру
+ *    [РИС i+1]; kind=FIGURE означает «чертёж, обязателен к показу».
+ */
+@Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+public class FipiMathTaskDto {
+
+    private Long grade;
+    private String subject;
+
+    /** GUID задания в банке ФИПИ (id блока q{GUID} без префикса q) */
+    private String externalId;
+
+    /** Плоский текст задания, картинки заменены маркерами [РИС N] */
+    private String formulation;
+
+    /** Очищенный HTML содержимого задания, src картинок — рабочие URL */
+    private String contentHtml;
+
+    /** Картинки в порядке появления в тексте; i-я соответствует маркеру [РИС i+1] */
+    private List<FipiTaskImageDto> images;
+
+    /** Варианты ответа (только для MULTI_CHOICE), нумерованный список строкой */
+    private String options;
+
+    /** Тип ответа, определённый по форме checkform{externalId} */
+    private FipiAnswerType answerType;
+
+    /** Сырой текст div.hint (КЭС, метки банка) — пригодится для классификации по темам */
+    private String hint;
+
+    /** Коды КЭС, выдернутые из hint по паттерну N.N[.N], через запятую. Best-effort */
+    private String kes;
+
+    private String taskType;
+    private String source;
+
+    /** Есть ли в задании чертёж/график, без которого оно нечитабельно */
+    public boolean hasFigure() {
+        return images != null && images.stream()
+                .anyMatch(i -> i.getKind() == FipiImageKind.FIGURE);
+    }
+
+    /**
+     * Мост в существующий конвейер (TaskDto -> сохранение в БД).
+     *
+     * TODO ЗАГЛУШКА: в TaskDto сейчас нет полей под contentHtml и images,
+     *  а без картинок математическое задание нечитабельно. Варианты:
+     *  1) добавить в TaskDto поля contentHtml/images (JSON-совместимо, остальные
+     *     парсеры просто оставят их null);
+     *  2) хранить картинки отдельной таблицей (external_id, idx, url, kind)
+     *     и слать их отдельным запросом.
+     *  Пока маппится только текстовая часть.
+     */
+    public TaskDto toTaskDto() {
+        return TaskDto.builder()
+                .grade(grade)
+                .subject(subject)
+                .externalId(externalId)
+                .formulation(formulation == null ? "" : formulation)
+                .taskText("")
+                .questions(options == null ? "" : options)
+                // банк ФИПИ не отдаёт ответы в HTML — проверка только через
+                // форму checkform{externalId} (см. FipiAnswerCheckServiceImpl)
+                .answer(null)
+                .taskType(taskType)
+                .solutionHtml(null)
+                .source(source)
+                .build();
+    }
+}
+
+
+================================================
+FILE: parser-service/src/main/java/com/B0cka/dto/FipiTaskImageDto.java
+================================================
+package com.B0cka.dto;
+
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+/**
+ * Картинка задания. i-й элемент списка images соответствует маркеру [РИС i+1]
+ * в поле formulation.
+ *
+ * Прямые ссылки на ege.fipi.ru с чужого фронта, скорее всего, не откроются
+ * (DDoS-Guard), поэтому парсер скачивает картинки через живую Selenium-сессию
+ * и подменяет url на локальную копию. sourceUrl всегда хранит оригинал.
+ */
+@Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+public class FipiTaskImageDto {
+
+    /** Рабочий URL: локальная копия, если зеркалирование удалось, иначе = sourceUrl */
+    private String url;
+
+    /** Исходный абсолютный URL на ege.fipi.ru */
+    private String sourceUrl;
+
+    /** Реальные размеры в пикселях (naturalWidth/naturalHeight), 0 = неизвестно */
+    private int width;
+    private int height;
+
+    /** FORMULA — строчная формула, FIGURE — чертёж/график (обязателен к показу) */
+    private FipiImageKind kind;
+
+    /** true — картинка скачана и лежит в нашем хранилище */
+    private boolean mirrored;
 }
 
 
@@ -10924,6 +11683,28 @@ public interface FipiAnswerCheckService {
 
 
 ================================================
+FILE: parser-service/src/main/java/com/B0cka/serviceInterfase/FipiImageStorage.java
+================================================
+[Binary file]
+
+
+================================================
+FILE: parser-service/src/main/java/com/B0cka/serviceInterfase/FipiMathParserService.java
+================================================
+package com.B0cka.serviceInterfase;
+
+import com.B0cka.dto.FipiLoadRequestDto;
+import com.B0cka.dto.FipiMathTaskDto;
+
+import java.util.List;
+
+public interface FipiMathParserService {
+
+    List<FipiMathTaskDto> loadTasks(FipiLoadRequestDto request);
+}
+
+
+================================================
 FILE: parser-service/src/main/java/com/B0cka/serviceInterfase/FipiParserService.java
 ================================================
 package com.B0cka.serviceInterfase;
@@ -10978,13 +11759,11 @@ package com.B0cka.serviceInterfase.impl;
 import com.B0cka.dto.AnswerCheckDto;
 import com.B0cka.dto.AnswerCheckedDto;
 import com.B0cka.serviceInterfase.FipiAnswerCheckService;
-import io.github.bonigarcia.wdm.WebDriverManager;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.openqa.selenium.*;
-import org.openqa.selenium.chrome.ChromeDriver;
-import org.openqa.selenium.chrome.ChromeOptions;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.WebDriverWait;
 import org.springframework.stereotype.Service;
@@ -10996,14 +11775,19 @@ import java.util.concurrent.locks.ReentrantLock;
 
 @Service
 @Slf4j
+@RequiredArgsConstructor
 public class FipiAnswerCheckServiceImpl implements FipiAnswerCheckService {
 
     private static final String FIPI_URL =
             "https://ege.fipi.ru/bank/index.php?proj=AF0ED3F2557F8FFC4C06F80B6803FD26";
+
     private static final long DELAY_MS = 500;
+
+    private final FirefoxDriverFactory driverFactory;
 
     private WebDriver driver;
     private WebDriverWait wait;
+
     private final ReentrantLock lock = new ReentrantLock();
 
     // ─────────────────────────────────────────────
@@ -11012,29 +11796,20 @@ public class FipiAnswerCheckServiceImpl implements FipiAnswerCheckService {
 
     @PostConstruct
     public void init() {
-        WebDriverManager.chromedriver().setup();
         startBrowser();
-        log.info("✅ ChromeDriver запущен");
+        log.info("✅ FirefoxDriver запущен");
     }
 
     @PreDestroy
     public void destroy() {
         quitBrowser();
-        log.info("🛑 ChromeDriver остановлен");
+        log.info("🛑 FirefoxDriver остановлен");
     }
 
     private void startBrowser() {
-        ChromeOptions options = new ChromeOptions();
-        options.addArguments("--disable-blink-features=AutomationControlled");
-        options.addArguments("--start-maximized");
-        options.addArguments("--disable-infobars");
-        options.addArguments("--no-sandbox");
-        options.addArguments("--disable-dev-shm-usage");
-        // options.addArguments("--headless=new");
-
-        driver = new ChromeDriver(options);
+        driver = driverFactory.create();
         wait = new WebDriverWait(driver, Duration.ofSeconds(20));
-        log.info("🌐 Браузер запущен");
+        log.info("🌐 Firefox запущен");
     }
 
     private void quitBrowser() {
@@ -11053,6 +11828,7 @@ public class FipiAnswerCheckServiceImpl implements FipiAnswerCheckService {
     private boolean restartBrowser() {
         log.warn("🔄 Перезапуск браузера...");
         quitBrowser();
+
         try {
             startBrowser();
             log.info("✅ Браузер перезапущен");
@@ -11065,6 +11841,9 @@ public class FipiAnswerCheckServiceImpl implements FipiAnswerCheckService {
 
     private boolean isBrowserAlive() {
         try {
+            if (driver == null) {
+                return false;
+            }
             driver.getCurrentUrl();
             return true;
         } catch (Exception e) {
@@ -11078,17 +11857,27 @@ public class FipiAnswerCheckServiceImpl implements FipiAnswerCheckService {
 
     @Override
     public List<AnswerCheckedDto> check(List<AnswerCheckDto> answerCheckDtos) {
-        if (answerCheckDtos == null || answerCheckDtos.isEmpty()) return List.of();
+        if (answerCheckDtos == null || answerCheckDtos.isEmpty()) {
+            return List.of();
+        }
 
         lock.lock();
         try {
             List<AnswerCheckedDto> results = new ArrayList<>();
+
             for (AnswerCheckDto dto : answerCheckDtos) {
                 AnswerCheckedDto result = checkWithRetry(dto);
                 results.add(result);
-                log.info("✓ FIPI: {} -> {}", dto.getExternalId(), result.isRight() ? "ВЕРНО" : "НЕВЕРНО");
+
+                log.info(
+                        "✓ FIPI: {} -> {}",
+                        dto.getExternalId(),
+                        result.isRight() ? "ВЕРНО" : "НЕВЕРНО"
+                );
+
                 sleep(DELAY_MS);
             }
+
             return results;
         } finally {
             lock.unlock();
@@ -11097,14 +11886,18 @@ public class FipiAnswerCheckServiceImpl implements FipiAnswerCheckService {
 
     private AnswerCheckedDto checkWithRetry(AnswerCheckDto dto) {
         int maxAttempts = 2;
+
         for (int attempt = 1; attempt <= maxAttempts; attempt++) {
             try {
                 if (!isBrowserAlive()) {
                     log.warn("⚠️ Браузер мёртв, перезапуск (попытка {}/{})", attempt, maxAttempts);
-                    if (!restartBrowser()) break;
+                    if (!restartBrowser()) {
+                        break;
+                    }
                 }
 
                 boolean ok = doCheck(dto.getExternalId(), dto.getAnswer());
+
                 return AnswerCheckedDto.builder()
                         .externalId(dto.getExternalId())
                         .answer(dto.getAnswer())
@@ -11112,14 +11905,29 @@ public class FipiAnswerCheckServiceImpl implements FipiAnswerCheckService {
                         .build();
 
             } catch (WebDriverException e) {
-                log.error("❌ WebDriver упал на {} (попытка {}/{}): {}",
-                        dto.getExternalId(), attempt, maxAttempts, e.getMessage());
-                if (attempt < maxAttempts && !restartBrowser()) break;
+                log.error(
+                        "❌ WebDriver упал на {} (попытка {}/{}): {}",
+                        dto.getExternalId(),
+                        attempt,
+                        maxAttempts,
+                        e.getMessage()
+                );
 
+                if (attempt < maxAttempts && !restartBrowser()) {
+                    break;
+                }
             } catch (Exception e) {
-                log.error("❌ Ошибка проверки {} (попытка {}/{}): {}",
-                        dto.getExternalId(), attempt, maxAttempts, e.getMessage());
-                if (attempt >= maxAttempts) break;
+                log.error(
+                        "❌ Ошибка проверки {} (попытка {}/{}): {}",
+                        dto.getExternalId(),
+                        attempt,
+                        maxAttempts,
+                        e.getMessage()
+                );
+
+                if (attempt >= maxAttempts) {
+                    break;
+                }
             }
         }
 
@@ -11144,11 +11952,14 @@ public class FipiAnswerCheckServiceImpl implements FipiAnswerCheckService {
         // ── 2. Разворачиваем фильтры ──
         try {
             js.executeScript("if (typeof toggleFilters === 'function') toggleFilters();");
-        } catch (Exception ignored) {}
+        } catch (Exception ignored) {
+        }
+
         sleep(300);
 
         // ── 3. Сабмитим filters_request с qid ──
         wait.until(ExpectedConditions.presenceOfElementLocated(By.id("filters_request")));
+
         js.executeScript(
                 "var requestForm = document.getElementById('filters_request');" +
                         "var qidField = requestForm.querySelector('input[name=\"qid\"]');" +
@@ -11162,7 +11973,9 @@ public class FipiAnswerCheckServiceImpl implements FipiAnswerCheckService {
                         "requestForm.submit();",
                 externalId
         );
+
         log.info("🚀 Отправили запрос с qid={}", externalId);
+
         sleep(2000);
 
         // ── 4. Переходим в iframe ──
@@ -11208,6 +12021,7 @@ public class FipiAnswerCheckServiceImpl implements FipiAnswerCheckService {
                             "return info.join('\\n');",
                     formId
             );
+
             log.info("🔍 Дебаг формы {}:\n{}", formId, formDebug);
         } catch (Exception e) {
             log.warn("⚠️ Не удалось получить дебаг формы: {}", e.getMessage());
@@ -11216,8 +12030,10 @@ public class FipiAnswerCheckServiceImpl implements FipiAnswerCheckService {
         // ── 8. Определяем тип задания ──
         boolean hasVisibleInput = false;
         WebElement visibleInput = null;
+
         for (WebElement el : answerForm.findElements(By.cssSelector("input[name='answer']"))) {
             String type = el.getAttribute("type");
+
             if (!"hidden".equalsIgnoreCase(type) && el.isDisplayed()) {
                 hasVisibleInput = true;
                 visibleInput = el;
@@ -11225,24 +12041,33 @@ public class FipiAnswerCheckServiceImpl implements FipiAnswerCheckService {
             }
         }
 
-        boolean hasSelects = !answerForm.findElements(By.cssSelector("select[name^='ans']")).isEmpty();
-        boolean hasVariants = !answerForm.findElements(By.cssSelector("[onclick*='selectVariant']")).isEmpty();
+        boolean hasSelects = !answerForm
+                .findElements(By.cssSelector("select[name^='ans']"))
+                .isEmpty();
+
+        boolean hasVariants = !answerForm
+                .findElements(By.cssSelector("[onclick*='selectVariant']"))
+                .isEmpty();
 
         String answerToSend = prepareAnswer(rawAnswer);
+
         log.info("✏️ Ответ '{}' → '{}'", rawAnswer, answerToSend);
 
         // ── 9. Отправляем ответ ──
         if (hasVisibleInput) {
             log.info("📝 Тип: ТЕКСТОВЫЙ");
+
             js.executeScript(
                     "arguments[0].value = arguments[1];" +
                             "arguments[0].dispatchEvent(new Event('input', {bubbles: true}));" +
                             "arguments[0].dispatchEvent(new Event('change', {bubbles: true}));",
-                    visibleInput, answerToSend
+                    visibleInput,
+                    answerToSend
             );
 
         } else if (hasSelects) {
             log.info("🎯 Тип: СООТВЕТСТВИЕ (selects)");
+
             Boolean ok = (Boolean) js.executeScript(
                     "var form = document.getElementById(arguments[0]);" +
                             "if (!form) return false;" +
@@ -11254,8 +12079,10 @@ public class FipiAnswerCheckServiceImpl implements FipiAnswerCheckService {
                             "  selects[i].dispatchEvent(new Event('change', {bubbles: true}));" +
                             "}" +
                             "return true;",
-                    formId, answerToSend
+                    formId,
+                    answerToSend
             );
+
             if (Boolean.FALSE.equals(ok)) {
                 log.error("❌ Не удалось установить значения в select для {}", externalId);
                 return false;
@@ -11267,14 +12094,19 @@ public class FipiAnswerCheckServiceImpl implements FipiAnswerCheckService {
                             "return inp ? inp.value : 'null';",
                     formId
             );
+
             log.info("📊 Hidden value после select: '{}'", hiddenValue);
 
         } else if (hasVariants) {
             log.info("☑️ Тип: МНОЖЕСТВЕННЫЙ ВЫБОР (selectVariant)");
-            if (!clickVariants(externalId, rawAnswer)) return false;
+
+            if (!clickVariants(externalId, rawAnswer)) {
+                return false;
+            }
 
         } else {
             log.info("🔒 Тип: HIDDEN (запись напрямую)");
+
             Boolean ok = (Boolean) js.executeScript(
                     "var form = document.getElementById(arguments[0]);" +
                             "if (!form) return false;" +
@@ -11283,8 +12115,10 @@ public class FipiAnswerCheckServiceImpl implements FipiAnswerCheckService {
                             "inp.value = arguments[1];" +
                             "inp.dispatchEvent(new Event('change', {bubbles: true}));" +
                             "return true;",
-                    formId, answerToSend
+                    formId,
+                    answerToSend
             );
+
             if (Boolean.FALSE.equals(ok)) {
                 log.error("❌ Не удалось записать в hidden для {}", externalId);
                 return false;
@@ -11296,35 +12130,66 @@ public class FipiAnswerCheckServiceImpl implements FipiAnswerCheckService {
                             "return inp ? inp.value : 'null';",
                     formId
             );
+
             log.info("📊 Записано в hidden: '{}'", written);
         }
 
         // ── 10. Старый статус ──
-        By statusLocator = By.cssSelector("#" + resultBlockId + " .task-status");
+        By resultBlockLocator = By.id(resultBlockId);
+        By statusLocator = By.cssSelector(".task-status");
+
         String oldStatus = "";
+
         try {
-            oldStatus = driver.findElement(statusLocator).getText().trim().toUpperCase();
+            oldStatus = driver.findElement(resultBlockLocator)
+                    .findElement(statusLocator)
+                    .getText()
+                    .trim()
+                    .toUpperCase();
+
             log.info("📋 Старый статус: '{}'", oldStatus);
-        } catch (NoSuchElementException ignored) {}
+        } catch (NoSuchElementException ignored) {
+        }
+
         final String oldStatusFinal = oldStatus;
 
         // ── 11. Клик "Ответить" ──
-        By buttonLocator = By.cssSelector("#" + resultBlockId + " .answer-button");
         WebElement answerButton;
+
         try {
-            answerButton = wait.until(ExpectedConditions.elementToBeClickable(buttonLocator));
+            answerButton = wait.until(drv -> {
+                try {
+                    WebElement block = drv.findElement(resultBlockLocator);
+                    WebElement btn = block.findElement(By.cssSelector(".answer-button"));
+
+                    if (btn.isDisplayed() && btn.isEnabled()) {
+                        return btn;
+                    }
+
+                    return null;
+                } catch (StaleElementReferenceException | NoSuchElementException e) {
+                    return null;
+                }
+            });
         } catch (TimeoutException e) {
             log.error("❌ Кнопка 'Ответить' не найдена для {}", externalId);
             return false;
         }
+
         js.executeScript("arguments[0].click();", answerButton);
+
         log.info("🖱️ Кликнули 'Ответить'");
 
         // ── 12. Ждём финального статуса ──
         try {
             new WebDriverWait(driver, Duration.ofSeconds(10)).until(drv -> {
                 try {
-                    String txt = drv.findElement(statusLocator).getText().trim().toUpperCase();
+                    WebElement block = drv.findElement(resultBlockLocator);
+                    String txt = block.findElement(statusLocator)
+                            .getText()
+                            .trim()
+                            .toUpperCase();
+
                     return (txt.contains("ВЕРНО") || txt.contains("НЕВЕРНО"))
                             && !txt.equals(oldStatusFinal);
                 } catch (StaleElementReferenceException | NoSuchElementException e) {
@@ -11337,16 +12202,27 @@ public class FipiAnswerCheckServiceImpl implements FipiAnswerCheckService {
 
         // ── 13. Читаем результат ──
         String newStatus;
+
         try {
-            newStatus = driver.findElement(statusLocator).getText().trim().toUpperCase();
+            newStatus = driver.findElement(resultBlockLocator)
+                    .findElement(statusLocator)
+                    .getText()
+                    .trim()
+                    .toUpperCase();
         } catch (NoSuchElementException e) {
             log.error("❌ Финальный статус не прочитан для {}", externalId);
             return false;
         }
+
         log.info("🔍 Финальный статус для {}: '{}'", externalId, newStatus);
 
-        if (newStatus.contains("НЕВЕРНО")) return false;
-        if (newStatus.contains("ВЕРНО"))   return true;
+        if (newStatus.contains("НЕВЕРНО")) {
+            return false;
+        }
+
+        if (newStatus.contains("ВЕРНО")) {
+            return true;
+        }
 
         log.warn("⚠️ Неоднозначный статус '{}' для {}", newStatus, externalId);
         return false;
@@ -11361,6 +12237,7 @@ public class FipiAnswerCheckServiceImpl implements FipiAnswerCheckService {
         JavascriptExecutor js = (JavascriptExecutor) driver;
 
         String digits = rawAnswer == null ? "" : rawAnswer.replaceAll("[^0-9]", "");
+
         if (digits.isEmpty()) {
             log.error("❌ Не удалось распарсить варианты из '{}'", rawAnswer);
             return false;
@@ -11378,7 +12255,8 @@ public class FipiAnswerCheckServiceImpl implements FipiAnswerCheckService {
                         "  if (!isNaN(num) && num >= 0) fn(num);" +
                         "}" +
                         "return true;",
-                externalId, digits
+                externalId,
+                digits
         );
 
         if (Boolean.FALSE.equals(ok)) {
@@ -11392,8 +12270,10 @@ public class FipiAnswerCheckServiceImpl implements FipiAnswerCheckService {
                             "var inp = form.querySelector('input[name=\"answer\"]');" +
                             "return inp ? inp.value : 'null';"
             );
+
             log.info("📊 Hidden value после кликов: '{}'", currentValue);
-        } catch (Exception ignored) {}
+        } catch (Exception ignored) {
+        }
 
         return true;
     }
@@ -11402,8 +12282,770 @@ public class FipiAnswerCheckServiceImpl implements FipiAnswerCheckService {
      * Простая нормализация: убираем пробелы, запятые, нижний регистр.
      */
     private static String prepareAnswer(String raw) {
-        if (raw == null) return "";
-        return raw.trim().toLowerCase().replaceAll("[\\s,]+", "");
+        if (raw == null) {
+            return "";
+        }
+
+        return raw.trim()
+                .toLowerCase()
+                .replaceAll("[\\s,]+", "");
+    }
+
+    private void sleep(long ms) {
+        try {
+            Thread.sleep(ms);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+}
+
+
+================================================
+FILE: parser-service/src/main/java/com/B0cka/serviceInterfase/impl/FipiMathParserServiceImpl.java
+================================================
+package com.B0cka.serviceInterfase.impl;
+
+import com.B0cka.dto.FipiAnswerType;
+import com.B0cka.dto.FipiImageKind;
+import com.B0cka.dto.FipiLoadRequestDto;
+import com.B0cka.dto.FipiMathTaskDto;
+import com.B0cka.dto.FipiTaskImageDto;
+import com.B0cka.serviceInterfase.FipiImageStorage;
+import com.B0cka.serviceInterfase.FipiMathParserService;
+import io.github.bonigarcia.wdm.WebDriverManager;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.jsoup.Jsoup;
+import org.jsoup.nodes.Document;
+import org.jsoup.nodes.Element;
+import org.jsoup.nodes.TextNode;
+import org.jsoup.select.Elements;
+import org.openqa.selenium.By;
+import org.openqa.selenium.JavascriptExecutor;
+import org.openqa.selenium.TimeoutException;
+import org.openqa.selenium.WebDriver;
+import org.openqa.selenium.WebElement;
+import org.openqa.selenium.chrome.ChromeDriver;
+import org.openqa.selenium.chrome.ChromeOptions;
+import org.openqa.selenium.support.ui.ExpectedConditions;
+import org.openqa.selenium.support.ui.WebDriverWait;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Base64;
+import java.util.HashMap;
+import java.util.HexFormat;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * Парсер заданий по МАТЕМАТИКЕ из открытого банка ФИПИ (ЕГЭ).
+ *
+ * Каркас (Selenium + iframe questions_container + пагинация li.button[p=N])
+ * тот же, что в FipiParserServiceImpl для русского языка — движок банка
+ * один для всех предметов, меняется только proj в URL.
+ *
+ * Ключевые отличия от русского парсера:
+ *  1. Формулы в математике — это картинки. getText() их молча выбрасывает,
+ *     поэтому здесь со страницы снимается innerHTML целиком (один JS-вызов
+ *     на страницу вместо сотен обращений к WebElement) и разбирается Jsoup'ом.
+ *  2. Все src картинок приводятся к абсолютным URL, в плоском тексте на их
+ *     месте остаются маркеры [РИС N].
+ *  3. Картинки ЗЕРКАЛИРУЮТСЯ: скачиваются fetch'ем через живую браузерную
+ *     сессию (прямые ссылки на ege.fipi.ru с чужого фронта не работают —
+ *     DDoS-Guard) и складываются в FipiImageStorage; в contentHtml и в
+ *     images[].url подставляются локальные копии.
+ *  4. По реальным пиксельным размерам картинки делятся на FORMULA (строчная
+ *     формула) и FIGURE (чертёж/график/клетки — обязателен к показу).
+ *  5. sup/sub переводятся в ^ и _ (иначе "x²" превращается в "x2").
+ *  6. Тип ответа определяется по форме checkform{externalId} — той же,
+ *     через которую FipiAnswerCheckServiceImpl отправляет ответы.
+ */
+@Service
+@RequiredArgsConstructor
+@Slf4j
+public class FipiMathParserServiceImpl implements FipiMathParserService {
+
+    private static final String DEFAULT_MATH_URL =
+            "https://ege.fipi.ru/bank/index.php?proj=AC437B34557F88EA4115D2F374B0A07B";
+
+    private static final String FIPI_BASE_URL = "https://ege.fipi.ru/bank/";
+
+    private static final Pattern KES_CODE_PATTERN =
+            Pattern.compile("\\b\\d+(?:\\.\\d+)+\\b");
+
+    private static final int DEFAULT_MAX_PAGES = 3;
+    private static final long RENDER_SETTLE_MS = 500;
+
+    private static final int FIGURE_MIN_HEIGHT = 60;
+    private static final int FIGURE_MIN_WIDTH = 350;
+
+    private final FipiImageStorage imageStorage;
+    private final FirefoxDriverFactory driverFactory;
+
+    @Value("${HEADLESS:true}")
+    boolean headless;
+
+    @Value("${fipi.images.mirror:true}")
+    boolean mirrorImages;
+
+    @Override
+    public List<FipiMathTaskDto> loadTasks(FipiLoadRequestDto request) {
+        // LinkedHashMap — дедупликация по externalId с сохранением порядка
+        Map<String, FipiMathTaskDto> result = new LinkedHashMap<>();
+        // кэш зеркалирования на весь прогон: sourceUrl -> публичный URL копии
+        Map<String, String> mirrorCache = new HashMap<>();
+
+        String targetUrl = (request.getProjectUrl() == null || request.getProjectUrl().isBlank())
+                ? DEFAULT_MATH_URL
+                : request.getProjectUrl();
+
+        int maxPages = (request.getMaxPages() == null || request.getMaxPages() <= 0)
+                ? DEFAULT_MAX_PAGES
+                : request.getMaxPages();
+
+        int startPage = (request.getStartPage() == null || request.getStartPage() < 1)
+                ? 1
+                : request.getStartPage();
+
+        WebDriverManager.chromedriver().setup();
+
+        WebDriver driver = driverFactory.create();
+        driver.manage().timeouts().scriptTimeout(Duration.ofSeconds(30));
+        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(20));
+
+        try {
+            driver.get(targetUrl);
+            wait.until(ExpectedConditions.presenceOfElementLocated(By.id("questions_container")));
+
+            // ── Перемотка до startPage (русский парсер это поле игнорировал) ──
+            int currentPage = 1;
+            while (currentPage < startPage) {
+                if (!goToPage(driver, currentPage + 1)) {
+                    log.warn("FIPI-MATH: не удалось домотать до страницы {}, остановились на {}",
+                            startPage, currentPage);
+                    return new ArrayList<>(result.values());
+                }
+                currentPage++;
+            }
+
+            // ── Основной цикл по страницам ──
+            int parsedPages = 0;
+            while (parsedPages < maxPages) {
+                log.info("FIPI-MATH: страница {}", currentPage);
+                long startTime = System.currentTimeMillis();
+
+                String pageHtml = grabQuestionsHtml(driver, wait);
+                if (pageHtml == null) {
+                    log.error("FIPI-MATH: не удалось снять HTML страницы {}, стоп", currentPage);
+                    break;
+                }
+
+                // реальные размеры картинок — пока страница ещё открыта
+                Map<String, long[]> imageDims = readImageDimensions(driver);
+
+                List<FipiMathTaskDto> pageTasks = parsePageHtml(pageHtml, imageDims, request);
+
+                // скачиваем картинки через живую сессию, пока мы на этой странице
+                if (mirrorImages) {
+                    mirrorPageImages(driver, pageTasks, mirrorCache);
+                }
+
+                for (FipiMathTaskDto task : pageTasks) {
+                    result.putIfAbsent(task.getExternalId(), task);
+                }
+
+                long duration = (System.currentTimeMillis() - startTime) / 1000;
+                log.info("FIPI-MATH: страница {} — {} заданий за {} сек.",
+                        currentPage, pageTasks.size(), duration);
+
+                parsedPages++;
+                if (parsedPages >= maxPages) {
+                    log.info("FIPI-MATH: достигнут лимит страниц {}", maxPages);
+                    break;
+                }
+
+                if (!goToPage(driver, currentPage + 1)) {
+                    log.info("FIPI-MATH: кнопка страницы {} не найдена, парсинг завершён", currentPage + 1);
+                    break;
+                }
+                currentPage++;
+            }
+
+        } catch (Exception e) {
+            log.error("FIPI-MATH: ошибка в процессе парсинга", e);
+        } finally {
+            try {
+                driver.quit();
+            } catch (Exception ignored) {
+            }
+        }
+
+        log.info("FIPI-MATH: всего задач собрано {}", result.size());
+        return new ArrayList<>(result.values());
+    }
+
+    // ─────────────────────────────────────────────
+    //  Selenium: съём HTML и пагинация
+    // ─────────────────────────────────────────────
+
+    /**
+     * Ждёт появления заданий, дожидается дозагрузки картинок и снимает
+     * innerHTML контейнера одним JS-вызовом. Работает и когда задания
+     * в iframe questions_container, и когда прямо в корне.
+     */
+    private String grabQuestionsHtml(WebDriver driver, WebDriverWait wait) {
+        try {
+            wait.until(d -> readFirstQblockId(d) != null);
+        } catch (TimeoutException e) {
+            log.error("FIPI-MATH: блоки .qblock так и не появились");
+            return null;
+        }
+        sleep(RENDER_SETTLE_MS);
+
+        // ждём, пока догрузятся картинки: без этого naturalWidth даст нули,
+        // а классификация формула/чертёж развалится
+        try {
+            new WebDriverWait(driver, Duration.ofSeconds(10)).until(d ->
+                    Boolean.TRUE.equals(((JavascriptExecutor) d).executeScript(
+                            "var fr = document.getElementById('questions_container');" +
+                                    "var doc = (fr && fr.contentDocument) ? fr.contentDocument : document;" +
+                                    "return Array.prototype.every.call(doc.images, function(i){ return i.complete; });"
+                    )));
+        } catch (TimeoutException e) {
+            log.warn("FIPI-MATH: не все картинки догрузились за 10 сек, размеры могут быть неполными");
+        }
+
+        return (String) ((JavascriptExecutor) driver).executeScript(
+                "var fr = document.getElementById('questions_container');" +
+                        "var doc = (fr && fr.contentDocument) ? fr.contentDocument : document;" +
+                        "return doc.body ? doc.body.innerHTML : null;"
+        );
+    }
+
+    /**
+     * Реальные размеры всех картинок страницы: абсолютный src -> [width, height].
+     * Браузер в i.src всегда отдаёт абсолютный URL — он совпадает с тем,
+     * что Jsoup строит через absUrl() от той же базы.
+     */
+    @SuppressWarnings("unchecked")
+    private Map<String, long[]> readImageDimensions(WebDriver driver) {
+        Map<String, long[]> dims = new HashMap<>();
+        try {
+            Object res = ((JavascriptExecutor) driver).executeScript(
+                    "var fr = document.getElementById('questions_container');" +
+                            "var doc = (fr && fr.contentDocument) ? fr.contentDocument : document;" +
+                            "return Array.prototype.map.call(doc.images, function(i){" +
+                            "  return [i.src, i.naturalWidth, i.naturalHeight];" +
+                            "});"
+            );
+            if (res instanceof List<?> rows) {
+                for (Object row : rows) {
+                    if (row instanceof List<?> t && t.size() == 3) {
+                        String src = String.valueOf(t.get(0));
+                        long w = ((Number) t.get(1)).longValue();
+                        long h = ((Number) t.get(2)).longValue();
+                        dims.put(src, new long[]{w, h});
+                    }
+                }
+            }
+        } catch (Exception e) {
+            log.warn("FIPI-MATH: не удалось прочитать размеры картинок: {}", e.getMessage());
+        }
+        return dims;
+    }
+
+    /**
+     * id первого блока задания (q{GUID}) — маркер того, какая страница сейчас загружена.
+     * Читаем через contentDocument, без хождений switchTo() туда-обратно.
+     */
+    private String readFirstQblockId(WebDriver driver) {
+        try {
+            Object id = ((JavascriptExecutor) driver).executeScript(
+                    "var fr = document.getElementById('questions_container');" +
+                            "var doc = (fr && fr.contentDocument) ? fr.contentDocument : document;" +
+                            "var q = doc.querySelector('div.qblock[id]');" +
+                            "return q ? q.id : null;"
+            );
+            return id == null ? null : id.toString();
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /**
+     * Клик по кнопке пагинации (li.button[p=N], живёт вне iframe)
+     * и ожидание фактической смены контента вместо слепого sleep(2000).
+     */
+    private boolean goToPage(WebDriver driver, int pageNum) {
+        driver.switchTo().defaultContent();
+
+        List<WebElement> buttons = driver.findElements(
+                By.xpath("//li[contains(@class, 'button') and @p='" + pageNum + "']"));
+        if (buttons.isEmpty()) {
+            return false;
+        }
+
+        String firstIdBefore = readFirstQblockId(driver);
+
+        WebElement nextButton = buttons.get(0);
+        JavascriptExecutor js = (JavascriptExecutor) driver;
+        js.executeScript("arguments[0].scrollIntoView({block: 'center'});", nextButton);
+        js.executeScript("arguments[0].click();", nextButton);
+
+        try {
+            new WebDriverWait(driver, Duration.ofSeconds(10)).until(d -> {
+                String id = readFirstQblockId(d);
+                return id != null && !id.equals(firstIdBefore);
+            });
+        } catch (TimeoutException e) {
+            log.warn("FIPI-MATH: контент не сменился за 10 сек после клика на страницу {}", pageNum);
+        }
+        return true;
+    }
+
+    // ─────────────────────────────────────────────
+    //  Зеркалирование картинок
+    // ─────────────────────────────────────────────
+
+    /**
+     * Скачивает картинки всех заданий страницы через fetch в браузерной сессии —
+     * это единственный канал, который гарантированно проходит DDoS-Guard
+     * (те же куки, тот же TLS, тот же IP; к тому же картинки уже в кэше браузера).
+     * Складывает в FipiImageStorage и подменяет url + src в contentHtml.
+     */
+    private void mirrorPageImages(WebDriver driver, List<FipiMathTaskDto> tasks,
+                                  Map<String, String> mirrorCache) {
+        int ok = 0;
+        int failed = 0;
+
+        for (FipiMathTaskDto task : tasks) {
+            if (task.getImages() == null || task.getImages().isEmpty()) {
+                continue;
+            }
+            boolean anyMirrored = false;
+
+            for (FipiTaskImageDto image : task.getImages()) {
+                String sourceUrl = image.getSourceUrl();
+                if (sourceUrl == null || sourceUrl.isBlank()) {
+                    continue;
+                }
+
+                String stored = mirrorCache.get(sourceUrl);
+                if (stored == null) {
+                    stored = downloadAndStore(driver, sourceUrl);
+                    if (stored != null) {
+                        mirrorCache.put(sourceUrl, stored);
+                    }
+                }
+
+                if (stored != null) {
+                    image.setUrl(stored);
+                    image.setMirrored(true);
+                    anyMirrored = true;
+                    ok++;
+                } else {
+                    failed++;
+                    if (image.getKind() == FipiImageKind.FIGURE) {
+                        // без чертежа задание неполноценно — отдельный крик в лог
+                        log.error("FIPI-MATH: задание {} — ЧЕРТЁЖ не скачался ({}), " +
+                                "задание без него нечитабельно", task.getExternalId(), sourceUrl);
+                    }
+                }
+            }
+
+            if (anyMirrored) {
+                rewriteContentHtml(task);
+            }
+        }
+
+        if (ok + failed > 0) {
+            log.info("FIPI-MATH: зеркалирование картинок — ок {}, не удалось {}", ok, failed);
+        }
+    }
+
+    /** @return публичный URL сохранённой копии либо null при неудаче */
+    private String downloadAndStore(WebDriver driver, String sourceUrl) {
+        String dataUrl = fetchAsDataUrl(driver, sourceUrl);
+        if (dataUrl == null) {
+            // одна повторная попытка — DDoS-Guard иногда отбивает первый запрос
+            sleep(300);
+            dataUrl = fetchAsDataUrl(driver, sourceUrl);
+        }
+        if (dataUrl == null) {
+            return null;
+        }
+
+        try {
+            int comma = dataUrl.indexOf(',');
+            String meta = dataUrl.substring("data:".length(), comma); // например image/png;base64
+            String contentType = meta.split(";")[0];
+            byte[] bytes = Base64.getDecoder().decode(dataUrl.substring(comma + 1));
+
+            if (bytes.length == 0) {
+                log.warn("FIPI-MATH: пустой ответ при скачивании {}", sourceUrl);
+                return null;
+            }
+
+            String fileName = buildFileName(sourceUrl, contentType);
+            return imageStorage.store(fileName, bytes, contentType);
+
+        } catch (Exception e) {
+            log.warn("FIPI-MATH: не удалось сохранить картинку {}: {}", sourceUrl, e.getMessage());
+            return null;
+        }
+    }
+
+    /**
+     * fetch картинки в контексте страницы -> data:URL (base64).
+     * Выполняется в top-документе: он на том же origin (ege.fipi.ru),
+     * что и картинки, так что CORS не мешает.
+     */
+    private String fetchAsDataUrl(WebDriver driver, String url) {
+        try {
+            Object res = ((JavascriptExecutor) driver).executeAsyncScript(
+                    "var url = arguments[0];" +
+                            "var done = arguments[arguments.length - 1];" +
+                            "fetch(url, {credentials: 'include'})" +
+                            "  .then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.blob(); })" +
+                            "  .then(function(b){" +
+                            "    var fr = new FileReader();" +
+                            "    fr.onloadend = function(){ done(fr.result); };" +
+                            "    fr.onerror = function(){ done('ERR:FileReader'); };" +
+                            "    fr.readAsDataURL(b);" +
+                            "  })" +
+                            "  .catch(function(e){ done('ERR:' + e.message); });",
+                    url
+            );
+            String s = res == null ? null : res.toString();
+            if (s == null || !s.startsWith("data:")) {
+                log.warn("FIPI-MATH: fetch {} -> {}", url, s);
+                return null;
+            }
+            return s;
+        } catch (Exception e) {
+            log.warn("FIPI-MATH: fetch {} упал: {}", url, e.getMessage());
+            return null;
+        }
+    }
+
+    /**
+     * Детерминированное имя файла от хэша исходного URL: повторный парсинг
+     * перезаписывает те же файлы, дублей и мусора не копится.
+     */
+    private String buildFileName(String sourceUrl, String contentType) {
+        String hash;
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-1")
+                    .digest(sourceUrl.getBytes(StandardCharsets.UTF_8));
+            hash = HexFormat.of().formatHex(digest, 0, 10);
+        } catch (Exception e) {
+            hash = Integer.toHexString(sourceUrl.hashCode());
+        }
+
+        String ext = switch (contentType == null ? "" : contentType.toLowerCase()) {
+            case "image/png" -> "png";
+            case "image/gif" -> "gif";
+            case "image/jpeg", "image/jpg" -> "jpg";
+            case "image/svg+xml" -> "svg";
+            case "image/webp" -> "webp";
+            case "image/bmp" -> "bmp";
+            default -> extFromUrl(sourceUrl);
+        };
+        return "fipi_" + hash + "." + ext;
+    }
+
+    private String extFromUrl(String url) {
+        Matcher m = Pattern.compile("\\.(png|gif|jpe?g|svg|webp|bmp)(?:[?#]|$)",
+                Pattern.CASE_INSENSITIVE).matcher(url);
+        return m.find() ? m.group(1).toLowerCase() : "bin";
+    }
+
+    /** Подменяет src картинок в contentHtml на рабочие (локальные) URL по порядку следования */
+    private void rewriteContentHtml(FipiMathTaskDto task) {
+        if (task.getContentHtml() == null || task.getImages() == null || task.getImages().isEmpty()) {
+            return;
+        }
+        Document doc = Jsoup.parseBodyFragment(task.getContentHtml(), FIPI_BASE_URL);
+        Elements imgs = doc.body().select("img");
+        List<FipiTaskImageDto> images = task.getImages();
+
+        for (int i = 0; i < imgs.size() && i < images.size(); i++) {
+            String workUrl = images.get(i).getUrl();
+            if (workUrl != null && !workUrl.isBlank()) {
+                imgs.get(i).attr("src", workUrl);
+            }
+        }
+        task.setContentHtml(doc.body().html());
+    }
+
+    // ─────────────────────────────────────────────
+    //  Jsoup: разбор снятого HTML (офлайн, без браузера)
+    // ─────────────────────────────────────────────
+
+    private List<FipiMathTaskDto> parsePageHtml(String html, Map<String, long[]> imageDims,
+                                                FipiLoadRequestDto request) {
+        List<FipiMathTaskDto> tasks = new ArrayList<>();
+
+        // baseUri нужен, чтобы absUrl() правильно разворачивал относительные src
+        Document doc = Jsoup.parse(html, FIPI_BASE_URL);
+        Elements blocks = doc.select("div.qblock");
+        log.info("FIPI-MATH: найдено блоков: {}", blocks.size());
+
+        for (Element block : blocks) {
+            String rawId = block.id();
+
+            // В математике общих текстовых блоков (безымянных qblock) быть не должно,
+            // но на всякий случай просто пропускаем их, а не падаем
+            if (rawId == null || !rawId.startsWith("q") || rawId.length() < 2) {
+                log.debug("FIPI-MATH: пропущен блок без id задания");
+                continue;
+            }
+            String externalId = rawId.substring(1);
+
+            try {
+                FipiMathTaskDto dto = parseTaskBlock(doc, block, externalId, imageDims, request);
+                if (dto != null) {
+                    tasks.add(dto);
+                }
+            } catch (Exception e) {
+                log.error("FIPI-MATH: ошибка разбора блока {}: {}", externalId, e.getMessage(), e);
+            }
+        }
+        return tasks;
+    }
+
+    private FipiMathTaskDto parseTaskBlock(Document doc, Element block, String externalId,
+                                           Map<String, long[]> imageDims,
+                                           FipiLoadRequestDto request) {
+        Element cell = block.selectFirst("td.cell_0");
+        if (cell == null) {
+            cell = block; // fallback: разбираем блок целиком
+        }
+
+        // ── Подсказка банка (КЭС и пр.) ──
+        String hint = "";
+        Element hintEl = block.selectFirst("div.hint");
+        if (hintEl != null) {
+            hint = cleanText(hintEl.text());
+        }
+        String kes = extractKesCodes(hint);
+
+        // ── HTML-версия: чистим служебное, absolutize картинки, метаданные ──
+        Element htmlClone = cell.clone();
+        htmlClone.select("div.hint, script, style, noscript").remove();
+
+        List<FipiTaskImageDto> images = new ArrayList<>();
+        for (Element img : htmlClone.select("img")) {
+            String abs = img.absUrl("src");
+            if (abs.isBlank()) {
+                abs = img.attr("src");
+            }
+            img.attr("src", abs);
+
+            long[] wh = imageDims.get(abs);
+            int w = wh == null ? 0 : (int) wh[0];
+            int h = wh == null ? 0 : (int) wh[1];
+
+            images.add(FipiTaskImageDto.builder()
+                    .url(abs)          // до зеркалирования рабочий URL = исходный
+                    .sourceUrl(abs)
+                    .width(w)
+                    .height(h)
+                    .kind(classifyImage(w, h))
+                    .mirrored(false)
+                    .build());
+        }
+        String contentHtml = htmlClone.html();
+
+        // ── Текстовая версия: картинки -> маркеры [РИС N] ──
+        Element textClone = htmlClone.clone();
+        int imgNum = 0;
+        for (Element img : textClone.select("img")) {
+            imgNum++;
+            img.replaceWith(new TextNode(" [РИС " + imgNum + "] "));
+        }
+        String formulation = extractTextPreserveLines(textClone);
+
+        if (formulation.isBlank() && images.isEmpty()) {
+            log.warn("FIPI-MATH: пустой блок {}, пропущен", externalId);
+            return null;
+        }
+
+        // ── Варианты ответа (редкий для математики случай MULTI_CHOICE) ──
+        // Внимание: варианты остаются и в formulation/contentHtml,
+        // options — их отдельная копия для удобства фронта
+        String options = extractVariants(block);
+
+        // ── Тип ответа по форме проверки ──
+        FipiAnswerType answerType = detectAnswerType(doc, externalId, block);
+
+        return FipiMathTaskDto.builder()
+                .grade(request.getGrade())
+                .subject(request.getSubject())
+                .externalId(externalId)
+                .formulation(formulation)
+                .contentHtml(contentHtml)
+                .images(images)
+                .options(options)
+                .answerType(answerType)
+                .hint(hint)
+                .kes(kes)
+                .taskType("FIPI_MATH")
+                .source("FIPI")
+                .build();
+    }
+
+    /**
+     * FORMULA vs FIGURE по реальным размерам. Нулевые размеры (картинка
+     * не догрузилась или размер не сняли) -> UNKNOWN: фронту безопаснее
+     * показать такую картинку блоком, как FIGURE.
+     */
+    private FipiImageKind classifyImage(int width, int height) {
+        if (width <= 0 || height <= 0) {
+            return FipiImageKind.UNKNOWN;
+        }
+        if (height >= FIGURE_MIN_HEIGHT || width >= FIGURE_MIN_WIDTH) {
+            return FipiImageKind.FIGURE;
+        }
+        return FipiImageKind.FORMULA;
+    }
+
+    /**
+     * Классификация по форме checkform{externalId} — зеркально логике
+     * FipiAnswerCheckServiceImpl (шаг "Определяем тип задания").
+     * Формы нет вообще -> задание части 2 с развёрнутым ответом.
+     */
+    private FipiAnswerType detectAnswerType(Document doc, String externalId, Element block) {
+        // getElementById, а не селектор #...: GUID может начинаться с цифры
+        Element form = doc.getElementById("checkform" + externalId);
+        if (form == null) {
+            return FipiAnswerType.OPEN_ANSWER;
+        }
+
+        boolean hasVisibleInput = form.select("input[name=answer]").stream()
+                .anyMatch(el -> !"hidden".equalsIgnoreCase(el.attr("type")));
+        if (hasVisibleInput) {
+            return FipiAnswerType.SHORT_ANSWER;
+        }
+
+        if (!form.select("select[name^=ans]").isEmpty()) {
+            return FipiAnswerType.MATCHING;
+        }
+
+        if (!form.select("[onclick*=selectVariant]").isEmpty()
+                || !block.select("[onclick*=selectVariant]").isEmpty()) {
+            return FipiAnswerType.MULTI_CHOICE;
+        }
+
+        return FipiAnswerType.UNKNOWN;
+    }
+
+    private String extractVariants(Element block) {
+        Elements variantEls = block.select("[onclick*=selectVariant]");
+        if (variantEls.isEmpty()) {
+            return "";
+        }
+        StringBuilder sb = new StringBuilder();
+        int n = 0;
+        for (Element el : variantEls) {
+            String text = normalizeBlock(cleanText(el.text()));
+            if (text.isBlank()) {
+                continue;
+            }
+            n++;
+            if (!sb.isEmpty()) {
+                sb.append("\n");
+            }
+            sb.append(n).append(") ").append(text);
+        }
+        return sb.toString();
+    }
+
+    // ─────────────────────────────────────────────
+    //  Извлечение текста
+    // ─────────────────────────────────────────────
+
+    /**
+     * Плоский текст с сохранением строк (идиома из русского парсера) плюс
+     * математические поправки: sup/sub -> ^/_ и построчные таблицы.
+     */
+    private String extractTextPreserveLines(Element el) {
+        Element c = el.clone();
+
+        c.select("p, li, div.left_margin").prepend("\\n");
+        c.select("br").append("\\n");
+        c.select("tr").prepend("\\n");
+        c.select("td, th").append(" | ");
+
+        // степени и индексы: x<sup>2</sup> -> x^2, a<sub>1</sub> -> a_1
+        c.select("sup").prepend("^");
+        c.select("sub").prepend("_");
+
+        String text = c.text()
+                .replace("\\n", "\n")
+                // служебные надписи интерфейса банка
+                .replace("Свернуть", "")
+                .replace("Развернуть", "")
+                .replace("Показать", "")
+                .replace("Скрыть", "");
+
+        // убираем висячие разделители ячеек в концах строк
+        text = text.replaceAll("\\s*\\|\\s*(?=\n|$)", "");
+
+        return normalizeBlock(cleanText(text));
+    }
+
+    private String extractKesCodes(String hint) {
+        if (hint == null || hint.isBlank()) {
+            return "";
+        }
+        StringBuilder sb = new StringBuilder();
+        Matcher m = KES_CODE_PATTERN.matcher(hint);
+        while (m.find()) {
+            if (!sb.isEmpty()) {
+                sb.append(", ");
+            }
+            sb.append(m.group());
+        }
+        return sb.toString();
+    }
+
+    // ─────────────────────────────────────────────
+    //  Нормализация (та же, что в русском парсере)
+    // ─────────────────────────────────────────────
+
+    private String normalizeBlock(String s) {
+        if (s == null) return "";
+        String t = s
+                .replace("\u00AD", "")
+                .replace("\u00A0", " ")
+                .replace("\u200B", "")
+                .replace("\r", "")
+                .trim();
+
+        t = t.replaceAll("[ \\t]+", " ");
+        t = t.replaceAll(" *\n *", "\n");
+        t = t.replaceAll("\n{3,}", "\n\n");
+
+        return t.trim();
+    }
+
+    private String cleanText(String text) {
+        if (text == null) return "";
+        return text
+                .replace("\u00AD", "")
+                .replace("\u00A0", " ")
+                .replace("\u200B", "")
+                .trim();
     }
 
     private void sleep(long ms) {
@@ -11448,10 +13090,15 @@ public class FipiParserServiceImpl implements FipiParserService {
             "https://ege.fipi.ru/bank/index.php?proj=AF0ED3F2557F8FFC4C06F80B6803FD26";
 
     private static final java.util.regex.Pattern TASK_NUMBER_PATTERN =
-            java.util.regex.Pattern.compile("Задание\\s*№\\s*\\d+", java.util.regex.Pattern.CASE_INSENSITIVE);
-    @Value("${HEADLESS}")
-    boolean HEADLESS;
+            java.util.regex.Pattern.compile(
+                    "Задание\\s*№\\s*\\d+",
+                    java.util.regex.Pattern.CASE_INSENSITIVE
+            );
 
+    private final FirefoxDriverFactory driverFactory;
+
+    @Value("${HEADLESS:true}")
+    boolean HEADLESS;
     @Override
     public List<TaskDto> loadTasks(FipiLoadRequestDto request) {
         List<TaskDto> result = new ArrayList<>();
@@ -11466,19 +13113,7 @@ public class FipiParserServiceImpl implements FipiParserService {
 
         WebDriverManager.chromedriver().setup();
 
-        ChromeOptions options = new ChromeOptions();
-        options.addArguments("--disable-blink-features=AutomationControlled");
-
-
-        if (HEADLESS) {
-            options.addArguments("--headless=new");
-            options.addArguments("--disable-gpu");
-            options.addArguments("--no-sandbox");
-        } else {
-            options.addArguments("--start-maximized");
-        }
-
-        WebDriver driver = new ChromeDriver(options);
+        WebDriver driver = driverFactory.create();
         WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(20));
 
         try {
@@ -11996,6 +13631,151 @@ public class FipiParserServiceImpl implements FipiParserService {
         } catch (NoSuchElementException e) {
             return null;
         }
+    }
+}
+
+
+================================================
+FILE: parser-service/src/main/java/com/B0cka/serviceInterfase/impl/FirefoxDriverFactory.java
+================================================
+package com.B0cka.serviceInterfase.impl;
+
+import io.github.bonigarcia.wdm.WebDriverManager;
+import lombok.extern.slf4j.Slf4j;
+import org.openqa.selenium.WebDriver;
+import org.openqa.selenium.firefox.FirefoxDriver;
+import org.openqa.selenium.firefox.FirefoxOptions;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+
+@Component
+@Slf4j
+public class FirefoxDriverFactory {
+
+    @Value("${HEADLESS:true}")
+    private boolean headless;
+
+    public WebDriver create() {
+        setupGeckoDriver();
+
+        FirefoxOptions options = new FirefoxOptions();
+
+        if (headless) {
+            options.addArguments("-headless");
+            options.addArguments("-width=1920");
+            options.addArguments("-height=1080");
+        }
+
+        options.addPreference("dom.webdriver.enabled", false);
+        options.addPreference("intl.accept_languages", "ru-RU, ru");
+        options.addPreference("browser.sessionstore.resume_from_crash", false);
+        options.addPreference("browser.shell.checkDefaultBrowser", false);
+
+        setFirefoxBinaryIfFound(options);
+
+        WebDriver driver = new FirefoxDriver(options);
+
+        if (!headless) {
+            try {
+                driver.manage().window().maximize();
+            } catch (Exception ignored) {
+                // не критично
+            }
+        }
+
+        return driver;
+    }
+
+    private void setupGeckoDriver() {
+        try {
+            WebDriverManager.firefoxdriver().setup();
+        } catch (Exception e) {
+            log.warn("⚠️ WebDriverManager не смог настроить geckodriver: {}", e.getMessage());
+
+            Path systemGecko = Path.of("/usr/bin/geckodriver");
+            if (Files.exists(systemGecko)) {
+                System.setProperty("webdriver.gecko.driver", systemGecko.toString());
+                log.info("Используем системный geckodriver: {}", systemGecko);
+            } else {
+                throw e;
+            }
+        }
+    }
+
+    private void setFirefoxBinaryIfFound(FirefoxOptions options) {
+        List.of(
+                        "/usr/bin/firefox",
+                        "/usr/local/bin/firefox",
+                        "/snap/bin/firefox"
+                )
+                .stream()
+                .map(Path::of)
+                .filter(Files::exists)
+                .findFirst()
+                .ifPresent(path -> options.setBinary(path.toString()));
+    }
+}
+
+
+================================================
+FILE: parser-service/src/main/java/com/B0cka/serviceInterfase/impl/LocalDiskFipiImageStorage.java
+================================================
+package com.B0cka.serviceInterfase.impl;
+
+import com.B0cka.serviceInterfase.FipiImageStorage;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+
+/**
+ * Дефолтное хранилище: папка на диске.
+ *
+ * TODO ЗАГЛУШКА: раздачу папки нужно подключить самим — например, в nginx:
+ *
+ *   location /fipi-images/ {
+ *       alias /var/eksamenator/fipi-images/;
+ *       expires 30d;
+ *   }
+ *
+ *  и тогда в конфиге приложения:
+ *   fipi.images.dir=/var/eksamenator/fipi-images
+ *   fipi.images.public-base-url=/fipi-images/
+ *
+ *  Для S3/CDN — написать другую реализацию FipiImageStorage и пометить её
+ *  @Primary (или убрать эту).
+ */
+@Service
+@Slf4j
+public class LocalDiskFipiImageStorage implements FipiImageStorage {
+
+    @Value("${fipi.images.dir:fipi-images}")
+    private String dir;
+
+    @Value("${fipi.images.public-base-url:/fipi-images/}")
+    private String publicBaseUrl;
+
+    @Override
+    public String store(String fileName, byte[] data, String contentType) {
+        try {
+            Path folder = Paths.get(dir);
+            Files.createDirectories(folder);
+            Files.write(folder.resolve(fileName), data);
+        } catch (IOException e) {
+            throw new UncheckedIOException("Не удалось сохранить картинку " + fileName, e);
+        }
+        return publicBaseUrl.endsWith("/")
+                ? publicBaseUrl + fileName
+                : publicBaseUrl + "/" + fileName;
     }
 }
 
