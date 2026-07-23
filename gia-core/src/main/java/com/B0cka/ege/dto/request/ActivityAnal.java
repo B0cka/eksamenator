@@ -6,6 +6,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Data
@@ -15,6 +16,6 @@ import java.time.LocalDateTime;
 public class ActivityAnal {
 
     private ActivityEnum activityEnum;
-    private LocalDateTime getSolvedTime;
+    private LocalDate solvedTime;
 
 }

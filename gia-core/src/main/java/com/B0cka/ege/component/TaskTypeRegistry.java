@@ -7,6 +7,12 @@ import org.springframework.stereotype.Component;
 @Component
 public class TaskTypeRegistry {
 
+    public long getTotalTaskCount(Long grade, String subject) {
+        if (grade == 11L) return EgeRussianTask.values().length;  // 27
+        if (grade == 9L) return OgeRussianTask.values().length;   // 13
+        return 0;
+    }
+
     public String getDescription(Long grade, String subject, String taskType) {
         if (grade == null || subject == null || taskType == null) {
             return "Задание " + taskType;

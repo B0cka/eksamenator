@@ -6,6 +6,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Map;
 
@@ -16,9 +17,9 @@ import java.util.Map;
 public class ProgressDto {
 
     private Long allSolvedTasks;
-    private Long allSolvedThroughoutDays;
-    private Long strict;
-    private Map<LocalDateTime, ActivityEnum> activityThroughoutDays;
+    private Long solvedLastNDays;
+    private Long currentStreak;
+    private Map<LocalDate, ActivityEnum> activityMap;
     private MasteringDto masteringDto;
 
 }

@@ -1,5 +1,6 @@
 package com.B0cka.ege.dto.response.analytics;
 
+import com.B0cka.ege.enums.MasteryStatusEnum;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -13,8 +14,8 @@ import java.util.Map;
 @AllArgsConstructor
 public class MasteringDto {
 
-    private Long MasteringTasksCount;
-    private Long AllTasksCount;
-    private Map<Long, Enum> masteringByType;
+    private Long masteringTasksCount;
+    private Long allTasksCount;
+    private Map<String, String> masteringByType;
 
 }

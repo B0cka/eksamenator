@@ -6,6 +6,6 @@ import java.time.LocalDateTime;
 public interface ActivityAnalProjection {
 
     Long getTotalAttempts();
-    LocalDateTime getSolvedTime();
+    LocalDate getSolvedTime();
 
 }
