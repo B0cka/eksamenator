@@ -12,6 +12,7 @@ import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
 import org.springframework.boot.testcontainers.context.ImportTestcontainers;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -291,5 +292,72 @@ public class AnalyticsRepositoryTest {
 
 
     }
+
+
+    @Test
+    @DisplayName("Проверка метода allSolvedTasks на получение данных")
+    public void find_all_solved_stats_test(){
+
+        Long total = analyticsRepository.allSolvedTasks(USER_ID, GRADE, SUBJECT);
+
+        assertThat(total).isEqualTo(31);
+
+    }
+
+    @Test
+    @DisplayName("Проверка метода allSolvedTasksByTime на получение данных")
+    public void find_all_solved_stats_by_time_test(){
+
+        Long total = analyticsRepository.allSolvedTasksByTime(USER_ID, GRADE, SUBJECT, 30L);
+
+        assertThat(total).isEqualTo(26);
+
+    }
+
+    @Test
+    @DisplayName("Проверка метода activityUser на получение данных")
+    public void find_activity_user_test() {
+
+        List<ActivityAnalProjection> activity =
+                analyticsRepository.activityUser(USER_ID, GRADE, SUBJECT, 30L);
+
+        assertThat(activity).hasSize(7);
+
+        long totalAttempts = activity.stream()
+                .mapToLong(ActivityAnalProjection::getTotalAttempts)
+                .sum();
+        assertThat(totalAttempts).isEqualTo(26);
+
+        LocalDate today = data.now().toLocalDate();
+        assertThat(activity)
+                .filteredOn(a -> a.getSolvedTime().equals(today))
+                .singleElement()
+                .satisfies(a -> assertThat(a.getTotalAttempts()).isEqualTo(1));
+
+        LocalDate dayBeforeYesterday = today.minusDays(2);
+        assertThat(activity)
+                .filteredOn(a -> a.getSolvedTime().equals(dayBeforeYesterday))
+                .singleElement()
+                .satisfies(a -> assertThat(a.getTotalAttempts()).isEqualTo(4));
+
+        LocalDate weakDay = today.minusDays(10);
+        assertThat(activity)
+                .filteredOn(a -> a.getSolvedTime().equals(weakDay))
+                .singleElement()
+                .satisfies(a -> assertThat(a.getTotalAttempts()).isEqualTo(5));
+
+        LocalDate oldDay = today.minusDays(40);
+        assertThat(activity)
+                .extracting(ActivityAnalProjection::getSolvedTime)
+                .doesNotContain(oldDay);
+
+        List<LocalDate> dates = activity.stream()
+                .map(ActivityAnalProjection::getSolvedTime)
+                .toList();
+
+        assertThat(dates).isSorted();
+    }
+
+
 }
 

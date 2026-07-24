@@ -66,7 +66,7 @@ public interface AnalyticsRepository extends JpaRepository<TaskEntity, Long>  {
                 t.grade,
                 t.subject,
                 st.correct,
-                st.answered_at
+                st.solved_at AS answered_at
             FROM solved_tasks st
             JOIN ege_tasks t ON t.id = st.task_id
             WHERE st.user_id = :userId
@@ -122,7 +122,7 @@ public interface AnalyticsRepository extends JpaRepository<TaskEntity, Long>  {
 
     @Query(value = """
         WITH all_attempts AS (
-            SELECT st.answered_at
+            SELECT st.solved_at AS answered_at
             FROM solved_tasks st
             JOIN ege_tasks t ON t.id = st.task_id
             WHERE st.user_id = :userId AND st.myself = true
@@ -147,7 +147,7 @@ public interface AnalyticsRepository extends JpaRepository<TaskEntity, Long>  {
 
     @Query(value = """
         WITH all_attempts AS (
-            SELECT st.answered_at
+            SELECT st.solved_at AS answered_at
             FROM solved_tasks st
             JOIN ege_tasks t ON t.id = st.task_id
             WHERE st.user_id = :userId AND st.myself = true
@@ -175,7 +175,7 @@ public interface AnalyticsRepository extends JpaRepository<TaskEntity, Long>  {
 
     @Query(value = """
         WITH all_attempts AS (
-            SELECT st.answered_at
+            SELECT st.solved_at AS answered_at
             FROM solved_tasks st
             JOIN ege_tasks t ON t.id = st.task_id
             WHERE st.user_id = :userId AND st.myself = true
