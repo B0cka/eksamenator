@@ -14,173 +14,158 @@ Directory structure:
     │       │   ├── java/
     │       │   │   └── com/
     │       │   │       └── B0cka/
-    │       │   │           ├── ege/
-    │       │   │           │   ├── EgeApplication.java
-    │       │   │           │   ├── aspect/
-    │       │   │           │   │   ├── TrackEvent.java
-    │       │   │           │   │   └── TrackEventAspect.java
-    │       │   │           │   ├── component/
-    │       │   │           │   │   ├── TaskTypeRegistry.java
-    │       │   │           │   │   ├── cache/
-    │       │   │           │   │   │   ├── TaskExternalIdCache.java
-    │       │   │           │   │   │   ├── TaskIdCache.java
-    │       │   │           │   │   │   ├── UserProgressCache.java
-    │       │   │           │   │   │   └── VkOAuthCache.java
-    │       │   │           │   │   ├── manadgment/
-    │       │   │           │   │   │   └── AdminBootstrapRunner.java
-    │       │   │           │   │   ├── mapper/
-    │       │   │           │   │   │   └── TaskDtoMapper.java
-    │       │   │           │   │   └── security/
-    │       │   │           │   │       ├── CredentialGenerator.java
-    │       │   │           │   │       ├── EmailVerify.java
-    │       │   │           │   │       ├── JwtAuthenticationFilter.java
-    │       │   │           │   │       ├── JwtService.java
-    │       │   │           │   │       ├── RefreshTokenService.java
-    │       │   │           │   │       └── SecurityConfig.java
-    │       │   │           │   ├── config/
-    │       │   │           │   │   ├── CorsConfig.java
-    │       │   │           │   │   ├── CorsConfigProd.java
-    │       │   │           │   │   ├── JacksonConfig.java
-    │       │   │           │   │   ├── OpenApiConfig.java
-    │       │   │           │   │   ├── RedisConfig.java
-    │       │   │           │   │   ├── RestClientConfig.java
-    │       │   │           │   │   └── VkProperties.java
-    │       │   │           │   ├── controller/
-    │       │   │           │   │   ├── AdminController.java
-    │       │   │           │   │   ├── AnalyticsController.java
-    │       │   │           │   │   ├── AuthController.java
-    │       │   │           │   │   ├── CheckController.java
-    │       │   │           │   │   ├── EgeTaskController.java
-    │       │   │           │   │   ├── FipiController.java
-    │       │   │           │   │   ├── OgeTaskController.java
-    │       │   │           │   │   ├── StatsController.java
-    │       │   │           │   │   ├── UserController.java
-    │       │   │           │   │   ├── VariantController.java
-    │       │   │           │   │   └── VkIdController.java
-    │       │   │           │   ├── dto/
-    │       │   │           │   │   ├── request/
-    │       │   │           │   │   │   ├── ActivityAnal.java
-    │       │   │           │   │   │   ├── CheckPreservationRequestDto.java
-    │       │   │           │   │   │   ├── FipiLoadRequestDto.java
-    │       │   │           │   │   │   ├── LoadLinkDto.java
-    │       │   │           │   │   │   ├── RequestDto.java
-    │       │   │           │   │   │   ├── user/
-    │       │   │           │   │   │   │   ├── ConUserDto.java
-    │       │   │           │   │   │   │   ├── EmailRequest.java
-    │       │   │           │   │   │   │   ├── LoginRequestDto.java
-    │       │   │           │   │   │   │   └── UpdateProfileDto.java
-    │       │   │           │   │   │   └── variant/
-    │       │   │           │   │   │       ├── VariantGenerateRequestDto.java
-    │       │   │           │   │   │       ├── VariantSubmitRequestDto.java
-    │       │   │           │   │   │       ├── VariantTaskRequestDto.java
-    │       │   │           │   │   │       ├── VariantTaskResultDto.java
-    │       │   │           │   │   │       └── VariantTaskSubmitDto.java
-    │       │   │           │   │   ├── response/
-    │       │   │           │   │   │   ├── AuthResponseDto.java
-    │       │   │           │   │   │   ├── AuthResponseDtoWithDetails.java
-    │       │   │           │   │   │   ├── ErrorResponse.java
-    │       │   │           │   │   │   ├── EventCountDto.java
-    │       │   │           │   │   │   ├── EventStatsDto.java
-    │       │   │           │   │   │   ├── FipiTaskDto.java
-    │       │   │           │   │   │   ├── SolvedTaskHistoryDto.java
-    │       │   │           │   │   │   ├── TaskDto.java
-    │       │   │           │   │   │   ├── TasksStats.java
-    │       │   │           │   │   │   ├── TaskStatsProjection.java
-    │       │   │           │   │   │   ├── VariantHistoryItemDto.java
-    │       │   │           │   │   │   ├── VariantResponseDto.java
-    │       │   │           │   │   │   ├── VariantResultDto.java
-    │       │   │           │   │   │   └── analytics/
-    │       │   │           │   │   │       ├── ForgettingDto.java
-    │       │   │           │   │   │       ├── ForgettingMasteringDto.java
-    │       │   │           │   │   │       ├── MasteringDto.java
-    │       │   │           │   │   │       ├── ProgressDto.java
-    │       │   │           │   │   │       └── TaskDtoForAnal.java
-    │       │   │           │   │   └── vk/
-    │       │   │           │   │       ├── VkInitLoginDto.java
-    │       │   │           │   │       ├── VkTokenResponse.java
-    │       │   │           │   │       ├── VkUserInfo.java
-    │       │   │           │   │       └── VkUserInfoResponse.java
-    │       │   │           │   ├── entity/
-    │       │   │           │   │   ├── AppEventEntity.java
-    │       │   │           │   │   ├── SolvedTaskEntity.java
-    │       │   │           │   │   ├── TaskEntity.java
-    │       │   │           │   │   ├── UserEntity.java
-    │       │   │           │   │   ├── VariantAnswerEntity.java
-    │       │   │           │   │   ├── VariantEntity.java
-    │       │   │           │   │   ├── VariantSubmissionEntity.java
-    │       │   │           │   │   └── VkUserInfo.java
-    │       │   │           │   ├── enums/
-    │       │   │           │   │   ├── ActivityEnum.java
-    │       │   │           │   │   ├── AppEventType.java
-    │       │   │           │   │   ├── AuthProvider.java
-    │       │   │           │   │   ├── EgeRussianTask.java
-    │       │   │           │   │   ├── MasteryStatusEnum.java
-    │       │   │           │   │   └── OgeRussianTask.java
-    │       │   │           │   ├── ex/
-    │       │   │           │   │   ├── ExistEmailException.java
-    │       │   │           │   │   ├── NotFoundException.java
-    │       │   │           │   │   ├── UnauthorizedException.java
-    │       │   │           │   │   └── handler/
-    │       │   │           │   │       ├── CustomAccessDeniedHandler.java
-    │       │   │           │   │       ├── CustomAuthenticationEntryPoint.java
-    │       │   │           │   │       └── GlobalExceptionHandler.java
-    │       │   │           │   ├── repository/
-    │       │   │           │   │   ├── ActivityAnalProjection.java
-    │       │   │           │   │   ├── AnalyticsRepository.java
-    │       │   │           │   │   ├── AppEventRepository.java
-    │       │   │           │   │   ├── ForgettingStatsProjection.java
-    │       │   │           │   │   ├── SolvedTaskHistoryProjection.java
-    │       │   │           │   │   ├── SolvedTaskRepository.java
-    │       │   │           │   │   ├── TaskRepository.java
-    │       │   │           │   │   ├── UserRepository.java
-    │       │   │           │   │   ├── VariantAnswerRepository.java
-    │       │   │           │   │   ├── VariantRepository.java
-    │       │   │           │   │   ├── VariantSubmissionRepository.java
-    │       │   │           │   │   └── WeaknessStatsProjection.java
-    │       │   │           │   └── service/
-    │       │   │           │       ├── AdminServiceLink.java
-    │       │   │           │       ├── AnalyticsService.java
-    │       │   │           │       ├── AuthService.java
-    │       │   │           │       ├── CheckService.java
-    │       │   │           │       ├── FipiPipelineService.java
-    │       │   │           │       ├── MailService.java
-    │       │   │           │       ├── StatsService.java
-    │       │   │           │       ├── TaskExportService.java
-    │       │   │           │       ├── TaskImportService.java
-    │       │   │           │       ├── TaskService.java
-    │       │   │           │       ├── UserService.java
-    │       │   │           │       ├── VariantService.java
-    │       │   │           │       ├── VkAuthService.java
-    │       │   │           │       ├── VkOAuthService.java
-    │       │   │           │       └── impl/
-    │       │   │           │           ├── AnalyticsServiceImpl.java
-    │       │   │           │           ├── AuthServiceImpl.java
-    │       │   │           │           ├── CheckServiceImpl.java
-    │       │   │           │           ├── FipiPipelineServiceImpl.java
-    │       │   │           │           ├── MailServiceImpl.java
-    │       │   │           │           ├── ReshuEgeParserService.java
-    │       │   │           │           ├── StatsServiceImpl.java
-    │       │   │           │           ├── TaskExportServiceImpl.java
-    │       │   │           │           ├── TaskImportServiceImpl.java
-    │       │   │           │           ├── TaskServiceImpl.java
-    │       │   │           │           ├── UserServiceImpl.java
-    │       │   │           │           ├── VariantServiceImpl.java
-    │       │   │           │           └── VkOAuthServiceImpl.java
-    │       │   │           └── garb/
-    │       │   │               ├── FipiParserFinalBoss.java
-    │       │   │               ├── GroqSolver.java
-    │       │   │               ├── OllamaSolver.java
-    │       │   │               ├── OpenRouterSolver.java
-    │       │   │               ├── RulesKnowledgeBase.java
-    │       │   │               ├── SdamGiaParser.java
-    │       │   │               ├── fipi/
-    │       │   │               │   ├── FipiAnswerChecker.java
-    │       │   │               │   ├── FipiSolveJob.java
-    │       │   │               │   └── FipiToPostgres.java
-    │       │   │               ├── mather/
-    │       │   │               │   └── FipiSdamgiaMatcherExact.java
-    │       │   │               └── sdamGia/
-    │       │   │                   └── SdamGiaToPostgres.java
+    │       │   │           └── ege/
+    │       │   │               ├── EgeApplication.java
+    │       │   │               ├── aspect/
+    │       │   │               │   ├── TrackEvent.java
+    │       │   │               │   └── TrackEventAspect.java
+    │       │   │               ├── component/
+    │       │   │               │   ├── TaskTypeRegistry.java
+    │       │   │               │   ├── cache/
+    │       │   │               │   │   ├── TaskExternalIdCache.java
+    │       │   │               │   │   ├── TaskIdCache.java
+    │       │   │               │   │   ├── UserProgressCache.java
+    │       │   │               │   │   └── VkOAuthCache.java
+    │       │   │               │   ├── manadgment/
+    │       │   │               │   │   └── AdminBootstrapRunner.java
+    │       │   │               │   ├── mapper/
+    │       │   │               │   │   └── TaskDtoMapper.java
+    │       │   │               │   └── security/
+    │       │   │               │       ├── CredentialGenerator.java
+    │       │   │               │       ├── EmailVerify.java
+    │       │   │               │       ├── JwtAuthenticationFilter.java
+    │       │   │               │       ├── JwtService.java
+    │       │   │               │       ├── RefreshTokenService.java
+    │       │   │               │       └── SecurityConfig.java
+    │       │   │               ├── config/
+    │       │   │               │   ├── CorsConfig.java
+    │       │   │               │   ├── CorsConfigProd.java
+    │       │   │               │   ├── JacksonConfig.java
+    │       │   │               │   ├── OpenApiConfig.java
+    │       │   │               │   ├── RedisConfig.java
+    │       │   │               │   ├── RestClientConfig.java
+    │       │   │               │   └── VkProperties.java
+    │       │   │               ├── controller/
+    │       │   │               │   ├── AdminController.java
+    │       │   │               │   ├── AnalyticsController.java
+    │       │   │               │   ├── AuthController.java
+    │       │   │               │   ├── CheckController.java
+    │       │   │               │   ├── EgeTaskController.java
+    │       │   │               │   ├── FipiController.java
+    │       │   │               │   ├── OgeTaskController.java
+    │       │   │               │   ├── StatsController.java
+    │       │   │               │   ├── UserController.java
+    │       │   │               │   ├── VariantController.java
+    │       │   │               │   └── VkIdController.java
+    │       │   │               ├── dto/
+    │       │   │               │   ├── request/
+    │       │   │               │   │   ├── ActivityAnal.java
+    │       │   │               │   │   ├── CheckPreservationRequestDto.java
+    │       │   │               │   │   ├── FipiLoadRequestDto.java
+    │       │   │               │   │   ├── LoadLinkDto.java
+    │       │   │               │   │   ├── RequestDto.java
+    │       │   │               │   │   ├── user/
+    │       │   │               │   │   │   ├── ConUserDto.java
+    │       │   │               │   │   │   ├── EmailRequest.java
+    │       │   │               │   │   │   ├── LoginRequestDto.java
+    │       │   │               │   │   │   └── UpdateProfileDto.java
+    │       │   │               │   │   └── variant/
+    │       │   │               │   │       ├── VariantGenerateRequestDto.java
+    │       │   │               │   │       ├── VariantSubmitRequestDto.java
+    │       │   │               │   │       ├── VariantTaskRequestDto.java
+    │       │   │               │   │       ├── VariantTaskResultDto.java
+    │       │   │               │   │       └── VariantTaskSubmitDto.java
+    │       │   │               │   ├── response/
+    │       │   │               │   │   ├── AuthResponseDto.java
+    │       │   │               │   │   ├── AuthResponseDtoWithDetails.java
+    │       │   │               │   │   ├── ErrorResponse.java
+    │       │   │               │   │   ├── EventCountDto.java
+    │       │   │               │   │   ├── EventStatsDto.java
+    │       │   │               │   │   ├── FipiTaskDto.java
+    │       │   │               │   │   ├── SolvedTaskHistoryDto.java
+    │       │   │               │   │   ├── TaskDto.java
+    │       │   │               │   │   ├── TasksStats.java
+    │       │   │               │   │   ├── TaskStatsProjection.java
+    │       │   │               │   │   ├── VariantHistoryItemDto.java
+    │       │   │               │   │   ├── VariantResponseDto.java
+    │       │   │               │   │   ├── VariantResultDto.java
+    │       │   │               │   │   └── analytics/
+    │       │   │               │   │       ├── ForgettingDto.java
+    │       │   │               │   │       ├── ForgettingMasteringDto.java
+    │       │   │               │   │       ├── MasteringDto.java
+    │       │   │               │   │       ├── ProgressDto.java
+    │       │   │               │   │       └── TaskDtoForAnal.java
+    │       │   │               │   └── vk/
+    │       │   │               │       ├── VkInitLoginDto.java
+    │       │   │               │       ├── VkTokenResponse.java
+    │       │   │               │       ├── VkUserInfo.java
+    │       │   │               │       └── VkUserInfoResponse.java
+    │       │   │               ├── entity/
+    │       │   │               │   ├── AppEventEntity.java
+    │       │   │               │   ├── SolvedTaskEntity.java
+    │       │   │               │   ├── TaskEntity.java
+    │       │   │               │   ├── UserEntity.java
+    │       │   │               │   ├── VariantAnswerEntity.java
+    │       │   │               │   ├── VariantEntity.java
+    │       │   │               │   ├── VariantSubmissionEntity.java
+    │       │   │               │   └── VkUserInfo.java
+    │       │   │               ├── enums/
+    │       │   │               │   ├── ActivityEnum.java
+    │       │   │               │   ├── AppEventType.java
+    │       │   │               │   ├── AuthProvider.java
+    │       │   │               │   ├── EgeRussianTask.java
+    │       │   │               │   ├── MasteryStatusEnum.java
+    │       │   │               │   └── OgeRussianTask.java
+    │       │   │               ├── ex/
+    │       │   │               │   ├── ExistEmailException.java
+    │       │   │               │   ├── NotFoundException.java
+    │       │   │               │   ├── UnauthorizedException.java
+    │       │   │               │   └── handler/
+    │       │   │               │       ├── CustomAccessDeniedHandler.java
+    │       │   │               │       ├── CustomAuthenticationEntryPoint.java
+    │       │   │               │       └── GlobalExceptionHandler.java
+    │       │   │               ├── repository/
+    │       │   │               │   ├── ActivityAnalProjection.java
+    │       │   │               │   ├── AnalyticsRepository.java
+    │       │   │               │   ├── AppEventRepository.java
+    │       │   │               │   ├── ForgettingStatsProjection.java
+    │       │   │               │   ├── SolvedTaskHistoryProjection.java
+    │       │   │               │   ├── SolvedTaskRepository.java
+    │       │   │               │   ├── TaskRepository.java
+    │       │   │               │   ├── UserRepository.java
+    │       │   │               │   ├── VariantAnswerRepository.java
+    │       │   │               │   ├── VariantRepository.java
+    │       │   │               │   ├── VariantSubmissionRepository.java
+    │       │   │               │   └── WeaknessStatsProjection.java
+    │       │   │               └── service/
+    │       │   │                   ├── AdminServiceLink.java
+    │       │   │                   ├── AnalyticsService.java
+    │       │   │                   ├── AuthService.java
+    │       │   │                   ├── CheckService.java
+    │       │   │                   ├── FipiPipelineService.java
+    │       │   │                   ├── MailService.java
+    │       │   │                   ├── StatsService.java
+    │       │   │                   ├── TaskExportService.java
+    │       │   │                   ├── TaskImportService.java
+    │       │   │                   ├── TaskService.java
+    │       │   │                   ├── UserService.java
+    │       │   │                   ├── VariantService.java
+    │       │   │                   ├── VkAuthService.java
+    │       │   │                   ├── VkOAuthService.java
+    │       │   │                   └── impl/
+    │       │   │                       ├── AnalyticsServiceImpl.java
+    │       │   │                       ├── AuthServiceImpl.java
+    │       │   │                       ├── CheckServiceImpl.java
+    │       │   │                       ├── FipiPipelineServiceImpl.java
+    │       │   │                       ├── MailServiceImpl.java
+    │       │   │                       ├── ReshuEgeParserService.java
+    │       │   │                       ├── StatsServiceImpl.java
+    │       │   │                       ├── TaskExportServiceImpl.java
+    │       │   │                       ├── TaskImportServiceImpl.java
+    │       │   │                       ├── TaskServiceImpl.java
+    │       │   │                       ├── UserServiceImpl.java
+    │       │   │                       ├── VariantServiceImpl.java
+    │       │   │                       └── VkOAuthServiceImpl.java
     │       │   └── resources/
     │       │       ├── application.properties
     │       │       ├── banner.txt
@@ -189,6 +174,13 @@ Directory structure:
     │       │               └── db.changelog-master.yaml
     │       └── test/
     │           └── java/
+    │               ├── com/
+    │               │   └── B0cka/
+    │               │       └── ege/
+    │               │           └── analytics/
+    │               │               └── AnalyticsRepositoryTest.java
+    │               ├── db/
+    │               │   └── PostgresContainerHolder.java
     │               └── service/
     │                   ├── AnalyticsServiceImplTest.java
     │                   ├── AuthServiceImplTests.java
@@ -606,6 +598,23 @@ FILE: gia-core/pom.xml
         </dependency>
 
         <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>postgresql</artifactId>
+            <scope>test</scope>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-testcontainers</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+
+        <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-webflux</artifactId>
         </dependency>
@@ -633,28 +642,6 @@ FILE: gia-core/pom.xml
         </dependency>
 
         <dependency>
-            <groupId>org.jsoup</groupId>
-            <artifactId>jsoup</artifactId>
-            <version>1.21.2</version>
-        </dependency>
-
-        <dependency>
-            <groupId>org.seleniumhq.selenium</groupId>
-            <artifactId>selenium-java</artifactId>
-            <version>4.16.1</version>
-        </dependency>
-        <dependency>
-            <groupId>io.github.bonigarcia</groupId>
-            <artifactId>webdrivermanager</artifactId>
-            <version>5.6.2</version>
-        </dependency>
-        <dependency>
-            <groupId>com.squareup.okhttp3</groupId>
-            <artifactId>okhttp</artifactId>
-            <version>4.12.0</version>
-        </dependency>
-
-        <dependency>
             <groupId>com.fasterxml.jackson.core</groupId>
             <artifactId>jackson-databind</artifactId>
             <version>2.17.2</version>
@@ -671,7 +658,6 @@ FILE: gia-core/pom.xml
             <groupId>org.springdoc</groupId>
             <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
             <version>2.3.0</version>
-
         </dependency>
 
         <dependency>
@@ -726,6 +712,8 @@ FILE: gia-core/pom.xml
             <scope>test</scope>
         </dependency>
 
+
+
     </dependencies>
     <build>
         <plugins>
@@ -753,9 +741,22 @@ FILE: gia-core/pom.xml
     </build>
 
     <properties>
+        <testcontainers.version>1.20.4</testcontainers.version>
         <java.version>21</java.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>org.testcontainers</groupId>
+                <artifactId>testcontainers-bom</artifactId>
+                <version>${testcontainers.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
 
 </project>
 
@@ -4422,7 +4423,7 @@ public interface AnalyticsRepository extends JpaRepository<TaskEntity, Long>  {
                 t.grade,
                 t.subject,
                 st.correct,
-                st.answered_at
+                st.solved_at AS answered_at
             FROM solved_tasks st
             JOIN ege_tasks t ON t.id = st.task_id
             WHERE st.user_id = :userId
@@ -4478,7 +4479,7 @@ public interface AnalyticsRepository extends JpaRepository<TaskEntity, Long>  {
 
     @Query(value = """
         WITH all_attempts AS (
-            SELECT st.answered_at
+            SELECT st.solved_at AS answered_at
             FROM solved_tasks st
             JOIN ege_tasks t ON t.id = st.task_id
             WHERE st.user_id = :userId AND st.myself = true
@@ -4503,7 +4504,7 @@ public interface AnalyticsRepository extends JpaRepository<TaskEntity, Long>  {
 
     @Query(value = """
         WITH all_attempts AS (
-            SELECT st.answered_at
+            SELECT st.solved_at AS answered_at
             FROM solved_tasks st
             JOIN ege_tasks t ON t.id = st.task_id
             WHERE st.user_id = :userId AND st.myself = true
@@ -4531,7 +4532,7 @@ public interface AnalyticsRepository extends JpaRepository<TaskEntity, Long>  {
 
     @Query(value = """
         WITH all_attempts AS (
-            SELECT st.answered_at
+            SELECT st.solved_at AS answered_at
             FROM solved_tasks st
             JOIN ege_tasks t ON t.id = st.task_id
             WHERE st.user_id = :userId AND st.myself = true
@@ -7003,2242 +7004,6 @@ public class VkOAuthServiceImpl implements VkOAuthService {
 
 
 ================================================
-FILE: gia-core/src/main/java/com/B0cka/garb/FipiParserFinalBoss.java
-================================================
-//package com.B0cka.garb;
-//
-//import io.github.bonigarcia.wdm.WebDriverManager;
-//import org.openqa.selenium.By;
-//import org.openqa.selenium.JavascriptExecutor;
-//import org.openqa.selenium.WebDriver;
-//import org.openqa.selenium.WebElement;
-//import org.openqa.selenium.chrome.ChromeDriver;
-//import org.openqa.selenium.chrome.ChromeOptions;
-//import org.openqa.selenium.support.ui.ExpectedConditions;
-//import org.openqa.selenium.support.ui.WebDriverWait;
-//
-//import java.time.Duration;
-//import java.util.ArrayList;
-//import java.util.List;
-//import java.util.concurrent.CompletableFuture;
-//import java.util.concurrent.ExecutorService;
-//import java.util.concurrent.Executors;
-//
-//public class FipiParserFinalBoss {
-//
-//    // 🔥 КОЛИЧЕСТВО ПОТОКОВ (Для CPU ставь 2 или 3. Больше - комп может зависнуть)
-//    private static final int THREAD_COUNT = 1;
-//
-//    public static void main(String[] args) {
-//        // Создаем пул потоков
-//        ExecutorService executor = Executors.newFixedThreadPool(THREAD_COUNT);
-//
-//        WebDriverManager.chromedriver().setup();
-//        ChromeOptions options = new ChromeOptions();
-//        options.addArguments("--disable-blink-features=AutomationControlled");
-//
-//        WebDriver driver = new ChromeDriver(options);
-//
-//        try {
-//            String url = "https://ege.fipi.ru/bank/index.php?proj=AF0ED3F2557F8FFC4C06F80B6803FD26";
-//            System.out.println("🚀 Загружаю ФИПИ... (Потоков: " + THREAD_COUNT + ")");
-//            driver.get(url);
-//
-//            WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(20));
-//            wait.until(ExpectedConditions.presenceOfElementLocated(By.id("questions_container")));
-//
-//            int currentPage = 1;
-//            boolean hasNextPage = true;
-//
-//            while (hasNextPage) {
-//                System.out.println("\n--- Страница " + currentPage + " ---");
-//                long startTime = System.currentTimeMillis();
-//
-//                // 1. Сначала работает Selenium (в одном потоке)
-//                switchToQuestionsContext(driver, wait);
-//                List<WebElement> blocks = driver.findElements(By.className("qblock"));
-//
-//                // Собираем данные в память, чтобы освободить Selenium
-//                List<TaskData> tasksOnPage = new ArrayList<>();
-//
-//                for (WebElement block : blocks) {
-//                    try {
-//                        String rawId = block.getAttribute("id");
-//                        String cleanId = (rawId != null && rawId.startsWith("q")) ? rawId.substring(1) : rawId;
-//
-//                        String questionText = "[Текст не найден]";
-//                        try {
-//                            questionText = block.findElement(By.className("cell_0")).getText().trim();
-//                            questionText = questionText.replace("\n", " ").replace("\r", " ");
-//                        } catch (Exception e) {}
-//
-//                        tasksOnPage.add(new TaskData(cleanId, questionText));
-//                    } catch (Exception e) {
-//                        System.err.println("Ошибка при чтении блока HTML: " + e.getMessage());
-//                    }
-//                }
-//
-//                System.out.println("📥 Считано заданий: " + tasksOnPage.size() + ". Запускаю обработку...");
-//
-//                // 2. Теперь запускаем многопоточность для AI
-//                List<CompletableFuture<Void>> futures = new ArrayList<>();
-//
-//                for (TaskData task : tasksOnPage) {
-//                    CompletableFuture<Void> future = CompletableFuture.runAsync(() -> {
-//                        processTask(task);
-//                    }, executor);
-//                    futures.add(future);
-//                }
-//
-//                // Ждем завершения всех потоков на этой странице
-//                CompletableFuture.allOf(futures.toArray(new CompletableFuture[0])).join();
-//
-//                long duration = (System.currentTimeMillis() - startTime) / 1000;
-//                System.out.println("⏱️ Страница обработана за " + duration + " сек.");
-//
-//                // 3. Листаем страницу (Снова Selenium)
-//                driver.switchTo().defaultContent();
-//                int nextPage = currentPage + 1;
-//                String xpath = "//li[contains(@class, 'button') and @p='" + nextPage + "']";
-//                List<WebElement> buttons = driver.findElements(By.xpath(xpath));
-//
-//                if (buttons.isEmpty()) {
-//                    System.out.println("🏁 Кнопка " + nextPage + " не найдена. Парсинг завершен.");
-//                    hasNextPage = false;
-//                    break;
-//                }
-//
-//                WebElement nextButton = buttons.get(0);
-//                ((JavascriptExecutor) driver).executeScript("arguments[0].scrollIntoView({block: 'center'});", nextButton);
-//                ((JavascriptExecutor) driver).executeScript("arguments[0].click();", nextButton);
-//
-//                Thread.sleep(2000);
-//                currentPage++;
-//            }
-//
-//        } catch (Exception e) {
-//            e.printStackTrace();
-//        } finally {
-//            System.out.println("🏁 Программа завершена.");
-//            executor.shutdown(); // Обязательно останавливаем потоки
-//            driver.quit();
-//        }
-//    }
-//
-//    // Метод, который выполняется в отдельном потоке
-//    private static void processTask(TaskData task) {
-//        try {
-//            TaskType type = TaskType.detect(task.text);
-//            String aiAnswer = "---";
-//
-//            if (type != TaskType.UNKNOWN && type != TaskType.TASK_TEXT) {
-//                // System.out.print("."); // Индикатор работы (можно убрать)
-//                aiAnswer = GroqSolver.solve(type, task.text);
-//
-//                if (aiAnswer != null) {
-//                    aiAnswer = aiAnswer.replace("\n", " ").replace("\r", "").trim();
-//                }
-//            }
-//
-//            // Синхронизированный вывод, чтобы строки в консоли не наезжали друг на друга
-//            printResult(task.id, type.getTitle(), aiAnswer, task.text);
-//
-//        } catch (Exception e) {
-//            System.err.println("Error processing task " + task.id + ": " + e.getMessage());
-//        }
-//    }
-//
-//    private static synchronized void printResult(String id, String typeTitle, String answer, String text) {
-//        System.out.println(String.format("ID %-6s | DIR %-20s | AI %-15s | ? %s",
-//                id,
-//                typeTitle,
-//                (answer.length() > 15 ? answer.substring(0, 15) + ".." : answer),
-//                (text.length() > 40 ? text.substring(0, 40) + "..." : text)
-//        ));
-//    }
-//
-//    private static void switchToQuestionsContext(WebDriver driver, WebDriverWait wait) {
-//        driver.switchTo().defaultContent();
-//        List<WebElement> frames = driver.findElements(By.id("questions_container"));
-//        if (!frames.isEmpty()) {
-//            driver.switchTo().frame(frames.get(0));
-//            try {
-//                wait.until(ExpectedConditions.presenceOfElementLocated(By.className("qblock")));
-//            } catch (Exception e) {}
-//        } else {
-//            System.out.println("Фрейм questions_container не найден, ищем в корне...");
-//        }
-//    }
-//
-//    // Простой класс для хранения данных (чтобы передать в поток)
-//    public static class TaskData {
-//        public String externalId;
-//        String id;
-//        String text;
-//        public TaskData(String id, String text) { this.id = id; this.text = text; }
-//    }
-//
-//    // Твой Enum (Я немного оптимизировал порядок проверок)
-//    public enum TaskType {
-//        // Сначала проверяем сложные и уникальные
-//        TASK_8("Синтаксис (8)", List.of("грамматические ошибки", "установите соответствие")),
-//        TASK_26("Рецензия (26)", List.of("рецензия", "тропы", "средство выразительности")),
-//        TASK_4("Ударения (4)", List.of("постановке ударения", "ударный гласный")),
-//        TASK_5("Паронимы (5)", List.of("пароним")),
-//        TASK_6("Лексика (6)", List.of("исключите лишнее", "замените неверно")),
-//        TASK_7("Морфология (7)", List.of("формы слова")),
-//        TASK_24("Фразеологизмы (24)", List.of("фразеологизм")),
-//
-//        // Потом пунктуация (частая)
-//        TASK_16_21("Пунктуация (16-21)", List.of("знаки препинания", "запятые", "двоеточие", "тире")),
-//
-//        // В конце орфография (чтобы не путать с другими)
-//        TASK_13("НЕ / НИ (13)", List.of("не с выделенным", "не со словом")),
-//        TASK_14("Слитно/Раздельно (14)", List.of("оба выделенных", "слитно", "через дефис")),
-//        TASK_15("Н и НН (15)", List.of("НН", "одна буква Н")),
-//        TASK_9_12("Корни/Суф/Прист (9-12)", List.of("пропущена одна", "одного ряда")),
-//
-//        TASK_TEXT("Текст", List.of("прочитайте текст", "выполните задания")),
-//        UNKNOWN("ХЗ что это", List.of());
-//
-//        private final String title;
-//        private final List<String> keywords;
-//
-//        TaskType(String title, List<String> keywords) {
-//            this.title = title;
-//            this.keywords = keywords;
-//        }
-//        public String getTitle() { return title; }
-//        public static TaskType detect(String questionText) {
-//            if (questionText == null) return UNKNOWN;
-//            String lower = questionText.toLowerCase();
-//            for (TaskType type : values()) {
-//                for (String k : type.keywords) {
-//                    if (lower.contains(k.toLowerCase())) return type;
-//                }
-//            }
-//            return UNKNOWN;
-//        }
-//    }
-//}
-
-
-================================================
-FILE: gia-core/src/main/java/com/B0cka/garb/GroqSolver.java
-================================================
-//package com.B0cka.garb;
-//
-//import com.google.gson.*;
-//import java.net.URI;
-//import java.net.http.*;
-//import java.nio.charset.StandardCharsets;
-//import java.time.Duration;
-//import java.util.List;
-//
-//public class GroqSolver {
-//
-//    private static final String API_URL = "https://api.groq.com/openai/v1/chat/completions";
-//    private static final String API_KEY = System.getenv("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"); // без явного ключа
-//
-//    private static final List<String> MODELS = List.of(
-//            "llama-3.1-70b-versatile",
-//            "openai/gpt-oss-120b",
-//            "llama-3.1-8b-instant"
-//    );
-//
-//    private static final HttpClient client = HttpClient.newBuilder()
-//            .connectTimeout(Duration.ofSeconds(30))
-//            .build();
-//
-//    private static final Gson gson = new Gson();
-//
-//    public static String solve(FipiParserFinalBoss.TaskType type, String text) {
-//        String userPrompt = buildPrompt(type, text);
-//
-//        for (String model : MODELS) {
-//            try {
-//                String answer = callGroq(model, userPrompt);
-//                if (answer != null && !answer.isBlank())
-//                    return format(answer);
-//            } catch (Exception ignored) {}
-//        }
-//        return "ERROR";
-//    }
-//
-//    private static String callGroq(String model, String user) throws Exception {
-//        JsonObject body = new JsonObject();
-//        JsonArray messages = new JsonArray();
-//        messages.add(msg("user", user));
-//        body.add("messages", messages);
-//
-//        // 2. Добавляем ВСЕ параметры из вашего JSON запроса
-//        body.addProperty("model", model);
-//        body.addProperty("temperature", 1);
-//        body.addProperty("max_completion_tokens", 8192); // Внимание: некоторые API требуют max_tokens
-//        body.addProperty("top_p", 1);
-//        body.addProperty("stream", false);
-//        body.addProperty("reasoning_effort", "medium"); // Параметр для o1-like моделей
-//        body.add("stop", JsonNull.INSTANCE);
-//
-//        HttpRequest req = HttpRequest.newBuilder()
-//                .uri(URI.create(API_URL))
-//                .header("Content-Type", "application/json")
-//                .header("Authorization", "Bearer " + API_KEY)
-//                .POST(HttpRequest.BodyPublishers.ofString(gson.toJson(body), StandardCharsets.UTF_8))
-//                .build();
-//
-//        HttpResponse<String> resp = client.send(req, HttpResponse.BodyHandlers.ofString());
-//        if (resp.statusCode() != 200) throw new RuntimeException(resp.body());
-//
-//        JsonObject json = JsonParser.parseString(resp.body()).getAsJsonObject();
-//        return json.getAsJsonArray("choices")
-//                .get(0).getAsJsonObject()
-//                .getAsJsonObject("message")
-//                .get("content").getAsString();
-//    }
-//
-//    private static JsonObject msg(String role, String content) {
-//        JsonObject o = new JsonObject();
-//        o.addProperty("role", role);
-//        o.addProperty("content", content);
-//        return o;
-//    }
-//
-//    private static String buildPrompt(FipiParserFinalBoss.TaskType type, String text) {
-//        return switch (type) {
-//            case TASK_4 -> RulesKnowledgeBase.ORTHOEPY_DICT + "\nВыпиши слово с ошибкой.\n" + text;
-//            case TASK_5 -> RulesKnowledgeBase.PARONYMS_DICT + "\nЗамени неверный пароним.\n" + text;
-//            case TASK_24 -> RulesKnowledgeBase.PHRASEOLOGY_DICT + "\nВыпиши фразеологизм.\n" + text;
-//            case TASK_16_21, TASK_9_12, TASK_13, TASK_14, TASK_15 -> "Напиши ТОЛЬКО цифры-ответы.\n" + text;
-//            default -> "Ответь кратко.\n" + text;
-//        };
-//    }
-//
-//    private static String format(String raw) {
-//        raw = raw.replace("*", "").trim();
-//        if (raw.matches(".*\\d.*"))
-//            return raw.replaceAll("\\D", "");
-//        return raw.replaceAll("[^а-яА-ЯёЁ]", "").toUpperCase();
-//    }
-//}
-
-
-
-================================================
-FILE: gia-core/src/main/java/com/B0cka/garb/OllamaSolver.java
-================================================
-//package com.B0cka.garb;
-//
-//import com.google.gson.Gson;
-//import com.google.gson.JsonObject;
-//
-//import java.net.URI;
-//import java.net.http.HttpClient;
-//import java.net.http.HttpRequest;
-//import java.net.http.HttpResponse;
-//import java.nio.charset.StandardCharsets;
-//import java.time.Duration;
-//
-//public class OllamaSolver {
-//
-//    // Твоя модель
-//    private static final String MODEL = "yandex/YandexGPT-5-Lite-8B-instruct-GGUF:latest";
-//    private static final String OLLAMA_URL = "http://localhost:11434/api/generate";
-//
-//    private static final Gson gson = new Gson();
-//    private static final HttpClient client = HttpClient.newBuilder()
-//            .connectTimeout(Duration.ofSeconds(45)) // Чуть увеличил тайм-аут
-//            .build();
-//
-//    public static String solve(FipiParserFinalBoss.TaskType type, String questionText) {
-//        try {
-//            String instruction = "Ты эксперт ЕГЭ. Твоя цель - дать верный ответ.";
-//            String taskContext = "";
-//            int maxTokens = 20;
-//
-//            switch (type) {
-//                case TASK_4:
-//                    taskContext = RulesKnowledgeBase.ORTHOEPY_DICT +
-//                            "\n\nЗадание: Выпиши слово с ошибкой. Ответ - одно слово.\n";
-//                    break;
-//                case TASK_5:
-//                    taskContext = RulesKnowledgeBase.PARONYMS_DICT +
-//                            "\n\nЗадание: Замени неверный пароним. Ответ - одно верное слово.\n";
-//                    break;
-//                case TASK_24:
-//                    taskContext = RulesKnowledgeBase.PHRASEOLOGY_DICT +
-//                            "\n\nЗадание: Выпиши фразеологизм в той форме, в которой он в тексте.\n";
-//                    maxTokens = 50;
-//                    break;
-//
-//                case TASK_16_21:
-//                case TASK_9_12:
-//                case TASK_13:
-//                case TASK_14:
-//                case TASK_15:
-//                    instruction = "Ты решаешь тест ЕГЭ. Из предложенных цифр выбери ТОЛЬКО те, которые являются правильным ответом.";
-//                    taskContext = "Задание: Напиши только цифры-ответы (слитно, без пробелов и запятых). Не переписывай все цифры из текста! Пример ответа: 124\n";
-//                    maxTokens = 10;
-//                    break;
-//
-//                default:
-//                    taskContext = "Реши задание. Напиши ТОЛЬКО ответ.\n";
-//                    break;
-//            }
-//
-//            String finalPrompt = instruction + "\n" + taskContext +
-//                    "\nТекст задания:\n" + questionText + "\n\nОтвет:";
-//
-//            JsonObject payload = new JsonObject();
-//            payload.addProperty("model", MODEL);
-//            payload.addProperty("prompt", finalPrompt);
-//            payload.addProperty("stream", false);
-//
-//            JsonObject options = new JsonObject();
-//            options.addProperty("temperature", 0.1);
-//            options.addProperty("num_predict", maxTokens);
-//            options.addProperty("repeat_penalty", 1.2);
-//            payload.add("options", options);
-//
-//            HttpRequest request = HttpRequest.newBuilder()
-//                    .uri(URI.create(OLLAMA_URL))
-//                    .header("Content-Type", "application/json")
-//                    .POST(HttpRequest.BodyPublishers.ofString(gson.toJson(payload), StandardCharsets.UTF_8))
-//                    .build();
-//
-//            HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
-//
-//            if (response.statusCode() == 200) {
-//                JsonObject jsonResponse = gson.fromJson(response.body(), JsonObject.class);
-//                String content = jsonResponse.get("response").getAsString();
-//                return formatToEGE(type, content);
-//            } else {
-//                return "ERROR";
-//            }
-//
-//        } catch (Exception e) {
-//            return "OLLAMA_DOWN";
-//        }
-//    }
-//
-//    private static String formatToEGE(FipiParserFinalBoss.TaskType type, String rawAnswer) {
-//        if (rawAnswer == null || rawAnswer.isEmpty()) return "ERROR";
-//
-//        String clean = rawAnswer.replace("*", "").trim();
-//
-//        // 1. Если есть цифры – это цифровое задание
-//        if (clean.matches(".*\\d.*")) {
-//            String digits = clean.replaceAll("[^0-9]", "");
-//            if (digits.isEmpty()) return "ERROR";
-//
-//            // Ограничение длины, как было
-//            if (digits.length() > 8) return "ERROR_LONG";
-//
-//            // Сортируем и убираем дубликаты – для задач "укажите номера ответов"
-//            char[] arr = digits.toCharArray();
-//            java.util.Arrays.sort(arr);
-//            StringBuilder sb = new StringBuilder();
-//            char prev = 0;
-//            for (char c : arr) {
-//                if (c != prev) {
-//                    sb.append(c);
-//                    prev = c;
-//                }
-//            }
-//            return sb.toString(); // например, "3211" -> "123"
-//        }
-//
-//        // 2. Словесные ответы
-//
-//        // Для фразеологизмов (TASK_24) нужно сохранить несколько слов
-//        if (type == FipiParserFinalBoss.TaskType.TASK_24) {
-//            // Оставляем только русские буквы, пробелы и дефисы
-//            String s = clean.replaceAll("[^А-Яа-яЁё\\s-]", " ");
-//            s = s.replaceAll("\\s+", " ").trim();
-//            return s.toUpperCase(); // ФИПИ к регистру не придирается
-//        }
-//
-//        // Для остальных словесных задач (4,5, местоимения/союзы и т.д.)
-//        // берем ТОЛЬКО первое слово по-русски
-//        java.util.regex.Matcher m =
-//                java.util.regex.Pattern.compile("[А-Яа-яЁё-]+").matcher(clean);
-//        if (m.find()) {
-//            return m.group().toUpperCase();
-//        }
-//
-//        // Ничего подходящего не нашли
-//        return "ERROR";
-//    }
-//}
-
-
-================================================
-FILE: gia-core/src/main/java/com/B0cka/garb/OpenRouterSolver.java
-================================================
-//package com.B0cka.garb;
-//
-//import com.google.gson.Gson;
-//import com.google.gson.JsonArray;
-//import com.google.gson.JsonObject;
-//
-//import java.net.URI;
-//import java.net.http.HttpClient;
-//import java.net.http.HttpRequest;
-//import java.net.http.HttpResponse;
-//import java.nio.charset.StandardCharsets;
-//
-//public class OpenRouterSolver {
-//
-//    // Вставь сюда СВОЙ НОВЫЙ ключ
-//    private static final String API_KEY = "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";
-//    private static final String MODEL = "google/gemma-3-27b-it:free";
-//    private static final Gson gson = new Gson();
-//    private static final HttpClient client = HttpClient.newHttpClient();
-//
-//    public static String solve(FipiParserFinalBoss.TaskType type, String questionText) {
-//        try {
-//            String systemPrompt = "Ты учитель русского языка. Твоя задача — решить задание ЕГЭ.";
-//            String userPrompt = questionText;
-//
-//            switch (type) {
-//                case TASK_4:
-//                    userPrompt = RulesKnowledgeBase.ORTHOEPY_DICT +
-//                            "\n\nЗадание: Выпиши слово с НЕВЕРНЫМ ударением (или по условию). Ищи слово строго в списке выше. " +
-//                            "Ответ должен быть одним словом, как в списке (с правильным ударением или исправленным).\n" + questionText;
-//                    break;
-//
-//                case TASK_5:
-//                    userPrompt = RulesKnowledgeBase.PARONYMS_DICT +
-//                            "\n\nЗадание: Найди в предложении слово, употребленное неверно (пароним). " +
-//                            "Подбери к нему пару из списка выше и запиши ЭТО ПРАВИЛЬНОЕ слово. " +
-//                            "Ответ - одно слово в нужной форме.\n" + questionText;
-//                    break;
-//
-//                case TASK_24: // Фразеологизмы
-//                    userPrompt = RulesKnowledgeBase.PHRASEOLOGY_DICT +
-//                            "\n\nЗадание: Найди в тексте или предложениях фразеологизм, который есть в списке выше. " +
-//                            "Выпиши этот фразеологизм в той форме, в которой он стоит в тексте (или начальной, как просит задание).\n" + questionText;
-//                    break;
-//
-//                default:
-//                    userPrompt = questionText + "\n\nРеши задание ЕГЭ. Напиши ТОЛЬКО сам ответ. Если это слова - пиши их слитно.";
-//                    break;
-//            }
-//
-//            JsonObject payload = new JsonObject();
-//            payload.addProperty("model", MODEL);
-//            payload.addProperty("temperature", 0.1); // Минимальная креативность для точности
-//            payload.addProperty("max_tokens", 64);
-//
-//            JsonArray messages = new JsonArray();
-//
-//            JsonObject sysMsg = new JsonObject();
-//            sysMsg.addProperty("role", "system");
-//            sysMsg.addProperty("content", systemPrompt);
-//            messages.add(sysMsg);
-//
-//            JsonObject userMsg = new JsonObject();
-//            userMsg.addProperty("role", "user");
-//            userMsg.addProperty("content", userPrompt);
-//            messages.add(userMsg);
-//
-//            payload.add("messages", messages);
-//
-//            HttpRequest request = HttpRequest.newBuilder()
-//                    .uri(URI.create("https://openrouter.ai/api/v1/chat/completions"))
-//                    .header("Authorization", "Bearer " + API_KEY)
-//                    .header("Content-Type", "application/json")
-//                    .POST(HttpRequest.BodyPublishers.ofString(gson.toJson(payload), StandardCharsets.UTF_8))
-//                    .build();
-//
-//            HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
-//
-//            if (response.statusCode() == 200) {
-//                JsonObject jsonResponse = gson.fromJson(response.body(), JsonObject.class);
-//                String content = jsonResponse.getAsJsonArray("choices")
-//                        .get(0).getAsJsonObject()
-//                        .getAsJsonObject("message")
-//                        .get("content").getAsString();
-//
-//                String cleanContent = content.trim().replaceAll("^\"|\"$|\\.$", "");
-//                return formatToEGE(cleanContent);
-//            } else {
-//                System.err.println("API Error: " + response.statusCode() + " " + response.body());
-//                return "ERROR";
-//            }
-//
-//        } catch (Exception e) {
-//            e.printStackTrace();
-//            return "EXCEPTION";
-//        }
-//    }
-//    private static String formatToEGE(String rawAnswer) {
-//        if (rawAnswer == null || rawAnswer.equals("ERROR")) return "ERROR";
-//
-//        if (rawAnswer.matches(".*\\d.*")) {
-//            return rawAnswer.replaceAll("[^0-9]", "");
-//        }
-//
-//        return rawAnswer.replaceAll("[^а-яА-ЯёЁ]", "").toUpperCase();
-//    }
-//}
-
-
-
-================================================
-FILE: gia-core/src/main/java/com/B0cka/garb/RulesKnowledgeBase.java
-================================================
-//package com.B0cka.garb;
-//
-//public class RulesKnowledgeBase {
-//
-//    // === ЗАДАНИЕ 4 (УДАРЕНИЯ) ===
-//    public static final String ORTHOEPY_DICT = """
-////        СЛОВАРЬ УДАРЕНИЙ (ВЕРНЫЕ ВАРИАНТЫ):
-////        аэропОрты, бАнты, бОроду, бухгАлтеров, вероисповЕдание, водопровОд, газопровОд, граждАнство,
-////        дефИс, дешевИзна, диспансЕр, договорЁнность, докумЕнт, досУг, еретИк, жалюзИ, знАчимость,
-////        Иксы, каталОг, квартАл, киломЕтр, кОнусов, корЫсть, крАны, кремЕнь (кремнЯ), лЕкторов,
-////        лОктя (локтЕй), лыжнЯ, мЕстностей, намЕрение, нарОст, нЕдруг, недУг, некролОг, нЕнависть,
-////        нефтепровОд, новостЕй, нОгтя (ногтЕй), Отзыв (о книге), отзЫв (посла), Отрочество, партЕр,
-////        портфЕль, пОручни, придАное, призЫв, свЁкла, сирОты, созЫв, сосредототОчение, срЕдства,
-////        стАтуя, столЯр, тамОжня, тОрты, тУфля, цемЕнт, цЕнтнер, цепОчка, шАрфы, шофЁр, экспЕрт.
-////
-////        Имена прилагательные:
-////        вернА, знАчимый, красИвее, красИвейший, кУхонный, ловкА, мозаИчный, оптОвый,
-////        прозорлИвый (прозорлИва), слИвовый.
-////
-////        Глаголы:
-////        бралА, бралАсь, взялА, взялАсь, влилАсь, ворвалАсь, воспринЯть (воспринялА), воссоздалА,
-////        вручИт, гналА, гналАсь, добралА, добралАсь, дождалАсь, дозвонИтся, дозИровать, ждалА,
-////        жилОсь, закУпорить, занЯть (зАнял, занялА), заперлА, запломбировАть, защемИт, звалА,
-////        звонИт, кАшлянуть, клАла, клЕить, крАлась, кровоточИть, лгалА, лилА, лилАсь, навралА,
-////        наделИт, надорвалАсь, назвалАсь, накренИтся, налилА, нарвалА, начАть (нАчал, началА),
-////        обзвонИт, облегчИть (облегчИт), облилАсь, обнялАсь, обогналА, ободралА, ободрИть,
-////        обострИть, одолжИть, озлОбить, оклЕить, окружИт, опОшлить, освЕдомиться, отбылА,
-////        отдалА, откУпорить, отозвалА, отозвалАсь, перезвонИт, перелилА, плодоносИть, пломбировАть,
-////        повторИт, позвалА, позвонИт, полилА, положИть (положИл), понЯть (понялА), послАла,
-////        прибЫть (прИбыл, прибылА), принЯть (прИнял, принялА), рвалА, сверлИт, снялА, совралА,
-////        создалА, сорвалА, сорИт, убралА, углубИть, укрепИт, чЕрпать, щемИт, щЁлкать.
-////
-////        Причастия и деепричастия:
-////        довезЁнный, зАгнутый, зАнятый (занятА), зАпертый, заселЁнный (заселенА), кормЯщий,
-////        кровоточАщий, нажИвший, налИвший, нанЯвшийся, начАвший, нАчатый, низведЁнный,
-////        облегчЁнный, ободрЁнный, обострЁнный, отключЁнный, повторЁнный, поделЁнный,
-////        понЯвший, прИнятый (принятА), приручЁнный, прожИвший, снятА, сОгнутый, углублЁнный.
-////        закУпорив, начАв, начАвшись, отдАв, поднЯв, понЯв, прибЫв, создАв.
-////
-////        Наречия:
-////        вОвремя, дОверху, донЕльзя, дОнизу, дОсуха, зАсветло, зАтемно, красИвее, надОлго, ненадОлго.
-//            """;
-//
-//    // === ЗАДАНИЕ 5 (ПАРОНИМЫ) ===
-//    public static final String PARONYMS_DICT = """
-////        СЛОВАРЬ ПАРОНИМОВ (ВЫБЕРИ ВЕРНЫЙ ИЗ ПАРЫ):
-////        Абонемент – абонент
-////        Авторитарный – авторитетный
-////        Адресант – адресат
-////        Артистический – артистичный
-////        Бедный – бедственный
-////        Безликий – безличный
-////        Безответный – безответственный
-////        Болотистый – болотный
-////        Благодарный – благодарственный
-////        Благотворительный – благотворный
-////        Будний – будничный
-////        Бывалый – бывший – былой
-////        Ванна – ванная
-////        Вдох – вздох
-////        Вековой – вечный
-////        Великий – величавый – величественный
-////        Величие – величина
-////        Возбуждать – побуждать
-////        Восполнить – дополнить – заполнить – наполнить – переполнить – пополнить
-////        Враждебный – вражеский
-////        Выбирать – избирать
-////        Выгода – выгодность
-////        Выдача – отдача – передача – раздача
-////        Выплата – оплата – плата – уплата
-////        Выплатить – заплатить – оплатить – отплатить – уплатить
-////        Вырастить – нарастить – отрастить
-////        Выращивание – наращивание – отращивание
-////        Высокий – высотный
-////        Гарантийный – гарантированный
-////        Гармонический – гармоничный
-////        Глинистый – глиняный
-////        Годичный – годовалый – годовой
-////        Гордость – гордыня
-////        Гуманизм – гуманность
-////        Гуманистический – гуманитарный – гуманный
-////        Двоичный – двойной – двойственный – двоякий – сдвоенный – удвоенный
-////        Действенный – действительный – действующий
-////        Деловитый – деловой – дельный – деляческий
-////        Демократический – демократичный
-////        Дипломант – дипломат
-////        Дипломатический – дипломатичный
-////        Длинный – длительный
-////        Добротный – добрый
-////        Доверительный – доверчивый
-////        Дождевой – дождливый
-////        Драматический – драматичный
-////        Дружеский – дружественный – дружный
-////        Единичный – единственный – единый – одиночный
-////        Желанный – желательный
-////        Жестокий – жёсткий
-////        Жизненный – житейский
-////        Жилищный – жилой
-////        Загородить – огородить – оградить – отгородить – перегородить
-////        Занизить – понизить – снизить
-////        Зачинатель – зачинщик
-////        Звериный – зверский
-////        Звуковой – звучный
-////        Землистый – земляной – земной
-////        Зрительный – зрительский
-////        Изобретательный – изобретательский
-////        Информативный – информационный
-////        Информация – информированность – информационность
-////        Иронический – ироничный
-////        Искусный – искусственный
-////        Исполнительный – исполнительский
-////        Исходный – исходящий
-////        Каменистый – каменный
-////        Комфортабельный – комфортный
-////        Конный – конский
-////        Коренастый – коренной – корневой
-////        Костный – костяной
-////        Красочный – красящий – крашеный
-////        Лакированный – лакировочный – лаковый
-////        Ледовый – ледяной
-////        Лесистый – лесной
-////        Личностный – личный
-////        Микроскопический – микроскопичный
-////        Мороженый – морозильный – морозный
-////        Наблюдательный – наблюдательский
-////        Надеть – одеть
-////        Наличие – наличность
-////        Напоминание – упоминание
-////        Невежа – невежда
-////        Нестерпимый – нетерпеливый – нетерпимый
-////        Неудачный – неудачливый
-////        Обвинённый – обвинительный
-////        Обрывок – отрывок
-////        Обсудить – осудить
-////        Обхватить – охватить
-////        Ограничить – отграничить – разграничить
-////        Оклик – отклик
-////        Опасливый – опасный
-////        Органический – органичный
-////        Отборный – отборочный
-////        Отклонение – уклонение
-////        Отклониться – уклониться
-////        Отличать(-ся) – различать(-ся)
-////        Отличие – различие
-////        Памятливый – памятный
-////        Перетерпеть – претерпеть
-////        Покупательный – покупательский – покупной
-////        Понятливый – понятный
-////        Популистский – популярный
-////        Поступок – проступок
-////        Почтенный – почтительный – почётный
-////        Праздничный – праздный
-////        Практический – практичный
-////        Предоставить – представить
-////        Представительный – представительский
-////        Признанный – признательный
-////        Подделка – поделка – проделка
-////        Продуктивный – продуктовый
-////        Производительность – производство
-////        Производительный – производный – производственный
-////        Просветительский – просвещённый
-////        Публицистический – публицистичный
-////        Пугливый – пуганый
-////        Раздражение – раздражительность
-////        Расчётливый – расчётный
-////        Ритмический – ритмичный
-////        Романтический – романтичный
-////        Складной – складской
-////        Скрытный – скрытый
-////        Словарный – словесный
-////        Сопротивление – сопротивляемость
-////        Соседний – соседский
-////        Сравнимый – сравнительный
-////        Стеклянный – стекольный
-////        Сценический – сценичный
-////        Сытный – сытый
-////        Технический – техничный
-////        Удачливый – удачный
-////        Униженный – унизительный
-////        Хищнический – хищный
-////        Царский – царственный – царствующий
-////        Целый – цельный – целостный
-////        Человечный – человеческий
-////        Экономика – экономия
-////        Экономический – экономичный – экономный
-////        Эстетический – эстетичный
-////        Этический – этичный
-////        Эффективный – эффектный
-////        Эффективность – эффектность
-////        Яблочный – яблоневый
-//        """;
-//
-//    // === ЗАДАНИЕ 24 (ФРАЗЕОЛОГИЗМЫ) ===
-//    // Используется для поиска фразеологизма в тексте
-//    public static final String PHRASEOLOGY_DICT = """
-////        СПИСОК ФРАЗЕОЛОГИЗМОВ (ЕСЛИ В ТЕКСТЕ ЕСТЬ ЧТО-ТО ИЗ ЭТОГО - ВЫПИШИ):
-////        альфа и омега, без оглядки, без устали, без толку, без ума, без царя в голове, без числа,
-////        белая ворона, белый свет, бить ключом, бить через край, бок о бок, более или менее,
-////        более того, болеть душой, большей частью, брать верх, брать в свои руки, брать за горло,
-////        брать себя в руки, броситься в глаза, будь здоров, быть в тени, валиться из рук, вверх дном,
-////        вверх ногами, в глаза не видел, в два счёта, в двух словах, в двух шагах, в добрый час,
-////        вдоль и поперёк, вести себя, вешать голову, взять на заметку, в конечном счёте, в конце концов,
-////        в крайнем случае, в любом случае, в мгновение ока, вместе с тем, во весь дух, во весь рост,
-////        во всяком случае, в один голос, в один миг, водить за нос, во имя, войти в положение,
-////        впиться глазами, воспрянуть духом, во что бы то ни стало, в порядке вещей, в последнее время,
-////        в последнюю очередь, в противном случае, в самый раз, в своё время, в свою очередь, в сердцах,
-////        все до одного, всё в порядке, всё на свете, всё равно, выжимать соки, выше головы, выше сил,
-////        главным образом, глаза в глаза, глаза горят, глаза разбегаются, глазом не моргнул, гнуть спину,
-////        горя не знать, грешным делом, далеко пойти, дать волю, дать урок, делать нечего, дело в шляпе,
-////        дело житейское, день за днём, держать себя в руках, держать ухо востро, днём с огнём,
-////        добро пожаловать, до глубины души, до нитки промокнуть, до сих пор, достать из-под земли,
-////        друг друга, душа болит, душа в душу, душа лежит, души не чаять, душой и телом, едва таскать ноги,
-////        еле дышать, ещё бы, забивать голову, задеть за живое, закидать камнями, заметать следы,
-////        за плечами, играть роль, из конца в конец, изливать душу, изо всех сил, из рук в руки,
-////        иметь в виду, иметь дело, иметь значение, искра божия, испокон веку, конец пришёл,
-////        заговаривать зубы, засучив рукава, затаив дыхание, и так и сяк, как бы то ни было,
-////        как ветром сдуло, как из ведра, как миленький, как назло, как правило, как раз, как следует,
-////        камень на сердце, каши не сваришь, кот наплакал, кровь из носу, кроме того, кто его знает,
-////        кто куда, куда деваться, куда ни шло, лезть в голову, лить слёзы, лицом к лицу, лишь только,
-////        локти кусать, ломать голову, ломать копья, любой ценой, мало ли что, махнуть рукой,
-////        между делом, между прочим, между тем, мёртвая хватка, может быть, на всякий случай,
-////        на край света, на первых порах, на поле брани, направить стопы, на произвол судьбы, на равных,
-////        на самом деле, на своей шкуре, на седьмом небе, на совесть, на точке замерзания, на ходу,
-////        на худой конец, не верить глазам, не в силах, не давать покоя, не ко двору, не иметь понятия,
-////        не по нутру, не подать виду, не по себе, не сводить глаз, несмотря ни на что, нести крест,
-////        нет дела, не чаять души, ни в жизнь, ни в коем случае, никуда не годится, ни с того ни с сего,
-////        один-одинёхонек, одним словом, одно время, опустить руки, остаться в памяти, отвести глаза,
-////        отдавать должное, открывать глаза, от нечего делать, падать духом, пальцем не тронуть,
-////        первым делом, перебегать дорогу, перевести дух, по белу свету, поднять на ноги, подступить к горлу,
-////        под руку, по душе, подумать только, пойти в ход, по крайней мере, по правде, по совести,
-////        поставить крест, пасть духом, представь себе, прежде всего, прийти в голову, прийти в себя,
-////        принять меры, приятного аппетита, проникнуть в душу, пропасть без вести, пуля не берёт,
-////        путаться под ногами, развести руками, раз и навсегда, рано или поздно, речь идёт, рука об руку,
-////        рукой подать, сам не свой, самое большее, сам по себе, сбыть с рук, сверху донизу, свести на нет,
-////        свет клином сошёлся, своими словами, с глазу на глаз, с грехом пополам, с дороги, сидеть на шее,
-////        сидеть сложа руки, скажи на милость, скорее всего, скрепя сердце, слово за слово, сложить оружие,
-////        смотреть в оба, сойти с рук, сойти с ума, сослужить службу, со спокойной душой, спать мёртвым сном,
-////        с первого взгляда, сплошь и рядом, спокойной ночи, с пылу с жару, с рук на руки, стало быть,
-////        с тех пор, стоять насмерть, с чистого листа, так и быть, так или иначе, таким образом,
-////        так сказать, телячьи нежности, тем не менее, то и дело, только что, точка зрения, тут как тут,
-////        уписывал за обе щеки, хлеб насущный, час пик, честно говоря, честное слово, честь по чести,
-////        читать мораль, что есть силы, что и говорить, что касается, что поделаешь, что толку,
-////        чувствовать себя, язык не повернулся.
-//        """;
-//}
-
-
-================================================
-FILE: gia-core/src/main/java/com/B0cka/garb/SdamGiaParser.java
-================================================
-//
-//package com.B0cka.garb;
-//
-//import org.jsoup.Jsoup;
-//import org.jsoup.nodes.Document;
-//import org.jsoup.select.Elements;
-//
-//import java.util.ArrayList;
-//import java.util.List;
-//
-//public class SdamGiaParser {
-//
-//    private static final String COOKIES = "__ddg1_=nOu7DRRQikiJbbF3Hp8d; tmr_lvid=afa900ea05c75d919d13e2b94b791c1e; tmr_lvidTS=1766322110802; _ym_uid=1766322111114094686; _ym_d=1766322111;";
-//    private static final String USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
-//
-//    // Создаем список для хранения ссылок
-//    private static final List<String> URLS = new ArrayList<>();
-//
-//    // Заполняем список при запуске программы
-//    static {
-//        URLS.add("https://rus-ege.sdamgia.ru/test?id=52708724&nt=True&pub=False&print=true"); // 0
-//        URLS.add("https://rus-ege.sdamgia.ru/test?id=52703190&nt=True&pub=False&print=true"); // 1
-//        URLS.add("https://rus-ege.sdamgia.ru/test?id=52708852&nt=True&pub=False&print=true"); // 2
-//        URLS.add("https://rus-ege.sdamgia.ru/test?id=52708883&nt=True&pub=False&print=true"); // 3
-//        URLS.add("https://rus-ege.sdamgia.ru/test?id=52708930&nt=True&pub=False&print=true"); // 4
-//        URLS.add("https://rus-ege.sdamgia.ru/test?id=52708939&nt=True&pub=False&print=true"); // 5
-//        URLS.add("https://rus-ege.sdamgia.ru/test?id=52708952&nt=True&pub=False&print=true"); // 6
-//        URLS.add("https://rus-ege.sdamgia.ru/test?id=52709427&nt=True&pub=False&print=true"); // 7 (Тот самый с ответами)
-//        URLS.add("https://rus-ege.sdamgia.ru/test?id=52709352&nt=True&pub=False&print=true"); // 8
-//        URLS.add("https://rus-ege.sdamgia.ru/test?id=52709370&nt=True&pub=False&print=true"); // 9
-//        URLS.add("https://rus-ege.sdamgia.ru/test?id=52709385&nt=True&pub=False&print=true"); // 10
-//        URLS.add("https://rus-ege.sdamgia.ru/test?id=52709466&nt=True&pub=False&print=true"); // 11
-//        URLS.add("https://rus-ege.sdamgia.ru/test?id=52709479&nt=True&pub=False&print=true"); // 12
-//        URLS.add("https://rus-ege.sdamgia.ru/test?id=52709496&nt=True&pub=False&print=true"); // 13
-//        URLS.add("https://rus-ege.sdamgia.ru/test?id=52709508&nt=True&pub=False&print=true"); // 14
-//        URLS.add("https://rus-ege.sdamgia.ru/test?id=52709517&nt=True&pub=False&print=true"); // 15
-//        URLS.add("https://rus-ege.sdamgia.ru/test?id=52709533&nt=True&pub=False&print=true"); // 16
-//        URLS.add("https://rus-ege.sdamgia.ru/test?id=52709543&nt=True&pub=False&print=true"); // 17
-//        URLS.add("https://rus-ege.sdamgia.ru/test?id=52709562&nt=True&pub=False&print=true"); // 18
-//        URLS.add("https://rus-ege.sdamgia.ru/test?id=52709576&nt=True&pub=False&print=true"); // 19
-//        URLS.add("https://rus-ege.sdamgia.ru/test?id=52709592&nt=True&pub=False&print=true"); // 20 (100 заданий)
-//        URLS.add("https://rus-ege.sdamgia.ru/test?id=52709603&nt=True&pub=False&print=true"); // 21 (72 задания)
-//        URLS.add("https://rus-ege.sdamgia.ru/test?id=52709620&nt=True&pub=False&print=true"); // 22 (31 задание)
-//        URLS.add("https://rus-ege.sdamgia.ru/test?id=52709638&nt=True&pub=False&print=true"); // 23 (62 задания)
-//        URLS.add("https://rus-ege.sdamgia.ru/test?id=52709649&nt=True&pub=False&print=true"); // 24 (62 задания)
-//        URLS.add("https://rus-ege.sdamgia.ru/test?id=52709666&nt=True&pub=False&print=true"); // 25 (62 задания)
-//    }
-//
-//    public static void main(String[] args) {
-//        // ПРИМЕР 1: Запустить только 21-й вариант (индекс 20)
-////        int a = 25;
-////        System.out.println("🏁 Запускаю вариант №" + a);
-////        parseTest(URLS.get(a - 1));
-//
-//        // ПРИМЕР 2: Если захочешь пройтись по ВСЕМ вариантам сразу, раскомментируй это:
-//
-//        for (int i = 0; i < URLS.size(); i++) {
-//            System.out.println("\n\n#############################################");
-//            int c = i + 1;
-//            System.out.println("ЗАПУСК ВАРИАНТА ИНДЕКС: " + c);
-//            System.out.println("#############################################");
-//            parseTest(URLS.get(i));
-//        }
-//
-//    }
-//
-//    // Вся логика парсинга вынесена в отдельный метод
-//    public static void parseTest(String url) {
-//        try {
-//            System.out.println("🚀 ПОДКЛЮЧАЮСЬ: " + url);
-//
-//            Document doc = Jsoup.connect(url)
-//                    .userAgent(USER_AGENT)
-//                    .header("Cookie", COOKIES)
-//                    .maxBodySize(0)
-//                    .timeout(60000)
-//                    .get();
-//
-//            Elements blocks = doc.select(".prob_maindiv");
-//            System.out.println("Найдено заданий: " + blocks.size());
-////
-////            if (blocks.isEmpty()) {
-////                System.out.println("ПУСТО! Скорее всего, протухли COOKIES или сработала защита.");
-////                return;
-////            }
-////
-////            for (Element block : blocks) {
-////                // --- 1. ID задания ---
-////                String realId = "???";
-////                Element numEl = block.selectFirst(".prob_nums a");
-////                if (numEl != null) realId = numEl.text();
-////
-////                // --- 2. Текст перед заданием ---
-////                String bigText = null;
-////                Element bigTextEl = block.selectFirst(".probtext");
-////                if (bigTextEl != null) {
-////                    bigText = cleanText(bigTextEl.text());
-////                }
-////
-////                // --- 3. Текст задания ---
-////                String blockId = block.id();
-////                String num = blockId.replace("maindiv", "");
-////                Element bodyEl = doc.selectFirst("#body" + num);
-////
-////                String qText = "";
-////
-////                if (bodyEl != null) {
-////                    Element clone = bodyEl.clone();
-////                    clone.select(".solution, .probtext, .prob_nums, .minor, .prob_answer").remove();
-////
-////                    // === 8 ЗАДАНИЕ (Таблица) ===
-////                    Element flexTable = clone.selectFirst(".wrap_flex_table");
-////                    if (flexTable != null) {
-////                        StringBuilder task8Builder = new StringBuilder();
-////                        Elements columns = flexTable.select(".wrap_flex_table_col");
-////                        flexTable.remove();
-////
-////                        clone.select("p").prepend("\\n");
-////                        String instruction = cleanText(clone.text());
-////                        if (!instruction.isEmpty()) task8Builder.append(instruction).append("\n\n");
-////
-////                        for (Element col : columns) {
-////                            String colName = cleanText(col.select(".col_name").text());
-////                            task8Builder.append("🔹 ").append(colName).append(":\n");
-////                            Element colContent = col.selectFirst(".col_content");
-////                            if (colContent != null) {
-////                                colContent.select("p").prepend("\n");
-////                                colContent.select("br").append("\n");
-////                                task8Builder.append(cleanText(colContent.text())).append("\n\n");
-////                            }
-////                        }
-////                        qText = task8Builder.toString();
-////                    }
-////                    // === ОБЫЧНЫЕ ЗАДАНИЯ ===
-////                    else {
-////                        clone.select("p").prepend("\\n");
-////                        clone.select("br").append("\\n");
-////                        clone.select(".left_margin").prepend("\\n");
-////                        qText = clone.text();
-////                    }
-////                    qText = cleanText(qText).replace("\\n", "\n").replace("\n ", "\n").trim();
-////                }
-////
-////                // --- 4. Ответ и Пояснение ---
-////                String answer = "❌ Скрыт";
-////                String explanation = "Нет пояснения";
-////
-////                Element answerEl = block.selectFirst(".answer");
-////                if (answerEl != null) {
-////                    answer = cleanText(answerEl.text().replace("Ответ:", ""));
-////                }
-////
-////                Element solEl = block.selectFirst(".solution");
-////                if (solEl != null) {
-////                    if (answerEl == null && solEl.text().contains("Ответ:")) {
-////                        String txt = solEl.text();
-////                        answer = txt.substring(txt.lastIndexOf("Ответ:")).replace("Ответ:", "").trim();
-////                    }
-////
-////                    Element solClone = solEl.clone();
-////                    solClone.select("p").prepend("\\n");
-////                    solClone.select("br").append("\\n");
-////
-////                    String rawSol = solClone.text();
-////                    if (rawSol.contains("Ответ:")) {
-////                        rawSol = rawSol.substring(0, rawSol.lastIndexOf("Ответ:"));
-////                    }
-////
-////                    explanation = cutJunkTheory(rawSol);
-////                }
-////
-////                // --- Вывод ---
-////                if (!qText.isEmpty() && qText.length() > 5) {
-////                    System.out.println("\n--------------------------------------------------");
-////                    System.out.println("🆔 ID: " + realId);
-////
-////                    if (bigText != null) {
-////                        System.out.println("📜 [ТЕКСТ]: " + truncate(bigText, 80));
-////                    }
-////
-////                    System.out.println("[ЗАДАНИЕ]:\n" + qText);
-////                    System.out.println("\n💡 [ПОЯСНЕНИЕ]:\n" + explanation);
-////                    System.out.println("\n✅ [ОТВЕТ]: " + answer);
-////                }
-////            }
-////            System.out.println("\n🎉 ВАРИАНТ ЗАВЕРШЕН!");
-////
-//        } catch (Exception e) {
-//            e.printStackTrace();
-//        }
-//    }
-////
-////    private static String cutJunkTheory(String text) {
-////        if (text == null) return "Нет пояснения";
-////
-////        String clean = cleanText(text).replace("\\n", "\n").replace("\n ", "\n");
-////        String[] stopPhrases = {
-////                "Пример 1:", "Пример 2:", "Правило 1", "Правило 2",
-////                "Примечание для учителей", "Пункт правила",
-////                "8.1.", "8.2.", "8.3.", "8.4.", "8.5.", "8.6.",
-////                "ВВЕДЕНИЕ.", "Приводимые ниже типы ошибок"
-////        };
-////
-////        int cutIndex = clean.length();
-////        boolean found = false;
-////        for (String phrase : stopPhrases) {
-////            int index = clean.indexOf(phrase);
-////            if (index != -1 && index < cutIndex) {
-////                cutIndex = index;
-////                found = true;
-////            }
-////        }
-////        if (found) clean = clean.substring(0, cutIndex);
-////        return clean.trim();
-////    }
-////
-////    private static String cleanText(String text) {
-////        if (text == null) return null;
-////        return text.replace("\u00AD", "").replace("\u00A0", " ").replace("\u200B", "").trim();
-////    }
-////
-////    private static String truncate(String text, int length) {
-////        if (text == null) return "";
-////        String clean = text.replace("\n", " ");
-////        if (clean.length() <= length) return clean;
-////        return clean.substring(0, length) + "...";
-////    }
-//}
-
-
-================================================
-FILE: gia-core/src/main/java/com/B0cka/garb/fipi/FipiAnswerChecker.java
-================================================
-package com.B0cka.garb.fipi;
-
-import io.github.bonigarcia.wdm.WebDriverManager;
-import org.openqa.selenium.*;
-import org.openqa.selenium.chrome.ChromeDriver;
-import org.openqa.selenium.chrome.ChromeOptions;
-import org.openqa.selenium.support.ui.ExpectedConditions;
-import org.openqa.selenium.support.ui.WebDriverWait;
-
-import java.time.Duration;
-
-public class FipiAnswerChecker {
-
-    private static final String FIPI_URL =
-            "https://ege.fipi.ru/bank/index.php?proj=AF0ED3F2557F8FFC4C06F80B6803FD26";
-
-    public static void ref(String taskId, String answer) {
-        WebDriverManager.chromedriver().setup();
-        ChromeOptions options = new ChromeOptions();
-        options.addArguments("--disable-blink-features=AutomationControlled");
-        options.addArguments("--start-maximized");
-
-        WebDriver driver = new ChromeDriver(options);
-        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(15));
-
-        try {
-            boolean ok = checkAnswerOnFipi(driver, wait, taskId, answer);
-            System.out.println("=== РЕЗУЛЬТАТ ===");
-            System.out.println("Задание " + taskId + ", ответ \"" + answer + "\" -> " +
-                    (ok ? "ВЕРНО" : "НЕВЕРНО"));
-
-        } catch (Exception e) {
-            e.printStackTrace();
-        } finally {
-            driver.quit();
-        }
-    }
-
-    public static boolean checkAnswerOnFipi(WebDriver driver,
-                                            WebDriverWait wait,
-                                            String externalId,
-                                            String rawAnswer) throws InterruptedException {
-
-        String answerToSend = normalizeAnswer(rawAnswer);
-
-        // 1. Открываем банк
-        driver.get(FIPI_URL);
-        driver.switchTo().defaultContent();
-
-        // 1.1. Поле "Номер задания" name="qid"
-        WebElement qidInput;
-        try {
-            qidInput = driver.findElement(By.name("qid"));
-        } catch (NoSuchElementException e) {
-            qidInput = null;
-        }
-
-        // если панель закрыта — открываем "Подбор заданий"
-        if (qidInput == null || !qidInput.isDisplayed() || !qidInput.isEnabled()) {
-//            System.out.println("Панель 'Подбор заданий' закрыта, открываю...");
-            WebElement toggle = driver.findElement(
-                    By.cssSelector("span.filter-button-img-link, i.filter-button-arrow"));
-            ((JavascriptExecutor) driver).executeScript("arguments[0].click();", toggle);
-            Thread.sleep(300);
-            qidInput = new WebDriverWait(driver, Duration.ofSeconds(10)).until(
-                    ExpectedConditions.presenceOfElementLocated(By.name("qid"))
-            );
-        }
-
-        // 1.2. Вводим номер задания через JS
-        JavascriptExecutor js = (JavascriptExecutor) driver;
-        js.executeScript(
-                "arguments[0].focus(); arguments[0].value = arguments[1];",
-                qidInput, externalId
-        );
-//        System.out.println("Ввел номер задания: " + externalId);
-
-        // 1.3. Кликаем "НАЙТИ"
-        WebElement findButton = driver.findElement(
-                By.cssSelector("div.filter-button.button-find"));
-        js.executeScript("arguments[0].click();", findButton);
-
-        // 2. Переходим в iframe с заданиями
-        wait.until(ExpectedConditions.frameToBeAvailableAndSwitchToIt(
-                By.id("questions_container")));
-//        System.out.println("Переключился в iframe questions_container");
-
-        // 3. Поле ответа: сначала видимое input[name=answer], иначе скрытое
-        WebElement answerInput = null;
-        try {
-            WebElement candidate = driver.findElement(By.cssSelector("input[name='answer']"));
-            String type = candidate.getAttribute("type");
-            if (candidate.isDisplayed() && (type == null || !type.equalsIgnoreCase("hidden"))) {
-                answerInput = candidate;
-            }
-        } catch (NoSuchElementException ignored) {}
-
-        if (answerInput != null) {
-            js.executeScript(
-                    "arguments[0].focus(); arguments[0].value = arguments[1];",
-                    answerInput, answerToSend
-            );
-            System.out.println("Ввел ответ в видимый input[name='answer']: " + answerToSend);
-        } else {
-            // пробуем скрытый
-            try {
-                answerInput = driver.findElement(
-                        By.cssSelector("input[type='hidden'][name='answer']"));
-            } catch (NoSuchElementException e) {
-                System.err.println("Не нашёл ни видимого, ни скрытого input[name='answer']");
-                return false;
-            }
-            js.executeScript(
-                    "arguments[0].value = arguments[1];",
-                    answerInput, answerToSend
-            );
-            System.out.println("Записал ответ в скрытый input[name='answer']: " + answerToSend);
-        }
-
-        // 4. Статус до ответа
-        WebElement statusSpanBefore = wait.until(
-                ExpectedConditions.presenceOfElementLocated(
-                        By.cssSelector("span.task-status"))
-        );
-        String oldStatus = statusSpanBefore.getText().trim();
-//        System.out.println("Исходный статус: " + oldStatus);
-
-        // 5. Кнопка "Ответить" (первая на странице внутри iframe)
-        WebElement answerButton = wait.until(
-                ExpectedConditions.elementToBeClickable(
-                        By.cssSelector("span.answer-button"))
-        );
-        js.executeScript("arguments[0].click();", answerButton);
-//        System.out.println("Нажал кнопку 'Ответить'");
-
-        // 6. Ждём изменения статуса
-        WebElement statusSpanAfter = wait.until(
-                ExpectedConditions.presenceOfElementLocated(
-                        By.cssSelector("span.task-status"))
-        );
-
-        WebDriverWait statusWait = new WebDriverWait(driver, Duration.ofSeconds(10));
-        statusWait.until(drv -> {
-            try {
-                String txt = statusSpanAfter.getText().trim();
-                return !txt.isEmpty() && !txt.equals(oldStatus);
-            } catch (StaleElementReferenceException e) {
-                return false;
-            }
-        });
-
-        String newStatus = statusSpanAfter.getText().trim().toUpperCase();
-//        System.out.println("Новый статус: " + newStatus);
-
-        // Интерпретация:
-        // ФИПИ пишет в статусе: "НЕ РЕШЕНО" / "ВЕРНО" / "НЕВЕРНО" (и т.п.)
-        // Нам нужно ТОЛЬКО "ВЕРНО".
-        if (newStatus.contains("НЕВЕРНО")) return false;
-        if (newStatus.contains("ВЕРНО"))   return true;
-
-        // Если вдруг формат другой (РЕШЕНО/НЕ РЕШЕНО) — считаем РЕШЕНО как верно
-        if (newStatus.contains("РЕШЕНО"))  return true;
-        return false;
-    }
-
-    private static String normalizeAnswer(String raw) {
-        if (raw == null) return "";
-        String s = raw.trim();
-        String digits = s.replaceAll("[^0-9]", "");
-        if (!digits.isEmpty()) return digits;
-        return s;
-    }
-}
-
-
-================================================
-FILE: gia-core/src/main/java/com/B0cka/garb/fipi/FipiSolveJob.java
-================================================
-//package com.B0cka.garb.fipi;
-//
-//import com.B0cka.garb.FipiParserFinalBoss;
-//import com.B0cka.garb.OllamaSolver;
-//import io.github.bonigarcia.wdm.WebDriverManager;
-//import org.openqa.selenium.WebDriver;
-//import org.openqa.selenium.chrome.ChromeDriver;
-//import org.openqa.selenium.chrome.ChromeOptions;
-//import org.openqa.selenium.support.ui.WebDriverWait;
-//
-//import java.sql.*;
-//import java.time.Duration;
-//
-//public class FipiSolveJob {
-//
-//    // ====== НАСТРОЙКИ БД ======
-//    private static final String DB_URL  = "jdbc:postgresql://localhost:5432/ege";
-//    private static final String DB_USER = "postgres";
-//    private static final String DB_PASS = "postgres";
-//
-//    // Сколько задач максимум решать за один запуск (0 = без лимита)
-//    private static final int MAX_TASKS = 50;
-//
-//    // Маркер "неправильного" ответа
-//    private static final String WRONG_MARK = "11111111111";
-//
-//    public static void main(String[] args) {
-//        WebDriverManager.chromedriver().setup();
-//        ChromeOptions options = new ChromeOptions();
-//        options.addArguments("--disable-blink-features=AutomationControlled");
-//        options.addArguments("--start-maximized");
-//
-//        WebDriver driver = new ChromeDriver(options);
-//        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(15));
-//
-//        try (Connection conn = DriverManager.getConnection(DB_URL, DB_USER, DB_PASS)) {
-//            conn.setAutoCommit(true);
-//            runSolveLoop(conn, driver, wait);
-//        } catch (Exception e) {
-//            e.printStackTrace();
-//        } finally {
-//            driver.quit();
-//        }
-//    }
-//
-//    private static void runSolveLoop(Connection conn,
-//                                     WebDriver driver,
-//                                     WebDriverWait wait) throws SQLException {
-//
-//        String sql = """
-//            SELECT id, external_id, text_raw
-//            FROM ege_tasks
-//            WHERE source = 'FIPI'
-//              AND (answer IS NULL OR answer = '')
-//            ORDER BY id
-//            """ + (MAX_TASKS > 0 ? "LIMIT " + MAX_TASKS : "");
-//
-//        try (Statement st = conn.createStatement();
-//             ResultSet rs = st.executeQuery(sql)) {
-//
-//            int total = 0;
-//            int accepted = 0;
-//            int rejected = 0;
-//            int skipped = 0;
-//
-//            while (rs.next()) {
-//                long   id         = rs.getLong("id");
-//                String externalId = rs.getString("external_id");
-//                String textRaw    = rs.getString("text_raw");
-//
-//                total++;
-//
-//                FipiParserFinalBoss.TaskType type =
-//                        FipiParserFinalBoss.TaskType.detect(textRaw);
-//
-//                if (shouldSkip(type, textRaw)) {
-//                    skipped++;
-//                    System.out.printf("SKIP   id=%d ext=%s type=%s%n",
-//                            id, externalId, type.getTitle());
-//                    continue;
-//                }
-//
-//                String aiAnswer = OllamaSolver.solve(type, textRaw);
-//                if (aiAnswer == null || aiAnswer.isBlank()
-//                        || "ERROR".equals(aiAnswer) || "OLLAMA_DOWN".equals(aiAnswer)) {
-//                    System.out.printf("AI_FAIL id=%d ext=%s type=%s ans=%s%n",
-//                            id, externalId, type.getTitle(), aiAnswer);
-//                    continue;
-//                }
-//
-//                String aiShort = aiAnswer.replace("\n", " ");
-//                if (aiShort.length() > 40) aiShort = aiShort.substring(0, 40) + "...";
-//
-//                System.out.printf("TRY   id=%d ext=%s type=%s / AI: %s%n",
-//                        id, externalId, type.getTitle(), aiShort);
-//
-//                boolean ok;
-//                try {
-//                    ok = FipiAnswerChecker.checkAnswerOnFipi(driver, wait, externalId, aiAnswer);
-//                } catch (Exception e) {
-//                    System.err.printf("FIPI_ERR id=%d ext=%s: %s%n",
-//                            id, externalId, e.getMessage());
-//                    e.printStackTrace();
-//                    continue;
-//                }
-//
-//                if (ok) {
-//                    accepted++;
-//                    saveAnswer(conn, id, aiAnswer);
-//                    System.out.printf("OK    id=%d ext=%s answer=%s%n",
-//                            id, externalId, aiAnswer);
-//                } else {
-//                    rejected++;
-//                    saveAnswer(conn, id, WRONG_MARK);
-//                    System.out.printf("WRONG id=%d ext=%s answer=%s -> mark=%s%n",
-//                            id, externalId, aiAnswer, WRONG_MARK);
-//                }
-//            }
-//
-//            System.out.println("=== Итог FipiSolveJob ===");
-//            System.out.println("Всего задач:            " + total);
-//            System.out.println("Пропущено (skip):       " + skipped);
-//            System.out.println("Принято ФИПИ (OK):      " + accepted);
-//            System.out.println("Отклонено ФИПИ (WRONG): " + rejected);
-//        }
-//    }
-//
-//    private static boolean shouldSkip(FipiParserFinalBoss.TaskType type, String textRaw) {
-//        if (textRaw == null) return true;
-//
-//        if (textRaw.contains("Напишите сочинение")) return true;
-//
-//        return false;
-//    }
-//
-//    private static void saveAnswer(Connection conn, long id, String answer) throws SQLException {
-//        String upd = """
-//            UPDATE ege_tasks
-//            SET answer = ?
-//            WHERE id = ?
-//            """;
-//        try (PreparedStatement ps = conn.prepareStatement(upd)) {
-//            ps.setString(1, answer);
-//            ps.setLong(2, id);
-//            ps.executeUpdate();
-//        }
-//    }
-//}
-
-
-================================================
-FILE: gia-core/src/main/java/com/B0cka/garb/fipi/FipiToPostgres.java
-================================================
-package com.B0cka.garb.fipi; // поправь пакет
-
-import io.github.bonigarcia.wdm.WebDriverManager;
-import org.openqa.selenium.*;
-import org.openqa.selenium.chrome.ChromeDriver;
-import org.openqa.selenium.chrome.ChromeOptions;
-import org.openqa.selenium.support.ui.ExpectedConditions;
-import org.openqa.selenium.support.ui.WebDriverWait;
-
-import java.sql.*;
-import java.time.Duration;
-import java.util.List;
-
-public class FipiToPostgres {
-
-    // ====== НАСТРОЙКИ БД ======
-    private static final String DB_URL  = "jdbc:postgresql://localhost:5432/ege";
-    private static final String DB_USER = "postgres";
-    private static final String DB_PASS = "postgres";
-
-    private static final String FIPI_URL =
-            "https://ege.fipi.ru/bank/index.php?proj=AF0ED3F2557F8FFC4C06F80B6803FD26";
-
-    public static void main(String[] args) {
-        WebDriverManager.chromedriver().setup();
-        ChromeOptions options = new ChromeOptions();
-        options.addArguments("--disable-blink-features=AutomationControlled");
-        boolean HEADLESS = false;
-
-        if (HEADLESS) {
-            options.addArguments("--headless=new");
-            options.addArguments("--disable-gpu");
-            options.addArguments("--no-sandbox");
-        } else {
-            options.addArguments("--start-maximized");
-        }
-
-        try (Connection conn = DriverManager.getConnection(DB_URL, DB_USER, DB_PASS)) {
-            conn.setAutoCommit(true);
-            initSchema(conn);
-
-            WebDriver driver = new ChromeDriver(options);
-            try {
-                driver.get(FIPI_URL);
-                WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(20));
-                wait.until(ExpectedConditions.presenceOfElementLocated(By.id("questions_container")));
-
-                int currentPage = 1;
-                boolean hasNextPage = true;
-
-                while (hasNextPage) {
-                    System.out.println("\n--- Страница " + currentPage + " ---");
-                    long startTime = System.currentTimeMillis();
-
-                    switchToQuestionsContext(driver, wait);
-                    List<WebElement> blocks = driver.findElements(By.className("qblock"));
-                    System.out.println("Найдено блоков: " + blocks.size());
-
-                    for (WebElement block : blocks) {
-                        try {
-                            String rawId = block.getAttribute("id");
-
-                            if (rawId == null || rawId.isBlank()) {
-
-                                String preview = extractQuestionText(block);
-                                System.out.println("SKIP (no id): " +
-                                        (preview.length() > 60 ? preview.substring(0, 60) + "..." : preview));
-                                continue;
-                            }
-
-                            String cleanId = rawId.startsWith("q") ? rawId.substring(1) : rawId;
-
-                            String questionText = extractQuestionText(block);
-                            String canon = canonicalize(questionText);
-                            String curUrl = driver.getCurrentUrl();
-
-                            insertFipiTask(conn, cleanId, curUrl, questionText, canon);
-
-                            System.out.println(String.format(
-                                    "FIPI ID: %-10s | %s",
-                                    cleanId,
-                                    (questionText.length() > 80
-                                            ? questionText.substring(0, 80) + "..."
-                                            : questionText)
-                            ));
-
-                        } catch (Exception e) {
-                            System.err.println("Ошибка при чтении блока HTML: " + e.getMessage());
-                            e.printStackTrace();
-                        }
-                    }
-                    long duration = (System.currentTimeMillis() - startTime) / 1000;
-                    System.out.println("⏱️ Страница обработана за " + duration + " сек.");
-
-                    driver.switchTo().defaultContent();
-                    int nextPage = currentPage + 1;
-                    String xpath = "//li[contains(@class, 'button') and @p='" + nextPage + "']";
-                    List<WebElement> buttons = driver.findElements(By.xpath(xpath));
-
-                    if (buttons.isEmpty()) {
-                        System.out.println("🏁 Кнопка " + nextPage + " не найдена. Парсинг завершен.");
-                        hasNextPage = false;
-                        break;
-                    }
-
-                    WebElement nextButton = buttons.get(0);
-                    ((JavascriptExecutor) driver)
-                            .executeScript("arguments[0].scrollIntoView({block: 'center'});", nextButton);
-                    ((JavascriptExecutor) driver)
-                            .executeScript("arguments[0].click();", nextButton);
-
-                    Thread.sleep(2000);
-                    currentPage++;
-                }
-
-            } catch (Exception e) {
-                System.err.println("Ошибка в процессе парсинга ФИПИ: " + e.getMessage());
-                e.printStackTrace();
-            } finally {
-                System.out.println("Закрываю драйвер...");
-                try {
-                    driver.quit();
-                } catch (Exception ignored) {}
-            }
-
-        } catch (Exception dbEx) {
-            System.err.println("Ошибка подключения к БД или инициализации схемы: " + dbEx.getMessage());
-            dbEx.printStackTrace();
-        }
-    }
-
-    private static String extractQuestionText(WebElement block) {
-        String text;
-        try {
-
-            WebElement cell0 = block.findElement(By.className("cell_0"));
-            text = cell0.getText();
-        } catch (NoSuchElementException e) {
-            text = block.getText();
-        }
-
-        if (text == null || text.isBlank()) {
-            return "[Текст пустой]";
-        }
-
-        text = text.replace("Свернуть", "")
-                .replace("Развернуть", "")
-                .replace("Показать", "")
-                .replace("Скрыть", "");
-
-        text = text.replace("\r", " ").replace("\n", " ");
-        text = text.replaceAll("\\s+", " ").trim();
-
-        return text.isEmpty() ? "[Текст пустой]" : text;
-    }
-
-    private static void initSchema(Connection conn) throws SQLException {
-        try (Statement st = conn.createStatement()) {
-            String createTable = """
-                CREATE TABLE IF NOT EXISTS ege_tasks (
-                    id           BIGSERIAL PRIMARY KEY,
-                    source       TEXT NOT NULL,
-                    url          TEXT NOT NULL,
-                    external_id  TEXT,
-                    text_raw     TEXT NOT NULL,
-                    text_canon   TEXT NOT NULL,
-                    answer       TEXT,
-                    explanation  TEXT,
-                    created_at   TIMESTAMPTZ DEFAULT now()
-                );
-                """;
-            st.execute(createTable);
-        }
-    }
-
-    private static void switchToQuestionsContext(WebDriver driver, WebDriverWait wait) {
-        driver.switchTo().defaultContent();
-        List<WebElement> frames = driver.findElements(By.id("questions_container"));
-        if (!frames.isEmpty()) {
-            driver.switchTo().frame(frames.get(0));
-            try {
-                wait.until(ExpectedConditions.presenceOfElementLocated(By.className("qblock")));
-            } catch (Exception ignored) {}
-        } else {
-            System.out.println("Фрейм questions_container не найден, ищем в корне...");
-        }
-    }
-
-    private static void insertFipiTask(Connection conn, String externalId, String url,
-                                       String textRaw, String textCanon) throws SQLException {
-        String sql = """
-            INSERT INTO ege_tasks (source, url, external_id, text_raw, text_canon)
-            VALUES ('FIPI', ?, ?, ?, ?)
-            """;
-        try (PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, url);
-            ps.setString(2, externalId);
-            ps.setString(3, textRaw);
-            ps.setString(4, textCanon);
-            ps.executeUpdate();
-        }
-    }
-
-    private static String canonicalize(String text) {
-        if (text == null) return "";
-        String s = text;
-        s = s.replace("\u00AD", "")
-                .replace("\u00A0", " ")
-                .replace("\u200B", "");
-        s = s.toLowerCase();
-        s = s.replaceAll("[«»\"'()\\[\\]]", " ");
-        s = s.replaceAll("\\d+", "0");
-        s = s.replaceAll("[.,:;!?]", " ");
-        s = s.replaceAll("\\s+", " ").trim();
-        return s;
-    }
-}
-
-
-================================================
-FILE: gia-core/src/main/java/com/B0cka/garb/mather/FipiSdamgiaMatcherExact.java
-================================================
-//package com.B0cka.garb.mather;
-//
-//import java.sql.*;
-//import java.util.ArrayList;
-//import java.util.List;
-//
-//public class FipiSdamgiaMatcherExact {
-//
-//    private static final String DB_URL  = "jdbc:postgresql://localhost:5432/ege";
-//    private static final String DB_USER = "postgres";
-//    private static final String DB_PASS = "postgres";
-//
-//    public static void main(String[] args) {
-//        try (Connection conn = DriverManager.getConnection(DB_URL, DB_USER, DB_PASS)) {
-//            conn.setAutoCommit(true);
-//            initSchema(conn);
-//
-//            int total = countFipiWithoutAnswer(conn);
-//            System.out.println("FIPI заданий без ответа: " + total);
-//
-//            matchAll(conn);
-//
-//        } catch (Exception e) {
-//            System.err.println("Глобальная ошибка матчинга: " + e.getMessage());
-//            e.printStackTrace();
-//        }
-//    }
-//
-//    private static void initSchema(Connection conn) throws SQLException {
-//        try (Statement st = conn.createStatement()) {
-//
-//            String createLinks = """
-//                CREATE TABLE IF NOT EXISTS ege_task_links (
-//                    id           BIGSERIAL PRIMARY KEY,
-//                    fipi_id      BIGINT NOT NULL,
-//                    sdamgia_id   BIGINT NOT NULL,
-//                    match_type   TEXT   NOT NULL, -- 'EXACT'
-//                    created_at   TIMESTAMPTZ DEFAULT now()
-//                )
-//                """;
-//            st.execute(createLinks);
-//        }
-//    }
-//
-//    private static int countFipiWithoutAnswer(Connection conn) throws SQLException {
-//        String sql = """
-//            SELECT COUNT(*)
-//            FROM ege_tasks
-//            WHERE source = 'FIPI'
-//              AND (answer IS NULL OR answer = '')
-//            """;
-//        try (Statement st = conn.createStatement();
-//             ResultSet rs = st.executeQuery(sql)) {
-//            rs.next();
-//            return rs.getInt(1);
-//        }
-//    }
-//
-//    private static void matchAll(Connection conn) throws SQLException {
-//        String selectFipi = """
-//            SELECT id, text_canon, text_raw
-//            FROM ege_tasks
-//            WHERE source = 'FIPI'
-//              AND (answer IS NULL OR answer = '')
-//            ORDER BY id
-//            """;
-//
-//        try (Statement st = conn.createStatement();
-//             ResultSet rs = st.executeQuery(selectFipi)) {
-//
-//            int processed = 0;
-//            int matched   = 0;
-//
-//            while (rs.next()) {
-//                long   fipiId   = rs.getLong("id");
-//                String canon    = rs.getString("text_canon");
-//                String raw      = rs.getString("text_raw");
-//
-//                List<MatchCandidate> cands = findExactSdamgiaMatches(conn, canon);
-//                processed++;
-//
-//                if (cands.isEmpty()) {
-//                    System.out.printf("NO MATCH: FIPI %d | %s%n", fipiId, shorten(raw, 80));
-//                } else {
-//                    // берём первого, но предупреждаем, если их больше одного
-//                    MatchCandidate cand = cands.get(0);
-//                    if (cands.size() > 1) {
-//                        System.out.printf(
-//                                "MULTI MATCH: FIPI %d -> %d SDAMGIA задач, беру первую id=%d | текст: %s%n",
-//                                fipiId, cands.size(), cand.sdamgiaId, shorten(raw, 80)
-//                        );
-//                    }
-//
-//                    if (cand.answer != null && !cand.answer.isBlank()) {
-//                        copyAnswerToFipi(conn, fipiId, cand);
-//                        insertLink(conn, fipiId, cand.sdamgiaId);
-//
-//                        matched++;
-//                        System.out.printf(
-//                                "MATCH OK: FIPI %d ⇔ SDAMGIA %d | ans=%s%n",
-//                                fipiId, cand.sdamgiaId, shorten(cand.answer, 20)
-//                        );
-//                    } else {
-//                        System.out.printf(
-//                                "MATCH W/O ANSWER: FIPI %d ⇔ SDAMGIA %d, но у SDAMGIA нет ответа%n",
-//                                fipiId, cand.sdamgiaId
-//                        );
-//                    }
-//                }
-//
-//                if (processed % 50 == 0) {
-//                    System.out.printf("Обработано FIPI: %d, сматчено: %d%n", processed, matched);
-//                }
-//            }
-//            System.out.printf("Матчинг завершён. Всего обработано: %d, сматчено: %d%n", processed, matched);
-//        }
-//    }
-//
-//    private static List<MatchCandidate> findExactSdamgiaMatches(Connection conn, String fipiCanon)
-//            throws SQLException {
-//        String sql = """
-//            SELECT id, answer, explanation
-//            FROM ege_tasks
-//            WHERE source = 'SDAMGIA'
-//              AND text_canon = ?
-//            """;
-//        try (PreparedStatement ps = conn.prepareStatement(sql)) {
-//            ps.setString(1, fipiCanon);
-//            try (ResultSet rs = ps.executeQuery()) {
-//                List<MatchCandidate> list = new ArrayList<>();
-//                while (rs.next()) {
-//                    long   id   = rs.getLong("id");
-//                    String ans  = rs.getString("answer");
-//                    String expl = rs.getString("explanation");
-//                    list.add(new MatchCandidate(id, ans, expl));
-//                }
-//                return list;
-//            }
-//        }
-//    }
-//
-//    private static void copyAnswerToFipi(Connection conn, long fipiId, MatchCandidate cand) throws SQLException {
-//        String sql = """
-//            UPDATE ege_tasks
-//            SET answer = ?,
-//                -- если хочешь пометить, откуда ответ:
-//                explanation = COALESCE(explanation, '') ||
-//                    CASE WHEN ? IS NOT NULL AND ? <> ''
-//                         THEN E'\\n[FROM_SDAMGIA id=' || ? || ']'
-//                         ELSE ''
-//                    END
-//            WHERE id = ?
-//            """;
-//        try (PreparedStatement ps = conn.prepareStatement(sql)) {
-//            ps.setString(1, cand.answer);
-//            ps.setString(2, cand.explanation);
-//            ps.setString(3, cand.explanation);
-//            ps.setLong(4, cand.sdamgiaId);
-//            ps.setLong(5, fipiId);
-//            ps.executeUpdate();
-//        }
-//    }
-//
-//    private static void insertLink(Connection conn, long fipiId, long sdamgiaId) throws SQLException {
-//        String sql = """
-//            INSERT INTO ege_task_links (fipi_id, sdamgia_id, match_type)
-//            VALUES (?, ?, 'EXACT')
-//            """;
-//        try (PreparedStatement ps = conn.prepareStatement(sql)) {
-//            ps.setLong(1, fipiId);
-//            ps.setLong(2, sdamgiaId);
-//            ps.executeUpdate();
-//        }
-//    }
-//
-//    private static String shorten(String s, int len) {
-//        if (s == null) return "";
-//        s = s.replace("\n", " ").trim();
-//        if (s.length() <= len) return s;
-//        return s.substring(0, len) + "...";
-//    }
-//
-//    private static class MatchCandidate {
-//        long   sdamgiaId;
-//        String answer;
-//        String explanation;
-//
-//        MatchCandidate(long id, String ans, String expl) {
-//            this.sdamgiaId  = id;
-//            this.answer     = ans;
-//            this.explanation = expl;
-//        }
-//    }
-//}
-
-
-================================================
-FILE: gia-core/src/main/java/com/B0cka/garb/sdamGia/SdamGiaToPostgres.java
-================================================
-//package com.B0cka.garb.sdamGia; // лучше сделать lower-case: com.b0cka.garb.sdamgia
-//
-//import org.jsoup.Jsoup;
-//import org.jsoup.nodes.Document;
-//import org.jsoup.nodes.Element;
-//import org.jsoup.select.Elements;
-//
-//import java.sql.*;
-//import java.time.Duration;
-//import java.util.ArrayList;
-//import java.util.List;
-//import java.util.regex.Matcher;
-//import java.util.regex.Pattern;
-//
-//public class SdamGiaToPostgres {
-//
-//    // ====== НАСТРОЙКИ БД ======
-//    private static final String DB_URL  = "jdbc:postgresql://localhost:5432/ege";
-//    private static final String DB_USER = "postgres";
-//    private static final String DB_PASS = "postgres";
-//
-//    // ====== НАСТРОЙКИ SDAMGIA ======
-//    private static final String COOKIES =
-//            "__ddg1_=nOu7DRRQikiJbbF3Hp8d; tmr_lvid=afa900ea05c75d919d13e2b94b791c1e; " +
-//                    "tmr_lvidTS=1766322110802; _ym_uid=1766322111114094686; _ym_d=1766322111;";
-//
-//    private static final String USER_AGENT =
-//            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
-//                    "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
-//
-//    private static final List<String> URLS = new ArrayList<>();
-//
-//    // Регулярка для типа (Тип 1, Тип 2, ...)
-//    private static final Pattern TYPE_PATTERN = Pattern.compile("Тип\\s+(\\d+)");
-//
-//    static {
-//        URLS.add("https://rus-ege.sdamgia.ru/test?id=52708724&nt=True&pub=False&print=true");
-//        URLS.add("https://rus-ege.sdamgia.ru/test?id=52703190&nt=True&pub=False&print=true");
-//        URLS.add("https://rus-ege.sdamgia.ru/test?id=52708852&nt=True&pub=False&print=true");
-//        URLS.add("https://rus-ege.sdamgia.ru/test?id=52708883&nt=True&pub=False&print=true");
-//        URLS.add("https://rus-ege.sdamgia.ru/test?id=52708930&nt=True&pub=False&print=true");
-//        URLS.add("https://rus-ege.sdamgia.ru/test?id=52708939&nt=True&pub=False&print=true");
-//        URLS.add("https://rus-ege.sdamgia.ru/test?id=52708952&nt=True&pub=False&print=true");
-//        URLS.add("https://rus-ege.sdamgia.ru/test?id=52709427&nt=True&pub=False&print=true");
-//        URLS.add("https://rus-ege.sdamgia.ru/test?id=52709352&nt=True&pub=False&print=true");
-//        URLS.add("https://rus-ege.sdamgia.ru/test?id=52709370&nt=True&pub=False&print=true");
-//        URLS.add("https://rus-ege.sdamgia.ru/test?id=52709385&nt=True&pub=False&print=true");
-//        URLS.add("https://rus-ege.sdamgia.ru/test?id=52709466&nt=True&pub=False&print=true");
-//        URLS.add("https://rus-ege.sdamgia.ru/test?id=52709479&nt=True&pub=False&print=true");
-//        URLS.add("https://rus-ege.sdamgia.ru/test?id=52709496&nt=True&pub=False&print=true");
-//        URLS.add("https://rus-ege.sdamgia.ru/test?id=52709508&nt=True&pub=False&print=true");
-//        URLS.add("https://rus-ege.sdamgia.ru/test?id=52709517&nt=True&pub=False&print=true");
-//        URLS.add("https://rus-ege.sdamgia.ru/test?id=52709533&nt=True&pub=False&print=true");
-//        URLS.add("https://rus-ege.sdamgia.ru/test?id=52709543&nt=True&pub=False&print=true");
-//        URLS.add("https://rus-ege.sdamgia.ru/test?id=52709562&nt=True&pub=False&print=true");
-//        URLS.add("https://rus-ege.sdamgia.ru/test?id=52709576&nt=True&pub=False&print=true");
-//        URLS.add("https://rus-ege.sdamgia.ru/test?id=52709592&nt=True&pub=False&print=true");
-//        URLS.add("https://rus-ege.sdamgia.ru/test?id=52709603&nt=True&pub=False&print=true");
-//        URLS.add("https://rus-ege.sdamgia.ru/test?id=52709620&nt=True&pub=False&print=true");
-//        URLS.add("https://rus-ege.sdamgia.ru/test?id=52709638&nt=True&pub=False&print=true");
-//        URLS.add("https://rus-ege.sdamgia.ru/test?id=52709649&nt=True&pub=False&print=true");
-//        URLS.add("https://rus-ege.sdamgia.ru/test?id=52709666&nt=True&pub=False&print=true");
-//    }
-//
-//    public static void main(String[] args) {
-//        try (Connection conn = DriverManager.getConnection(DB_URL, DB_USER, DB_PASS)) {
-//            conn.setAutoCommit(true);
-//            initSchema(conn);
-//
-//            for (int i = 0; i < URLS.size(); i++) {
-//                String url = URLS.get(i);
-//                System.out.println("\n\n###########################");
-//                System.out.println("ПАРСЮ ВАРИАНТ: " + (i + 1));
-//                System.out.println("URL: " + url);
-//                System.out.println("###########################");
-//
-//                parseTest(url, conn);
-//            }
-//
-//        } catch (Exception e) {
-//            System.err.println("Глобальная ошибка: " + e.getMessage());
-//            e.printStackTrace();
-//        }
-//    }
-//
-//    private static void initSchema(Connection conn) throws SQLException {
-//        try (Statement st = conn.createStatement()) {
-//            String createTable = """
-//                CREATE TABLE IF NOT EXISTS ege_tasks (
-//                    id           BIGSERIAL PRIMARY KEY,
-//                    source       TEXT NOT NULL,
-//                    url          TEXT NOT NULL,
-//                    external_id  TEXT,
-//                    text_raw     TEXT NOT NULL,
-//                    text_canon   TEXT NOT NULL,
-//                    answer       TEXT,
-//                    explanation  TEXT,
-//                    created_at   TIMESTAMPTZ DEFAULT now()
-//                );
-//                """;
-//            st.execute(createTable);
-//        }
-//    }
-//
-//    public static void parseTest(String url, Connection conn) {
-//        try {
-//            Document doc = Jsoup.connect(url)
-//                    .userAgent(USER_AGENT)
-//                    .header("Cookie", COOKIES)
-//                    .maxBodySize(0)
-//                    .timeout((int) Duration.ofSeconds(60).toMillis())
-//                    .get();
-//
-//            Elements blocks = doc.select(".prob_maindiv");
-//            System.out.println("Найдено заданий: " + blocks.size());
-//
-//            if (blocks.isEmpty()) {
-//                System.out.println("ПУСТО! Возможно, куки протухли или защита сайта.");
-//                return;
-//            }
-//
-//            for (Element block : blocks) {
-//                try {
-//                    ParsedTask t = parseBlock(block, doc);
-//                    if (t == null || t.text == null || t.text.length() < 5) continue;
-//
-//                    insertTask(conn, t, url);
-//
-//                    System.out.println("\n------------------------------");
-//                    System.out.println("ID в варианте: " + t.externalId + " | type=" + t.taskType);
-//                    System.out.println("[ЗАДАНИЕ HEAD]:\n" + truncateHead(t.text, 300));
-//                    System.out.println("[ЗАДАНИЕ TAIL]:\n" + truncateTail(t.text, 300));
-//                    System.out.println("ОТВЕТ: " + t.answer);
-//                    if (t.explanation != null && !t.explanation.isEmpty()) {
-//                        System.out.println("ПОЯСНЕНИЕ: " + truncate(t.explanation, 200));
-//                    }
-//
-//                } catch (Exception ex) {
-//                    System.err.println("Ошибка при разборе одного задания (" + url + "): " + ex.getMessage());
-//                    ex.printStackTrace();
-//                }
-//            }
-//
-//            System.out.println("\nВариант обработан: " + url);
-//
-//        } catch (Exception e) {
-//            System.err.println("Ошибка при загрузке варианта " + url + ": " + e.getMessage());
-//            e.printStackTrace();
-//        }
-//    }
-//
-//
-//    private static String truncateHead(String text, int len) {
-//        if (text == null) return "";
-//        String s = text.replace("\n", " ");
-//        return s.length() <= len ? s : s.substring(0, len) + "...";
-//    }
-//
-//    private static String truncateTail(String text, int len) {
-//        if (text == null) return "";
-//        String s = text.replace("\n", " ");
-//        return s.length() <= len ? s : "..." + s.substring(s.length() - len);
-//    }
-//
-//    private static ParsedTask parseBlock(Element block, Document doc) {
-//        ParsedTask res = new ParsedTask();
-//
-//        // ===== ID в варианте =====
-//        String realId = "???";
-//        Element idEl = block.selectFirst(".prob_nums a");
-//        if (idEl != null) realId = cleanText(idEl.text());
-//        res.externalId = realId;
-//
-//        // ===== TYPE (Тип 1/2/...) =====
-//        String taskType = null;
-//        Element numsEl = block.selectFirst(".prob_nums");
-//        if (numsEl != null) {
-//            String numsText = numsEl.text();
-//            if (numsText != null) {
-//                numsText = numsText.replace('\u00A0', ' '); // NBSP -> space
-//                Matcher m = TYPE_PATTERN.matcher(numsText);
-//                if (m.find()) taskType = m.group(1);
-//            }
-//        }
-//        res.taskType = taskType; // теперь не будет null, если матчится
-//
-//        // ===== FORMULATION / instruction из #body<num> =====
-//        String blockId = block.id();          // maindivNNN
-//        String num = blockId.replace("maindiv", "");
-//        Element bodyEl = doc.selectFirst("#body" + num);
-//
-//        String instruction = "";
-//        if (bodyEl != null) {
-//            Element clone = bodyEl.clone();
-//            clone.select(".solution, .prob_nums, .minor, .prob_answer").remove();
-//
-//            Element flexTable = clone.selectFirst(".wrap_flex_table");
-//            if (flexTable != null) {
-//                StringBuilder sb = new StringBuilder();
-//                Elements columns = flexTable.select(".wrap_flex_table_col");
-//                flexTable.remove();
-//
-//                clone.select("p").prepend("\\n");
-//                String head = cleanText(clone.text());
-//                if (!head.isEmpty()) sb.append(head).append("\n\n");
-//
-//                for (Element col : columns) {
-//                    String colName = cleanText(col.select(".col_name").text());
-//                    if (!colName.isEmpty()) sb.append(colName).append(":\n");
-//
-//                    Element colContent = col.selectFirst(".col_content");
-//                    if (colContent != null) {
-//                        colContent.select("p").prepend("\\n");
-//                        colContent.select("br").append("\\n");
-//                        sb.append(cleanText(colContent.text())).append("\n\n");
-//                    }
-//                }
-//                instruction = sb.toString();
-//            } else {
-//                clone.select("p").prepend("\\n");
-//                clone.select("br").append("\\n");
-//                clone.select(".left_margin").prepend("\\n");
-//                instruction = clone.text();
-//            }
-//
-//            instruction = cleanText(instruction)
-//                    .replace("\\n", "\n")
-//                    .replace("\n ", "\n")
-//                    .trim();
-//        }
-//
-//        // ===== CONTEXT / большой текст =====
-//        // САМЫЙ НАДЁЖНЫЙ: #text<externalId> (как на твоём скрине text49955)
-//        String context = "";
-//        if (realId != null && !realId.isBlank() && !"???".equals(realId)) {
-//            Element ctxEl = block.selectFirst("#text" + realId);
-//            if (ctxEl == null) ctxEl = doc.selectFirst("#text" + realId); // на всякий
-//            context = extractNiceText(ctxEl);
-//        }
-//
-//        // fallback (если вдруг нет #text<id>)
-//        if (context.isBlank()) {
-//            context = extractNiceText(block.selectFirst(".probtext[data-text_id]"));
-//        }
-//        if (context.isBlank()) {
-//            context = extractNiceText(block.selectFirst(".probtext"));
-//        }
-//
-//        // ===== СКЛЕЙКА как ты хотел: сначала формулировка, потом большой текст =====
-//        String qText = mergeNoDupTopBottom(instruction, context);
-//
-//        res.text = qText;
-//        res.textCanon = canonicalize(qText);
-//
-//        // ===== ANSWER + EXPLANATION (как было) =====
-//        String answer = "СКРЫТ";
-//        String explanation = null;
-//
-//        Element answerEl = block.selectFirst(".answer");
-//        if (answerEl != null) {
-//            answer = cleanText(answerEl.text().replace("Ответ:", ""));
-//        }
-//
-//        Element solEl = block.selectFirst(".solution");
-//        if (solEl != null) {
-//            if (answerEl == null && solEl.text().contains("Ответ:")) {
-//                String txt = solEl.text();
-//                answer = txt.substring(txt.lastIndexOf("Ответ:")).replace("Ответ:", "").trim();
-//            }
-//
-//            Element solClone = solEl.clone();
-//            solClone.select("p").prepend("\\n");
-//            solClone.select("br").append("\\n");
-//
-//            String rawSol = solClone.text();
-//            if (rawSol.contains("Ответ:")) {
-//                rawSol = rawSol.substring(0, rawSol.lastIndexOf("Ответ:"));
-//            }
-//
-//            explanation = cutJunkTheory(rawSol);
-//        }
-//
-//        if (answer != null) {
-//            if (answer.endsWith(".")) answer = answer.substring(0, answer.length() - 1);
-//            if (answer.contains("|")) answer = answer.split("\\|")[0];
-//            answer = answer.trim();
-//        }
-//
-//        res.answer = answer;
-//        res.explanation = explanation;
-//
-//        return res;
-//    }
-//
-//    private static String extractNiceText(Element el) {
-//        if (el == null) return "";
-//        Element c = el.clone();
-//        c.select("p").prepend("\\n");
-//        c.select("br").append("\\n");
-//        c.select(".left_margin").prepend("\\n");
-//        return cleanText(c.text())
-//                .replace("\\n", "\n")
-//                .replace("\n ", "\n")
-//                .trim();
-//    }
-//
-//    private static String mergeNoDupTopBottom(String top, String bottom) {
-//        String a = (top == null) ? "" : top.trim();
-//        String b = (bottom == null) ? "" : bottom.trim();
-//        if (a.isEmpty()) return b;
-//        if (b.isEmpty()) return a;
-//
-//        String aCmp = a.replaceAll("\\s+", " ").trim();
-//        String bCmp = b.replaceAll("\\s+", " ").trim();
-//
-//        if (aCmp.contains(bCmp)) return a;
-//        if (bCmp.contains(aCmp)) return b;
-//
-//        return (a + "\n\n" + b).trim();
-//    }
-//
-//    private static String mergeNoDup(String a, String b) {
-//        String aa = (a == null) ? "" : a.trim();
-//        String bb = (b == null) ? "" : b.trim();
-//        if (aa.isEmpty()) return bb;
-//        if (bb.isEmpty()) return aa;
-//
-//        String aCmp = aa.replaceAll("\\s+", " ");
-//        String bCmp = bb.replaceAll("\\s+", " ");
-//
-//        if (aCmp.contains(bCmp)) return aa;
-//        if (bCmp.contains(aCmp)) return bb;
-//
-//        return (aa + "\n\n" + bb).trim();
-//    }
-//
-//    private static void insertTask(Connection conn, ParsedTask t, String url) throws SQLException {
-//        String sql = """
-//            INSERT INTO ege_tasks (source, url, external_id, text_raw, text_canon, answer, explanation)
-//            VALUES (?, ?, ?, ?, ?, ?, ?)
-//            """;
-//
-//        try (PreparedStatement ps = conn.prepareStatement(sql)) {
-//            ps.setString(1, "SDAMGIA");
-//            ps.setString(2, url);
-//            ps.setString(3, t.externalId);
-//            ps.setString(4, t.text);
-//            ps.setString(5, t.textCanon);
-//            ps.setString(6, t.answer);
-//            ps.setString(7, t.explanation);
-//            ps.executeUpdate();
-//        }
-//    }
-//
-//    private static String cleanText(String text) {
-//        if (text == null) return "";
-//        return text
-//                .replace("\u00AD", "")
-//                .replace("\u00A0", " ")
-//                .replace("\u200B", "")
-//                .trim();
-//    }
-//
-//    private static String canonicalize(String text) {
-//        if (text == null) return "";
-//        String s = cleanText(text).toLowerCase();
-//        s = s.replaceAll("[«»\"'()\\[\\]]", " ");
-//        s = s.replaceAll("\\d+", "0");
-//        s = s.replaceAll("[.,:;!?]", " ");
-//        s = s.replaceAll("\\s+", " ").trim();
-//        return s;
-//    }
-//
-//    private static String truncate(String text, int len) {
-//        if (text == null) return "";
-//        String s = text.replace("\n", " ");
-//        if (s.length() <= len) return s;
-//        return s.substring(0, len) + "...";
-//    }
-//
-//    private static String cutJunkTheory(String text) {
-//        if (text == null) return null;
-//        String clean = cleanText(text).replace("\\n", "\n").replace("\n ", "\n");
-//
-//        String[] stopPhrases = {
-//                "Пример 1:", "Пример 2:", "Правило 1", "Правило 2",
-//                "Примечание для учителей", "Пункт правила",
-//                "8.1.", "8.2.", "8.3.", "8.4.", "8.5.", "8.6.",
-//                "ВВЕДЕНИЕ.", "Приводимые ниже типы ошибок"
-//        };
-//
-//        int cutIndex = clean.length();
-//        boolean found = false;
-//        for (String phrase : stopPhrases) {
-//            int idx = clean.indexOf(phrase);
-//            if (idx != -1 && idx < cutIndex) {
-//                cutIndex = idx;
-//                found = true;
-//            }
-//        }
-//        if (found) clean = clean.substring(0, cutIndex);
-//        return clean.trim();
-//    }
-//
-//    private static class ParsedTask {
-//        String externalId;
-//        String taskType;
-//        String text;
-//        String textCanon;
-//        String answer;
-//        String explanation;
-//    }
-//}
-
-
-================================================
 FILE: gia-core/src/main/resources/application.properties
 ================================================
 spring.datasource.url=jdbc:postgresql://localhost:5433/ege
@@ -9887,6 +7652,402 @@ databaseChangeLog:
 
 
 
+
+
+================================================
+FILE: gia-core/src/test/java/com/B0cka/ege/analytics/AnalyticsRepositoryTest.java
+================================================
+package com.B0cka.ege.analytics;
+
+import com.B0cka.ege.entity.*;
+import com.B0cka.ege.repository.*;
+import db.PostgresContainerHolder;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
+import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
+import org.springframework.boot.testcontainers.context.ImportTestcontainers;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+
+@DataJpaTest
+@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
+@ImportTestcontainers(PostgresContainerHolder.class)
+public class AnalyticsRepositoryTest {
+
+    @Autowired
+    private AnalyticsRepository analyticsRepository;
+
+    @Autowired
+    private TaskRepository taskRepository;
+
+    @Autowired
+    private SolvedTaskRepository solvedTaskRepository;
+
+    @Autowired
+    private VariantRepository variantRepository;
+
+    @Autowired
+    private VariantSubmissionRepository variantSubmissionRepository;
+
+    @Autowired
+    private VariantAnswerRepository variantAnswerRepository;
+
+    @Autowired
+    private TestEntityManager entityManager;
+
+    SeedData data;
+
+    private static final String USER_ID = "test-user";
+    private static final String OTHER_USER_ID = "other-user";
+
+    private static final Long GRADE = 11L;
+    private static final String SUBJECT = "rus";
+
+    @BeforeEach
+    void setUp() {
+        data = seed();
+        entityManager.flush();
+        entityManager.clear();
+    }
+
+    private SeedData seed() {
+        LocalDateTime now = LocalDateTime.now();
+
+        // 1. Слабое задание: 5 попыток, 1 правильная
+        // successRate = 20%
+        TaskEntity weakTask = saveTask("8", "Синтаксические нормы", GRADE, SUBJECT);
+        saveSolvedAttempts(weakTask, USER_ID, 5, 1, now.minusDays(10));
+
+        // 2. Сильное задание: 5 попыток, 4 правильные
+        // successRate = 80%
+        TaskEntity strongTask = saveTask("9", "Правописание корней", GRADE, SUBJECT);
+        saveSolvedAttempts(strongTask, USER_ID, 5, 4, now.minusDays(5));
+
+        // 3. Мало попыток: 3 попытки
+        // В weakness/forgetting не должен попасть из-за HAVING COUNT(*) >= 5
+        TaskEntity fewAttemptsTask = saveTask("10", "Правописание приставок", GRADE, SUBJECT);
+        saveSolvedAttempts(fewAttemptsTask, USER_ID, 3, 3, now.minusDays(2));
+
+        // 4. Задание, решённое только через варианты
+        // 5 попыток, 3 правильные
+        // successRate = 60%
+        TaskEntity variantOnlyTask = saveTask("11", "Правописание суффиксов", GRADE, SUBJECT);
+        saveVariantAttempts(variantOnlyTask, USER_ID, 5, 3, now.minusDays(7));
+
+        // 5. Освоенное задание: 5 попыток, 5 правильных
+        // accuracy = 100%
+        // должно попасть в mastering
+        TaskEntity masteredTask = saveTask("12", "Правописание окончаний", GRADE, SUBJECT);
+        saveSolvedAttempts(masteredTask, USER_ID, 5, 5, now.minusDays(3));
+
+        // 6. Давно не практиковался: 5 попыток, 2 правильные
+        // последняя практика 40 дней назад
+        // successRate = 40%
+        // в solvedLastNDays не должен попасть, если N = 30
+        TaskEntity oldPracticeTask = saveTask("13", "Правописание НЕ и НИ", GRADE, SUBJECT);
+        saveSolvedAttempts(oldPracticeTask, USER_ID, 5, 2, now.minusDays(40));
+
+        // 7. Задания для currentStreak
+        // сегодня, вчера, позавчера
+        // 3 попытки, но в weakness не попадёт, потому что попыток < 5
+        TaskEntity streakTask = saveTask("14", "Слитное и раздельное написание", GRADE, SUBJECT);
+        saveSolved(streakTask, USER_ID, true, now);
+        saveSolved(streakTask, USER_ID, true, now.minusDays(1));
+        saveSolved(streakTask, USER_ID, true, now.minusDays(2));
+
+        // 8. Другой grade
+        // Не должен попасть в аналитику для grade = 11
+        TaskEntity wrongGradeTask = saveTask("8", "Задание для девятого класса", 9L, SUBJECT);
+        saveSolvedAttempts(wrongGradeTask, USER_ID, 5, 5, now.minusDays(1));
+
+        // 9. Другой пользователь
+        // Не должен попасть в аналитику текущего USER_ID
+        TaskEntity otherUserTask = saveTask("9", "Задание другого пользователя", GRADE, SUBJECT);
+        saveSolvedAttempts(otherUserTask, OTHER_USER_ID, 5, 5, now.minusDays(1));
+
+        // 10. Выданное задание, но не самостоятельное решение
+        // myself = false
+        // Аналитика должна это игнорировать
+        saveSolved(weakTask, USER_ID, false, now.minusDays(1), false);
+
+        return new SeedData(
+                now,
+                weakTask,
+                strongTask,
+                fewAttemptsTask,
+                variantOnlyTask,
+                masteredTask,
+                oldPracticeTask,
+                streakTask,
+                wrongGradeTask,
+                otherUserTask
+        );
+    }
+
+    private TaskEntity saveTask(String taskType, String formulation, Long grade, String subject) {
+        return taskRepository.save(
+                TaskEntity.builder()
+                        .grade(grade)
+                        .subject(subject)
+                        .externalId(UUID.randomUUID().toString())
+                        .questionHtml("")
+                        .formulation(formulation)
+                        .taskText("Тестовый текст задания")
+                        .questions("Тестовые вопросы")
+                        .answer("1")
+                        .taskType(taskType)
+                        .solutionHtml("Тестовое решение")
+                        .source("TEST")
+                        .build()
+        );
+    }
+
+    private void saveSolvedAttempts(
+            TaskEntity task,
+            String userId,
+            int totalAttempts,
+            int correctAttempts,
+            LocalDateTime baseDate
+    ) {
+        for (int i = 0; i < totalAttempts; i++) {
+            boolean correct = i < correctAttempts;
+
+            saveSolved(
+                    task,
+                    userId,
+                    correct,
+                    baseDate.minusMinutes(i),
+                    true
+            );
+        }
+    }
+
+    private void saveSolved(
+            TaskEntity task,
+            String userId,
+            boolean correct,
+            LocalDateTime answeredAt
+    ) {
+        saveSolved(task, userId, correct, answeredAt, true);
+    }
+
+    private void saveSolved(
+            TaskEntity task,
+            String userId,
+            boolean correct,
+            LocalDateTime answeredAt,
+            boolean myself
+    ) {
+        solvedTaskRepository.save(
+                SolvedTaskEntity.builder()
+                        .userId(userId)
+                        .taskId(task.getId())
+                        .externalId(task.getExternalId())
+                        .userAnswer("1")
+                        .myself(myself)
+                        .correct(correct)
+                        .answeredAt(answeredAt)
+                        .build()
+        );
+    }
+
+    private void saveVariantAttempts(
+            TaskEntity task,
+            String userId,
+            int totalAttempts,
+            int correctAttempts,
+            LocalDateTime baseDate
+    ) {
+        VariantEntity variant = variantRepository.save(
+                VariantEntity.builder()
+                        .grade(task.getGrade())
+                        .subject(task.getSubject())
+                        .build()
+        );
+
+        for (int i = 0; i < totalAttempts; i++) {
+            VariantSubmissionEntity submission = variantSubmissionRepository.save(
+                    VariantSubmissionEntity.builder()
+                            .variantId(variant.getId())
+                            .userId(userId)
+                            .submittedAt(baseDate.minusMinutes(i))
+                            .build()
+            );
+
+            boolean correct = i < correctAttempts;
+
+            variantAnswerRepository.save(
+                    VariantAnswerEntity.builder()
+                            .taskId(task.getId())
+                            .submissionId(submission.getId())
+                            .externalId(task.getExternalId())
+                            .correct(correct)
+                            .userAnswer("1")
+                            .build()
+            );
+        }
+    }
+
+    record SeedData(
+            LocalDateTime now,
+            TaskEntity weakTask,
+            TaskEntity strongTask,
+            TaskEntity fewAttemptsTask,
+            TaskEntity variantOnlyTask,
+            TaskEntity masteredTask,
+            TaskEntity oldPracticeTask,
+            TaskEntity streakTask,
+            TaskEntity wrongGradeTask,
+            TaskEntity otherUserTask
+    ) {
+    }
+
+
+    @Test
+    @DisplayName("Проверка метода findWeaknessStats на получение данных")
+    public void find_weakness_stats_test(){
+
+        List<WeaknessStatsProjection> stats = analyticsRepository.findWeaknessStats(USER_ID, GRADE, SUBJECT);
+
+        assertThat(stats)
+                .extracting(WeaknessStatsProjection::getTaskType)
+                .containsExactly("8", "13", "11", "9", "12");
+
+        assertThat(stats)
+                .extracting(WeaknessStatsProjection::getTaskType)
+                .doesNotContain("10", "14");
+
+
+
+    }
+
+    @Test
+    @DisplayName("Проверка метода findForgettingStats на получение данных")
+    public void find_forgetting_stats_test(){
+
+        var stats = analyticsRepository.findForgettingStats(USER_ID, GRADE, SUBJECT);
+
+        assertThat(stats)
+                .extracting(ForgettingStatsProjection::getTaskType)
+                .contains("13");
+
+        var oldStat = stats.stream()
+                .filter(s -> s.getTaskType().equals("13"))
+                .findFirst()
+                .orElseThrow();
+
+        assertThat(oldStat.getTotalAttempts()).isEqualTo(5);
+        assertThat(oldStat.getCorrectCount()).isEqualTo(2);
+
+
+    }
+
+
+    @Test
+    @DisplayName("Проверка метода allSolvedTasks на получение данных")
+    public void find_all_solved_stats_test(){
+
+        Long total = analyticsRepository.allSolvedTasks(USER_ID, GRADE, SUBJECT);
+
+        assertThat(total).isEqualTo(31);
+
+    }
+
+    @Test
+    @DisplayName("Проверка метода allSolvedTasksByTime на получение данных")
+    public void find_all_solved_stats_by_time_test(){
+
+        Long total = analyticsRepository.allSolvedTasksByTime(USER_ID, GRADE, SUBJECT, 30L);
+
+        assertThat(total).isEqualTo(26);
+
+    }
+
+    @Test
+    @DisplayName("Проверка метода activityUser на получение данных")
+    public void find_activity_user_test() {
+
+        List<ActivityAnalProjection> activity =
+                analyticsRepository.activityUser(USER_ID, GRADE, SUBJECT, 30L);
+
+        assertThat(activity).hasSize(7);
+
+        long totalAttempts = activity.stream()
+                .mapToLong(ActivityAnalProjection::getTotalAttempts)
+                .sum();
+        assertThat(totalAttempts).isEqualTo(26);
+
+        LocalDate today = data.now().toLocalDate();
+        assertThat(activity)
+                .filteredOn(a -> a.getSolvedTime().equals(today))
+                .singleElement()
+                .satisfies(a -> assertThat(a.getTotalAttempts()).isEqualTo(1));
+
+        LocalDate dayBeforeYesterday = today.minusDays(2);
+        assertThat(activity)
+                .filteredOn(a -> a.getSolvedTime().equals(dayBeforeYesterday))
+                .singleElement()
+                .satisfies(a -> assertThat(a.getTotalAttempts()).isEqualTo(4));
+
+        LocalDate weakDay = today.minusDays(10);
+        assertThat(activity)
+                .filteredOn(a -> a.getSolvedTime().equals(weakDay))
+                .singleElement()
+                .satisfies(a -> assertThat(a.getTotalAttempts()).isEqualTo(5));
+
+        LocalDate oldDay = today.minusDays(40);
+        assertThat(activity)
+                .extracting(ActivityAnalProjection::getSolvedTime)
+                .doesNotContain(oldDay);
+
+        List<LocalDate> dates = activity.stream()
+                .map(ActivityAnalProjection::getSolvedTime)
+                .toList();
+
+        assertThat(dates).isSorted();
+    }
+
+
+}
+
+
+
+
+================================================
+FILE: gia-core/src/test/java/db/PostgresContainerHolder.java
+================================================
+package db;
+
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+
+@Testcontainers
+@AutoConfigureMockMvc(addFilters = false)
+public class PostgresContainerHolder {
+
+    private static final String DATABASE_NAME = "ege-test";
+
+    @Container
+    @ServiceConnection
+    static PostgreSQLContainer<?> postgreSQLContainer = new PostgreSQLContainer<>("postgres:16")
+            //.withReuse(true)
+            .withDatabaseName(DATABASE_NAME);
+
+
+}
 
 
 ================================================

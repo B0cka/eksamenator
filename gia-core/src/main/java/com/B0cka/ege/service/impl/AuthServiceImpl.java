@@ -196,7 +196,6 @@ public class AuthServiceImpl implements AuthService {
         return buildAuthResponse(user, null);
     }
 
-    @TrackEvent(AppEventType.AUTH_OAUTH_LOGIN)
     public AuthResponseDtoWithDetails loginOrRegisterOAuth(
             String oauthId,
             String email,
@@ -204,18 +203,34 @@ public class AuthServiceImpl implements AuthService {
             String lastName,
             AuthProvider provider) {
 
-        Optional<UserEntity> existingUser = userRepository.findByOauthIdAndAuthProvider(oauthId, provider);
 
-        if (existingUser.isPresent()) {
-            UserEntity user = existingUser.get();
+        Optional<UserEntity> byOauth =
+                userRepository.findByOauthIdAndAuthProvider(oauthId, provider);
+
+        if (byOauth.isPresent()) {
+            UserEntity user = byOauth.get();
 
             if (email != null && !email.equals(user.getEmail())) {
-                user.setEmail(email);
-                userRepository.save(user);
-            }
 
-            log.info("{} login: existing user oauthId={}", provider.name(), oauthId);
+                if (!userRepository.existsByEmail(email)) {
+                    user.setEmail(email);
+                    userRepository.save(user);
+                } else {
+                    log.warn("{} user {} tried to update email to {}, but it's taken",
+                            provider, oauthId, email);
+                }
+            }
+            log.info("{} login: existing user oauthId={}", provider, oauthId);
             return buildAuthResponse(user, null);
+        }
+
+        if (email != null && !email.isBlank()) {
+            if (userRepository.existsByEmail(email)) {
+                throw new ExistEmailException(
+                        "Аккаунт с почтой " + email + " уже существует. " +
+                                "Войдите через существующий аккаунт."
+                );
+            }
         }
 
         String uuid = UUID.randomUUID().toString();
@@ -238,6 +253,7 @@ public class AuthServiceImpl implements AuthService {
         return buildAuthResponse(newUser, null);
     }
 
+    @TrackEvent(AppEventType.AUTH_OAUTH_LOGIN)
     public AuthResponseDtoWithDetails loginOrRegisterVkUser(VkUserInfo vkUser) {
         return loginOrRegisterOAuth(
                 vkUser.getUserId(),
