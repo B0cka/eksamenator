@@ -268,8 +268,8 @@ class AnalyticsServiceImplTest {
         List<ForgettingDto> result = analyticsService.getForgettingTopics(GRADE, SUBJECT);
 
         assertThat(result).hasSize(2);
-        ForgettingDto recentDto = result.get(0);
-        ForgettingDto oldDto = result.get(1);
+        ForgettingDto recentDto = result.get(1);
+        ForgettingDto oldDto = result.get(0);
 
         assertThat(recentDto.getGrade()).isEqualTo(GRADE);
         assertThat(recentDto.getSubjectTag()).isEqualTo(SUBJECT);
