@@ -7,6 +7,21 @@ Directory structure:
     ├── Dockerfile.solver
     ├── git
     ├── pom.xml
+    ├── common/
+    │   ├── pom.xml
+    │   └── src/
+    │       └── main/
+    │           └── java/
+    │               └── com/
+    │                   └── B0cka/
+    │                       └── common/
+    │                           └── dto/
+    │                               ├── AnswerCheckDto.java
+    │                               ├── AnswerCheckedDto.java
+    │                               ├── EmailRequest.java
+    │                               ├── FipiLoadRequestDto.java
+    │                               ├── FipiTaskDto.java
+    │                               └── RequestDto.java
     ├── gia-core/
     │   ├── pom.xml
     │   └── src/
@@ -61,12 +76,9 @@ Directory structure:
     │       │   │               │   ├── request/
     │       │   │               │   │   ├── ActivityAnal.java
     │       │   │               │   │   ├── CheckPreservationRequestDto.java
-    │       │   │               │   │   ├── FipiLoadRequestDto.java
     │       │   │               │   │   ├── LoadLinkDto.java
-    │       │   │               │   │   ├── RequestDto.java
     │       │   │               │   │   ├── user/
     │       │   │               │   │   │   ├── ConUserDto.java
-    │       │   │               │   │   │   ├── EmailRequest.java
     │       │   │               │   │   │   ├── LoginRequestDto.java
     │       │   │               │   │   │   └── UpdateProfileDto.java
     │       │   │               │   │   └── variant/
@@ -81,7 +93,6 @@ Directory structure:
     │       │   │               │   │   ├── ErrorResponse.java
     │       │   │               │   │   ├── EventCountDto.java
     │       │   │               │   │   ├── EventStatsDto.java
-    │       │   │               │   │   ├── FipiTaskDto.java
     │       │   │               │   │   ├── SolvedTaskHistoryDto.java
     │       │   │               │   │   ├── TaskDto.java
     │       │   │               │   │   ├── TasksStats.java
@@ -98,7 +109,6 @@ Directory structure:
     │       │   │               │   └── vk/
     │       │   │               │       ├── VkInitLoginDto.java
     │       │   │               │       ├── VkTokenResponse.java
-    │       │   │               │       ├── VkUserInfo.java
     │       │   │               │       └── VkUserInfoResponse.java
     │       │   │               ├── entity/
     │       │   │               │   ├── AppEventEntity.java
@@ -178,14 +188,15 @@ Directory structure:
     │               │   └── B0cka/
     │               │       └── ege/
     │               │           └── analytics/
+    │               │               ├── AnalyticsFullAppTest.java
     │               │               └── AnalyticsRepositoryTest.java
     │               ├── db/
-    │               │   └── PostgresContainerHolder.java
+    │               │   ├── PostgresContainerHolder.java
+    │               │   └── RedisContainerHolder.java
     │               └── service/
     │                   ├── AnalyticsServiceImplTest.java
     │                   ├── AuthServiceImplTests.java
-    │                   ├── TaskServiceImplTest.java
-    │                   └── VkOAuthServiceImplTests.java
+    │                   └── TaskServiceImplTest.java
     ├── parser-service/
     │   ├── pom.xml
     │   └── src/
@@ -199,15 +210,10 @@ Directory structure:
     │           │           │   ├── FipiMathController.java
     │           │           │   └── ParserController.java
     │           │           ├── dto/
-    │           │           │   ├── AnswerCheckDto.java
-    │           │           │   ├── AnswerCheckedDto.java
     │           │           │   ├── FipiAnswerType.java
     │           │           │   ├── FipiImageKind.java
-    │           │           │   ├── FipiLoadRequestDto.java
     │           │           │   ├── FipiMathTaskDto.java
-    │           │           │   ├── FipiTaskImageDto.java
-    │           │           │   ├── RequestDto.java
-    │           │           │   └── TaskDto.java
+    │           │           │   └── FipiTaskImageDto.java
     │           │           └── serviceInterfase/
     │           │               ├── FipiAnswerCheckService.java
     │           │               ├── FipiImageStorage.java
@@ -237,8 +243,6 @@ Directory structure:
     │           │           │   └── SecurityConfig.java
     │           │           ├── controller/
     │           │           │   └── MailController.java
-    │           │           ├── dto/
-    │           │           │   └── EmailRequest.java
     │           │           └── service/
     │           │               ├── MailService.java
     │           │               └── impl/
@@ -277,10 +281,7 @@ Directory structure:
                 │               ├── controller/
                 │               │   └── TaskSolverController.java
                 │               ├── dto/
-                │               │   ├── AnswerCheckDto.java
-                │               │   ├── AnswerCheckedDto.java
                 │               │   ├── BatchDto.java
-                │               │   ├── TaskDto.java
                 │               │   └── responseAi/
                 │               │       └── AiApiResponse.java
                 │               ├── ex/
@@ -537,10 +538,13 @@ FILE: pom.xml
     <version>1.0-SNAPSHOT</version>
     <packaging>pom</packaging>
     <modules>
+
+        <module>common</module>
         <module>gia-core</module>
         <module>SMTP_Service</module>
         <module>parser-service</module>
         <module>solver</module>
+
     </modules>
 
 
@@ -560,6 +564,153 @@ FILE: pom.xml
 
 
 ================================================
+FILE: common/pom.xml
+================================================
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>com.B0cka</groupId>
+        <artifactId>SdamGiaHacker</artifactId>
+        <version>1.0-SNAPSHOT</version>
+    </parent>
+    <artifactId>common</artifactId>
+    <packaging>jar</packaging>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+            <optional>true</optional>
+        </dependency>
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>jakarta.validation</groupId>
+            <artifactId>jakarta.validation-api</artifactId>
+        </dependency>
+    </dependencies>
+</project>
+
+
+================================================
+FILE: common/src/main/java/com/B0cka/common/dto/AnswerCheckDto.java
+================================================
+package com.B0cka.common.dto;
+
+import lombok.*;
+
+@Builder
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class AnswerCheckDto {
+    private String externalId;
+    private String answer;
+}
+
+
+================================================
+FILE: common/src/main/java/com/B0cka/common/dto/AnswerCheckedDto.java
+================================================
+package com.B0cka.common.dto;
+
+import lombok.*;
+
+@Builder
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class AnswerCheckedDto {
+    private String externalId;
+    private String answer;
+    private boolean right;
+}
+
+
+================================================
+FILE: common/src/main/java/com/B0cka/common/dto/EmailRequest.java
+================================================
+package com.B0cka.common.dto;
+
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+
+public record EmailRequest(
+        @Email String to,
+        @NotBlank String subject,
+        @NotBlank String text
+) {}
+
+
+================================================
+FILE: common/src/main/java/com/B0cka/common/dto/FipiLoadRequestDto.java
+================================================
+package com.B0cka.common.dto;
+
+import lombok.*;
+
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+public class FipiLoadRequestDto {
+    private Long grade;
+    private String subject;
+    private String projectUrl;
+    private Integer maxPages;
+    private Integer startPage;
+}
+
+
+================================================
+FILE: common/src/main/java/com/B0cka/common/dto/FipiTaskDto.java
+================================================
+package com.B0cka.common.dto;
+
+import lombok.*;
+
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+public class FipiTaskDto {
+    private Long id;
+    private Long grade;
+    private String subject;
+    private String externalId;
+    private String formulation;
+    private String taskText;
+    private String questions;
+    private String answer;
+    private String taskType;
+    private String solutionHtml;
+    private String source;
+}
+
+
+================================================
+FILE: common/src/main/java/com/B0cka/common/dto/RequestDto.java
+================================================
+package com.B0cka.common.dto;
+
+import lombok.*;
+import java.util.List;
+
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class RequestDto {
+    private List<String> links;
+}
+
+
+================================================
 FILE: gia-core/pom.xml
 ================================================
 <?xml version="1.0" encoding="UTF-8"?>
@@ -576,6 +727,12 @@ FILE: gia-core/pom.xml
     <artifactId>gia-core</artifactId>
 
     <dependencies>
+
+        <dependency>
+            <groupId>com.B0cka</groupId>
+            <artifactId>common</artifactId>
+            <version>${project.version}</version>
+        </dependency>
 
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -712,7 +869,12 @@ FILE: gia-core/pom.xml
             <scope>test</scope>
         </dependency>
 
-
+        <dependency>
+            <groupId>com.redis</groupId>
+            <artifactId>testcontainers-redis</artifactId>
+            <version>2.2.4</version>
+            <scope>test</scope>
+        </dependency>
 
     </dependencies>
     <build>
@@ -1348,7 +1510,7 @@ FILE: gia-core/src/main/java/com/B0cka/ege/component/mapper/TaskDtoMapper.java
 ================================================
 package com.B0cka.ege.component.mapper;
 
-import com.B0cka.ege.dto.response.FipiTaskDto;
+import com.B0cka.common.dto.FipiTaskDto;
 import com.B0cka.ege.dto.response.TaskDto;
 import com.B0cka.ege.entity.TaskEntity;
 import org.springframework.stereotype.Component;
@@ -2242,7 +2404,6 @@ FILE: gia-core/src/main/java/com/B0cka/ege/controller/FipiController.java
 ================================================
 package com.B0cka.ege.controller;
 
-import com.B0cka.ege.dto.response.TaskDto;
 import com.B0cka.ege.dto.response.TasksStats;
 import com.B0cka.ege.service.FipiPipelineService;
 import lombok.RequiredArgsConstructor;
@@ -2600,7 +2761,7 @@ FILE: gia-core/src/main/java/com/B0cka/ege/controller/VkIdController.java
 package com.B0cka.ege.controller;
 
 import com.B0cka.ege.dto.response.AuthResponseDtoWithDetails;
-import com.B0cka.ege.dto.vk.VkUserInfo;
+import com.B0cka.ege.entity.VkUserInfo;
 import com.B0cka.ege.service.AuthService;
 import com.B0cka.ege.service.VkOAuthService;
 import jakarta.servlet.http.HttpServletResponse;
@@ -2731,30 +2892,6 @@ public class CheckPreservationRequestDto {
 
 
 ================================================
-FILE: gia-core/src/main/java/com/B0cka/ege/dto/request/FipiLoadRequestDto.java
-================================================
-package com.B0cka.ege.dto.request;
-
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-import lombok.NoArgsConstructor;
-
-@Data
-@NoArgsConstructor
-@AllArgsConstructor
-@Builder
-public class FipiLoadRequestDto {
-
-    private Long grade;
-    private String subject;
-    private String projectUrl;
-    private Integer maxPages;
-    private Integer startPage;
-}
-
-
-================================================
 FILE: gia-core/src/main/java/com/B0cka/ege/dto/request/LoadLinkDto.java
 ================================================
 package com.B0cka.ege.dto.request;
@@ -2768,27 +2905,6 @@ public class LoadLinkDto {
 
     private List<String> links;
 
-}
-
-
-
-================================================
-FILE: gia-core/src/main/java/com/B0cka/ege/dto/request/RequestDto.java
-================================================
-package com.B0cka.ege.dto.request;
-
-import lombok.Data;
-
-import java.util.List;
-
-@Data
-public class RequestDto {
-
-    private List<String> links;
-
-    public RequestDto(List<String> links) {
-        this.links = links;
-    }
 }
 
 
@@ -2816,21 +2932,6 @@ public class ConUserDto {
     private String password;
 }
 
-
-
-================================================
-FILE: gia-core/src/main/java/com/B0cka/ege/dto/request/user/EmailRequest.java
-================================================
-package com.B0cka.ege.dto.request.user;
-
-import jakarta.validation.constraints.Email;
-import jakarta.validation.constraints.NotBlank;
-
-public record EmailRequest(
-        @Email String to,
-        @NotBlank String subject,
-        @NotBlank String text
-) {}
 
 
 ================================================
@@ -3099,34 +3200,6 @@ public class EventStatsDto {
     private Long grade;
     private String subject;
     private List<EventCountDto> events;
-}
-
-
-================================================
-FILE: gia-core/src/main/java/com/B0cka/ege/dto/response/FipiTaskDto.java
-================================================
-package com.B0cka.ege.dto.response;
-
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-import lombok.NoArgsConstructor;
-
-@Data
-@Builder
-@NoArgsConstructor
-@AllArgsConstructor
-public class FipiTaskDto {
-    private Long grade;
-    private String subject;
-    private String externalId;
-    private String formulation;
-    private String taskText;
-    private String questions;
-    private String answer;
-    private String taskType;
-    private String solutionHtml;
-    private String source;
 }
 
 
@@ -3508,46 +3581,11 @@ public class VkTokenResponse {
 
 
 ================================================
-FILE: gia-core/src/main/java/com/B0cka/ege/dto/vk/VkUserInfo.java
-================================================
-package com.B0cka.ege.dto.vk;
-
-import com.fasterxml.jackson.annotation.JsonProperty;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-import lombok.NoArgsConstructor;
-
-@Data
-@Builder
-@NoArgsConstructor
-@AllArgsConstructor
-public class VkUserInfo {
-
-    @JsonProperty("user_id")
-    private String userId;
-
-    @JsonProperty("first_name")
-    private String firstName;
-
-    @JsonProperty("last_name")
-    private String lastName;
-
-    private String phone;
-    private String avatar;
-    private String email;
-
-    private Integer sex;
-    private Boolean verified;
-    private String birthday;
-}
-
-
-================================================
 FILE: gia-core/src/main/java/com/B0cka/ege/dto/vk/VkUserInfoResponse.java
 ================================================
 package com.B0cka.ege.dto.vk;
 
+import com.B0cka.ege.entity.VkUserInfo;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -4961,7 +4999,7 @@ package com.B0cka.ege.service;
 import com.B0cka.ege.dto.response.AuthResponseDtoWithDetails;
 import com.B0cka.ege.dto.request.user.ConUserDto;
 import com.B0cka.ege.dto.request.user.LoginRequestDto;
-import com.B0cka.ege.dto.vk.VkUserInfo;
+import com.B0cka.ege.entity.VkUserInfo;
 
 public interface AuthService {
 
@@ -5031,7 +5069,7 @@ FILE: gia-core/src/main/java/com/B0cka/ege/service/MailService.java
 ================================================
 package com.B0cka.ege.service;
 
-import com.B0cka.ege.dto.request.user.EmailRequest;
+import com.B0cka.common.dto.EmailRequest;
 
 public interface MailService {
 
@@ -5177,7 +5215,8 @@ FILE: gia-core/src/main/java/com/B0cka/ege/service/VkOAuthService.java
 ================================================
 package com.B0cka.ege.service;
 
-import com.B0cka.ege.dto.vk.VkUserInfo;
+
+import com.B0cka.ege.entity.VkUserInfo;
 
 public interface VkOAuthService {
 
@@ -5214,6 +5253,7 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -5275,7 +5315,8 @@ public class AnalyticsServiceImpl implements AnalyticsService {
                             .baseAccuracy(baseAcc)
                             .expectedAccuracy(expectedAcc)
                             .build();
-                }).toList();
+                }).sorted(Comparator.comparing(ForgettingDto::getDaysSinceLastPractice)).toList().reversed();
+
 
 
     }
@@ -5386,16 +5427,16 @@ FILE: gia-core/src/main/java/com/B0cka/ege/service/impl/AuthServiceImpl.java
 ================================================
 package com.B0cka.ege.service.impl;
 
+import com.B0cka.common.dto.EmailRequest;
 import com.B0cka.ege.aspect.TrackEvent;
 import com.B0cka.ege.component.security.CredentialGenerator;
 import com.B0cka.ege.component.security.EmailVerify;
 import com.B0cka.ege.component.security.JwtService;
 import com.B0cka.ege.component.security.RefreshTokenService;
 import com.B0cka.ege.dto.request.user.ConUserDto;
-import com.B0cka.ege.dto.request.user.EmailRequest;
 import com.B0cka.ege.dto.request.user.LoginRequestDto;
 import com.B0cka.ege.dto.response.AuthResponseDtoWithDetails;
-import com.B0cka.ege.dto.vk.VkUserInfo;
+import com.B0cka.ege.entity.VkUserInfo;
 import com.B0cka.ege.enums.AuthProvider;
 import com.B0cka.ege.entity.UserEntity;
 import com.B0cka.ege.enums.AppEventType;
@@ -5582,7 +5623,6 @@ public class AuthServiceImpl implements AuthService {
         return buildAuthResponse(user, null);
     }
 
-    @TrackEvent(AppEventType.AUTH_OAUTH_LOGIN)
     public AuthResponseDtoWithDetails loginOrRegisterOAuth(
             String oauthId,
             String email,
@@ -5590,18 +5630,34 @@ public class AuthServiceImpl implements AuthService {
             String lastName,
             AuthProvider provider) {
 
-        Optional<UserEntity> existingUser = userRepository.findByOauthIdAndAuthProvider(oauthId, provider);
 
-        if (existingUser.isPresent()) {
-            UserEntity user = existingUser.get();
+        Optional<UserEntity> byOauth =
+                userRepository.findByOauthIdAndAuthProvider(oauthId, provider);
+
+        if (byOauth.isPresent()) {
+            UserEntity user = byOauth.get();
 
             if (email != null && !email.equals(user.getEmail())) {
-                user.setEmail(email);
-                userRepository.save(user);
-            }
 
-            log.info("{} login: existing user oauthId={}", provider.name(), oauthId);
+                if (!userRepository.existsByEmail(email)) {
+                    user.setEmail(email);
+                    userRepository.save(user);
+                } else {
+                    log.warn("{} user {} tried to update email to {}, but it's taken",
+                            provider, oauthId, email);
+                }
+            }
+            log.info("{} login: existing user oauthId={}", provider, oauthId);
             return buildAuthResponse(user, null);
+        }
+
+        if (email != null && !email.isBlank()) {
+            if (userRepository.existsByEmail(email)) {
+                throw new ExistEmailException(
+                        "Аккаунт с почтой " + email + " уже существует. " +
+                                "Войдите через существующий аккаунт."
+                );
+            }
         }
 
         String uuid = UUID.randomUUID().toString();
@@ -5624,6 +5680,7 @@ public class AuthServiceImpl implements AuthService {
         return buildAuthResponse(newUser, null);
     }
 
+    @TrackEvent(AppEventType.AUTH_OAUTH_LOGIN)
     public AuthResponseDtoWithDetails loginOrRegisterVkUser(VkUserInfo vkUser) {
         return loginOrRegisterOAuth(
                 vkUser.getUserId(),
@@ -5749,9 +5806,9 @@ FILE: gia-core/src/main/java/com/B0cka/ege/service/impl/FipiPipelineServiceImpl.
 ================================================
 package com.B0cka.ege.service.impl;
 
+import com.B0cka.common.dto.FipiLoadRequestDto;
+import com.B0cka.common.dto.FipiTaskDto;
 import com.B0cka.ege.component.mapper.TaskDtoMapper;
-import com.B0cka.ege.dto.request.FipiLoadRequestDto;
-import com.B0cka.ege.dto.response.FipiTaskDto;
 import com.B0cka.ege.dto.response.TaskStatsProjection;
 import com.B0cka.ege.dto.response.TasksStats;
 import com.B0cka.ege.entity.TaskEntity;
@@ -5763,7 +5820,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
 
-import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -5997,7 +6053,7 @@ FILE: gia-core/src/main/java/com/B0cka/ege/service/impl/MailServiceImpl.java
 ================================================
 package com.B0cka.ege.service.impl;
 
-import com.B0cka.ege.dto.request.user.EmailRequest;
+import com.B0cka.common.dto.EmailRequest;
 import com.B0cka.ege.service.MailService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -6035,9 +6091,9 @@ FILE: gia-core/src/main/java/com/B0cka/ege/service/impl/ReshuEgeParserService.ja
 ================================================
 package com.B0cka.ege.service.impl;
 
+import com.B0cka.common.dto.RequestDto;
 import com.B0cka.ege.component.cache.TaskExternalIdCache;
 import com.B0cka.ege.component.cache.TaskIdCache;
-import com.B0cka.ege.dto.request.RequestDto;
 import com.B0cka.ege.entity.TaskEntity;
 import com.B0cka.ege.repository.TaskRepository;
 import com.B0cka.ege.service.AdminServiceLink;
@@ -6845,10 +6901,9 @@ package com.B0cka.ege.service.impl;
 import com.B0cka.ege.component.cache.VkOAuthCache;
 import com.B0cka.ege.component.security.CredentialGenerator;
 import com.B0cka.ege.config.VkProperties;
-import com.B0cka.ege.dto.vk.VkInitLoginDto;
 import com.B0cka.ege.dto.vk.VkTokenResponse;
-import com.B0cka.ege.dto.vk.VkUserInfo;
 import com.B0cka.ege.dto.vk.VkUserInfoResponse;
+import com.B0cka.ege.entity.VkUserInfo;
 import com.B0cka.ege.service.VkOAuthService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -7655,6 +7710,290 @@ databaseChangeLog:
 
 
 ================================================
+FILE: gia-core/src/test/java/com/B0cka/ege/analytics/AnalyticsFullAppTest.java
+================================================
+package com.B0cka.ege.analytics;
+
+import com.B0cka.ege.component.security.JwtService;
+import com.B0cka.ege.dto.response.analytics.ForgettingDto;
+import com.B0cka.ege.dto.response.analytics.MasteringDto;
+import com.B0cka.ege.dto.response.analytics.ProgressDto;
+import com.B0cka.ege.dto.response.analytics.TaskDtoForAnal;
+import com.B0cka.ege.entity.SolvedTaskEntity;
+import com.B0cka.ege.entity.TaskEntity;
+import com.B0cka.ege.entity.VariantAnswerEntity;
+import com.B0cka.ege.entity.VariantEntity;
+import com.B0cka.ege.entity.VariantSubmissionEntity;
+import com.B0cka.ege.enums.ActivityEnum;
+import com.B0cka.ege.repository.SolvedTaskRepository;
+import com.B0cka.ege.repository.TaskRepository;
+import com.B0cka.ege.repository.VariantAnswerRepository;
+import com.B0cka.ege.repository.VariantRepository;
+import com.B0cka.ege.repository.VariantSubmissionRepository;
+import db.PostgresContainerHolder;
+import db.RedisContainerHolder;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
+import org.springframework.boot.test.autoconfigure.web.reactive.AutoConfigureWebTestClient;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.testcontainers.context.ImportTestcontainers;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.web.reactive.server.WebTestClient;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@AutoConfigureWebTestClient
+@ImportTestcontainers({PostgresContainerHolder.class, RedisContainerHolder.class})
+class AnalyticsFullAppTest {
+
+    @Autowired
+    private WebTestClient webTestClient;
+
+    @Autowired
+    private JwtService jwtService;
+
+    @Autowired
+    private TaskRepository taskRepository;
+
+    @Autowired
+    private SolvedTaskRepository solvedTaskRepository;
+
+    @Autowired
+    private VariantRepository variantRepository;
+
+    @Autowired
+    private VariantSubmissionRepository variantSubmissionRepository;
+
+    @Autowired
+    private VariantAnswerRepository variantAnswerRepository;
+
+    private static final String USER_ID = "full-test-user";
+    private static final Long GRADE = 11L;
+    private static final String SUBJECT = "rus";
+
+    private String token;
+
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
+
+    @BeforeEach
+    void setUp() {
+        cleanDatabase();
+        token = jwtService.generateToken(USER_ID, List.of("ROLE_USER"));
+        seed();
+    }
+
+    private void cleanDatabase() {
+
+        jdbcTemplate.execute("DELETE FROM variant_answers");
+        jdbcTemplate.execute("DELETE FROM variant_submissions");
+        jdbcTemplate.execute("DELETE FROM variant_tasks");
+        jdbcTemplate.execute("DELETE FROM variants");
+        jdbcTemplate.execute("DELETE FROM solved_tasks");
+        jdbcTemplate.execute("DELETE FROM ege_tasks");
+    }
+
+    // ==================== ТЕСТЫ ====================
+
+    @Test
+    @DisplayName("GET /api/analytics/weaknesses — полный путь")
+    void weaknesses_full_path() {
+        webTestClient.get()
+                .uri("/api/analytics/weaknesses?grade={grade}&subject={subject}", GRADE, SUBJECT)
+                .header("Authorization", "Bearer " + token)
+                .exchange()
+                .expectStatus().isOk()
+                .expectBodyList(TaskDtoForAnal.class)
+                .value(list -> {
+                    assert list.size() == 5;
+                    assert list.get(0).getType().equals("8");
+                    assert list.get(1).getType().equals("13");
+                });
+    }
+
+    @Test
+    @DisplayName("GET /api/analytics/forgetting — полный путь")
+    void forgetting_full_path() {
+        webTestClient.get()
+                .uri("/api/analytics/forgetting?grade={grade}&subject={subject}", GRADE, SUBJECT)
+                .header("Authorization", "Bearer " + token)
+                .exchange()
+                .expectStatus().isOk()
+                .expectBodyList(ForgettingDto.class)
+                .value(list -> {
+
+                    assertThat(list).hasSize(5);
+
+                    assertThat(list.get(0).getType()).isEqualTo("13");
+                    assertThat(list.get(0).getDaysSinceLastPractice()).isEqualTo(40);
+                    assertThat(list.get(0).getBaseAccuracy()).isEqualTo(0.4f);
+
+                    assertThat(list.get(4).getType()).isEqualTo("12");
+                    assertThat(list.get(4).getDaysSinceLastPractice()).isEqualTo(3);
+                    assertThat(list.get(4).getBaseAccuracy()).isEqualTo(1.0f);
+                });
+    }
+
+    @Test
+    @DisplayName("GET /api/analytics/progress — полный путь")
+    void progress_full_path() {
+        webTestClient.get()
+                .uri("/api/analytics/progress?grade={grade}&subject={subject}", GRADE, SUBJECT)
+                .header("Authorization", "Bearer " + token)
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody(ProgressDto.class)
+                .value(progress -> {
+
+                    assertThat(progress.getAllSolvedTasks()).isEqualTo(31L);
+                    assertThat(progress.getSolvedLastNDays()).isEqualTo(26L);
+
+                    assertThat(progress.getCurrentStreak()).isEqualTo(4L);
+
+                    Map<LocalDate, ActivityEnum> activity = progress.getActivityMap();
+                    assertThat(activity).isNotNull();
+                    assertThat(activity).hasSize(7);
+
+                    LocalDate today = LocalDate.now();
+
+                    assertThat(activity.get(today)).isEqualTo(ActivityEnum.WARM);
+
+                    assertThat(activity.get(today.minusDays(2))).isEqualTo(ActivityEnum.WARM);
+
+                    assertThat(activity.get(today.minusDays(10))).isEqualTo(ActivityEnum.WARM);
+
+                    assertThat(activity.containsKey(today.minusDays(40))).isFalse();
+
+                    MasteringDto mastering = progress.getMasteringDto();
+                    assertThat(mastering).isNotNull();
+                    assertThat(mastering.getAllTasksCount()).isEqualTo(27L);
+                    assertThat(mastering.getMasteringTasksCount()).isEqualTo(1L);
+
+                    assertThat(mastering.getMasteringByType()).containsKey("12");
+                    assertThat(mastering.getMasteringByType()).doesNotContainKey("8");
+                    assertThat(mastering.getMasteringByType()).doesNotContainKey("9");
+                    assertThat(mastering.getMasteringByType()).doesNotContainKey("13");
+                });
+    }
+
+    @Test
+    @DisplayName("GET /api/analytics/weaknesses — без токена → 401")
+    void weaknesses_without_token_returns_401() {
+        webTestClient.get()
+                .uri("/api/analytics/weaknesses?grade={grade}&subject={subject}", GRADE, SUBJECT)
+                .exchange()
+                .expectStatus().isUnauthorized();
+    }
+
+    // ==================== SEED ====================
+
+    private void seed() {
+        LocalDateTime now = LocalDateTime.now();
+
+        TaskEntity weakTask = saveTask("8", "Синтаксические нормы");
+        saveSolvedAttempts(weakTask, 5, 1, now.minusDays(10));
+
+        TaskEntity strongTask = saveTask("9", "Правописание корней");
+        saveSolvedAttempts(strongTask, 5, 4, now.minusDays(5));
+
+        TaskEntity fewTask = saveTask("10", "Правописание приставок");
+        saveSolvedAttempts(fewTask, 3, 3, now.minusDays(2));
+
+        TaskEntity variantTask = saveTask("11", "Правописание суффиксов");
+        saveVariantAttempts(variantTask, 5, 3, now.minusDays(7));
+
+        TaskEntity masteredTask = saveTask("12", "Правописание окончаний");
+        saveSolvedAttempts(masteredTask, 5, 5, now.minusDays(3));
+
+        TaskEntity oldTask = saveTask("13", "Правописание НЕ и НИ");
+        saveSolvedAttempts(oldTask, 5, 2, now.minusDays(40));
+
+        TaskEntity streakTask = saveTask("14", "Слитное и раздельное написание");
+        saveSolved(streakTask, true, now);
+        saveSolved(streakTask, true, now.minusDays(1));
+        saveSolved(streakTask, true, now.minusDays(2));
+    }
+
+    private TaskEntity saveTask(String taskType, String formulation) {
+        return taskRepository.save(
+                TaskEntity.builder()
+                        .grade(GRADE)
+                        .subject(SUBJECT)
+                        .externalId(UUID.randomUUID().toString())
+                        .questionHtml("")
+                        .formulation(formulation)
+                        .taskText("Тестовый текст")
+                        .questions("Тестовые вопросы")
+                        .answer("1")
+                        .taskType(taskType)
+                        .solutionHtml("Решение")
+                        .source("TEST")
+                        .build()
+        );
+    }
+
+    private void saveSolvedAttempts(TaskEntity task, int total, int correct, LocalDateTime base) {
+        for (int i = 0; i < total; i++) {
+            saveSolved(task, i < correct, base.minusMinutes(i));
+        }
+    }
+
+    private void saveSolved(TaskEntity task, boolean correct, LocalDateTime at) {
+        solvedTaskRepository.save(
+                SolvedTaskEntity.builder()
+                        .userId(USER_ID)
+                        .taskId(task.getId())
+                        .externalId(task.getExternalId())
+                        .userAnswer("1")
+                        .myself(true)
+                        .correct(correct)
+                        .answeredAt(at)
+                        .build()
+        );
+    }
+
+    private void saveVariantAttempts(TaskEntity task, int total, int correct, LocalDateTime base) {
+        VariantEntity variant = variantRepository.save(
+                VariantEntity.builder()
+                        .grade(GRADE)
+                        .subject(SUBJECT)
+                        .build()
+        );
+
+        for (int i = 0; i < total; i++) {
+            VariantSubmissionEntity submission = variantSubmissionRepository.save(
+                    VariantSubmissionEntity.builder()
+                            .variantId(variant.getId())
+                            .userId(USER_ID)
+                            .submittedAt(base.minusMinutes(i))
+                            .build()
+            );
+
+            variantAnswerRepository.save(
+                    VariantAnswerEntity.builder()
+                            .taskId(task.getId())
+                            .submissionId(submission.getId())
+                            .externalId(task.getExternalId())
+                            .correct(i < correct)
+                            .userAnswer("1")
+                            .build()
+            );
+        }
+    }
+}
+
+
+================================================
 FILE: gia-core/src/test/java/com/B0cka/ege/analytics/AnalyticsRepositoryTest.java
 ================================================
 package com.B0cka.ege.analytics;
@@ -8028,14 +8367,12 @@ FILE: gia-core/src/test/java/db/PostgresContainerHolder.java
 ================================================
 package db;
 
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 @Testcontainers
-@AutoConfigureMockMvc(addFilters = false)
 public class PostgresContainerHolder {
 
     private static final String DATABASE_NAME = "ege-test";
@@ -8043,10 +8380,28 @@ public class PostgresContainerHolder {
     @Container
     @ServiceConnection
     static PostgreSQLContainer<?> postgreSQLContainer = new PostgreSQLContainer<>("postgres:16")
-            //.withReuse(true)
             .withDatabaseName(DATABASE_NAME);
 
+}
 
+
+================================================
+FILE: gia-core/src/test/java/db/RedisContainerHolder.java
+================================================
+package db;
+
+import com.redis.testcontainers.RedisContainer;
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+
+@Testcontainers
+public class RedisContainerHolder {
+
+    @Container
+    @ServiceConnection(name = "redis")
+    static RedisContainer redis = new RedisContainer("redis:alpine")
+            .withExposedPorts(6379);
 }
 
 
@@ -8323,8 +8678,8 @@ class AnalyticsServiceImplTest {
         List<ForgettingDto> result = analyticsService.getForgettingTopics(GRADE, SUBJECT);
 
         assertThat(result).hasSize(2);
-        ForgettingDto recentDto = result.get(0);
-        ForgettingDto oldDto = result.get(1);
+        ForgettingDto recentDto = result.get(1);
+        ForgettingDto oldDto = result.get(0);
 
         assertThat(recentDto.getGrade()).isEqualTo(GRADE);
         assertThat(recentDto.getSubjectTag()).isEqualTo(SUBJECT);
@@ -8439,12 +8794,12 @@ FILE: gia-core/src/test/java/service/AuthServiceImplTests.java
 ================================================
 package service;
 
+import com.B0cka.common.dto.EmailRequest;
 import com.B0cka.ege.component.security.CredentialGenerator;
 import com.B0cka.ege.component.security.EmailVerify;
 import com.B0cka.ege.component.security.JwtService;
 import com.B0cka.ege.component.security.RefreshTokenService;
 import com.B0cka.ege.dto.request.user.ConUserDto;
-import com.B0cka.ege.dto.request.user.EmailRequest;
 import com.B0cka.ege.dto.request.user.LoginRequestDto;
 import com.B0cka.ege.dto.response.AuthResponseDtoWithDetails;
 import com.B0cka.ege.enums.AuthProvider;
@@ -9237,48 +9592,6 @@ class TaskServiceImplTest {
 
 
 ================================================
-FILE: gia-core/src/test/java/service/VkOAuthServiceImplTests.java
-================================================
-package service;
-
-
-import com.B0cka.ege.component.security.CredentialGenerator;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.MockedStatic;
-import org.mockito.junit.jupiter.MockitoExtension;
-
-import java.util.UUID;
-
-import static org.mockito.Mockito.*;
-
-@ExtendWith(MockitoExtension.class)
-public class VkOAuthServiceImplTests {
-
-    @Test
-    void build_Authorization_Url_successful_test(){
-
-        try(
-                MockedStatic<UUID> uuidControl = mockStatic(UUID.class);
-            MockedStatic<CredentialGenerator> credGen = mockStatic(CredentialGenerator.class)){
-
-            UUID fakeUuid = mock(UUID.class);
-            when(fakeUuid.toString()).thenReturn("мой-уникальный-id");
-            uuidControl.when(UUID::randomUUID).thenReturn(fakeUuid);
-
-            credGen.when(() -> CredentialGenerator.generateRandomString(64)).thenReturn("12345678");
-
-
-
-        }
-
-    }
-
-}
-
-
-
-================================================
 FILE: parser-service/pom.xml
 ================================================
 <?xml version="1.0" encoding="UTF-8"?>
@@ -9295,6 +9608,12 @@ FILE: parser-service/pom.xml
     <artifactId>parser-service</artifactId>
 
     <dependencies>
+
+        <dependency>
+            <groupId>com.B0cka</groupId>
+            <artifactId>common</artifactId>
+            <version>${project.version}</version>
+        </dependency>
 
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -9399,10 +9718,10 @@ FILE: parser-service/src/main/java/com/B0cka/controller/FipiController.java
 ================================================
 package com.B0cka.controller;
 
-import com.B0cka.dto.AnswerCheckDto;
-import com.B0cka.dto.AnswerCheckedDto;
-import com.B0cka.dto.FipiLoadRequestDto;
-import com.B0cka.dto.TaskDto;
+import com.B0cka.common.dto.AnswerCheckDto;
+import com.B0cka.common.dto.AnswerCheckedDto;
+import com.B0cka.common.dto.FipiLoadRequestDto;
+import com.B0cka.common.dto.FipiTaskDto;
 import com.B0cka.serviceInterfase.FipiAnswerCheckService;
 import com.B0cka.serviceInterfase.FipiParserService;
 import lombok.RequiredArgsConstructor;
@@ -9421,7 +9740,7 @@ public class FipiController {
     private final FipiAnswerCheckService answerCheckService;
 
     @PostMapping("/load")
-    public List<TaskDto> loadFipi(@RequestBody FipiLoadRequestDto request) {
+    public List<FipiTaskDto> loadFipi(@RequestBody FipiLoadRequestDto request) {
         return fipiParserService.loadTasks(request);
     }
 
@@ -9440,9 +9759,9 @@ FILE: parser-service/src/main/java/com/B0cka/controller/FipiMathController.java
 ================================================
 package com.B0cka.controller;
 
-import com.B0cka.dto.AnswerCheckDto;
-import com.B0cka.dto.AnswerCheckedDto;
-import com.B0cka.dto.FipiLoadRequestDto;
+import com.B0cka.common.dto.AnswerCheckDto;
+import com.B0cka.common.dto.AnswerCheckedDto;
+import com.B0cka.common.dto.FipiLoadRequestDto;
 import com.B0cka.dto.FipiMathTaskDto;
 import com.B0cka.serviceInterfase.FipiMathParserService;
 import lombok.RequiredArgsConstructor;
@@ -9497,8 +9816,8 @@ FILE: parser-service/src/main/java/com/B0cka/controller/ParserController.java
 ================================================
 package com.B0cka.controller;
 
-import com.B0cka.dto.RequestDto;
-import com.B0cka.dto.TaskDto;
+import com.B0cka.common.dto.FipiTaskDto;
+import com.B0cka.common.dto.RequestDto;
 import com.B0cka.serviceInterfase.ParserEgeReshService;
 import com.B0cka.serviceInterfase.ParserOgeReshService;
 import lombok.RequiredArgsConstructor;
@@ -9518,61 +9837,14 @@ public class ParserController {
     private final ParserOgeReshService parserOgeReshService;
 
     @PostMapping("ege/rus/resh")
-    public List<TaskDto> parseReshuEgeLinks(@RequestBody RequestDto requestDto){
+    public List<FipiTaskDto> parseReshuEgeLinks(@RequestBody RequestDto requestDto){
         return parserEgeReshService.parseEgeTasks(requestDto.getLinks(), "rus");
     }
-
+private Long id
     @PostMapping("oge/rus/resh")
-    public List<TaskDto> parseReshuOgeLinks(@RequestBody RequestDto requestDto){
+    public List<FipiTaskDto> parseReshuOgeLinks(@RequestBody RequestDto requestDto){
         return parserOgeReshService.parseOgeTasks(requestDto.getLinks(), "rus");
     }
-
-}
-
-
-
-================================================
-FILE: parser-service/src/main/java/com/B0cka/dto/AnswerCheckDto.java
-================================================
-package com.B0cka.dto;
-
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-import lombok.NoArgsConstructor;
-
-@Builder
-@Data
-@NoArgsConstructor
-@AllArgsConstructor
-public class AnswerCheckDto {
-
-    private String externalId;
-    private String answer;
-
-}
-
-
-
-================================================
-FILE: parser-service/src/main/java/com/B0cka/dto/AnswerCheckedDto.java
-================================================
-package com.B0cka.dto;
-
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-import lombok.NoArgsConstructor;
-
-@Builder
-@Data
-@NoArgsConstructor
-@AllArgsConstructor
-public class AnswerCheckedDto {
-
-    private String externalId;
-    private String answer;
-    private boolean right;
 
 }
 
@@ -9622,28 +9894,11 @@ public enum FipiImageKind {
 
 
 ================================================
-FILE: parser-service/src/main/java/com/B0cka/dto/FipiLoadRequestDto.java
-================================================
-package com.B0cka.dto;
-
-import lombok.Data;
-
-@Data
-public class FipiLoadRequestDto {
-
-    private Long grade;
-    private String subject;
-    private String projectUrl;
-    private Integer maxPages;
-    private Integer startPage;
-}
-
-
-================================================
 FILE: parser-service/src/main/java/com/B0cka/dto/FipiMathTaskDto.java
 ================================================
 package com.B0cka.dto;
 
+import com.B0cka.common.dto.FipiTaskDto;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -9716,8 +9971,8 @@ public class FipiMathTaskDto {
      *     и слать их отдельным запросом.
      *  Пока маппится только текстовая часть.
      */
-    public TaskDto toTaskDto() {
-        return TaskDto.builder()
+    public FipiTaskDto toTaskDto() {
+        return FipiTaskDto.builder()
                 .grade(grade)
                 .subject(subject)
                 .externalId(externalId)
@@ -9777,53 +10032,6 @@ public class FipiTaskImageDto {
 }
 
 
-================================================
-FILE: parser-service/src/main/java/com/B0cka/dto/RequestDto.java
-================================================
-package com.B0cka.dto;
-
-import lombok.Data;
-
-import java.util.List;
-
-@Data
-public class RequestDto {
-
-    private List<String> links;
-
-}
-
-
-
-================================================
-FILE: parser-service/src/main/java/com/B0cka/dto/TaskDto.java
-================================================
-package com.B0cka.dto;
-
-import lombok.*;
-
-@Getter
-@Setter
-@NoArgsConstructor
-@AllArgsConstructor
-@Builder
-public class TaskDto {
-
-    private Long id;
-    private Long grade;
-
-    private String subject;
-    private String externalId;
-
-    private String formulation;
-    private String taskText;
-    private String questions;
-
-    private String answer;
-    private String taskType;
-    private String solutionHtml;
-    private String source;
-}
 
 
 ================================================
@@ -9831,8 +10039,8 @@ FILE: parser-service/src/main/java/com/B0cka/serviceInterfase/FipiAnswerCheckSer
 ================================================
 package com.B0cka.serviceInterfase;
 
-import com.B0cka.dto.AnswerCheckDto;
-import com.B0cka.dto.AnswerCheckedDto;
+import com.B0cka.common.dto.AnswerCheckDto;
+import com.B0cka.common.dto.AnswerCheckedDto;
 
 import java.util.List;
 
@@ -9854,7 +10062,7 @@ FILE: parser-service/src/main/java/com/B0cka/serviceInterfase/FipiMathParserServ
 ================================================
 package com.B0cka.serviceInterfase;
 
-import com.B0cka.dto.FipiLoadRequestDto;
+import com.B0cka.common.dto.FipiLoadRequestDto;
 import com.B0cka.dto.FipiMathTaskDto;
 
 import java.util.List;
@@ -9870,14 +10078,14 @@ FILE: parser-service/src/main/java/com/B0cka/serviceInterfase/FipiParserService.
 ================================================
 package com.B0cka.serviceInterfase;
 
-import com.B0cka.dto.FipiLoadRequestDto;
-import com.B0cka.dto.TaskDto;
+import com.B0cka.common.dto.FipiLoadRequestDto;
+import com.B0cka.common.dto.FipiTaskDto;
 
 import java.util.List;
 
 public interface FipiParserService {
 
-    List<TaskDto> loadTasks(FipiLoadRequestDto request);
+    List<FipiTaskDto> loadTasks(FipiLoadRequestDto request);
 }
 
 
@@ -9886,12 +10094,12 @@ FILE: parser-service/src/main/java/com/B0cka/serviceInterfase/ParserEgeReshServi
 ================================================
 package com.B0cka.serviceInterfase;
 
-import com.B0cka.dto.TaskDto;
+import com.B0cka.common.dto.FipiTaskDto;
 
 import java.util.List;
 
 public interface ParserEgeReshService {
-    List<TaskDto> parseEgeTasks(List<String> urls, String subjectName);
+    List<FipiTaskDto> parseEgeTasks(List<String> urls, String subjectName);
 }
 
 
@@ -9900,13 +10108,13 @@ FILE: parser-service/src/main/java/com/B0cka/serviceInterfase/ParserOgeReshServi
 ================================================
 package com.B0cka.serviceInterfase;
 
-import com.B0cka.dto.TaskDto;
+import com.B0cka.common.dto.FipiTaskDto;
 
 import java.util.List;
 
 public interface ParserOgeReshService {
 
-    List<TaskDto> parseOgeTasks(List<String> urls, String subjectName);
+    List<FipiTaskDto> parseOgeTasks(List<String> urls, String subjectName);
 
 }
 
@@ -9917,8 +10125,8 @@ FILE: parser-service/src/main/java/com/B0cka/serviceInterfase/impl/FipiAnswerChe
 ================================================
 package com.B0cka.serviceInterfase.impl;
 
-import com.B0cka.dto.AnswerCheckDto;
-import com.B0cka.dto.AnswerCheckedDto;
+import com.B0cka.common.dto.AnswerCheckDto;
+import com.B0cka.common.dto.AnswerCheckedDto;
 import com.B0cka.serviceInterfase.FipiAnswerCheckService;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
@@ -10467,9 +10675,9 @@ FILE: parser-service/src/main/java/com/B0cka/serviceInterfase/impl/FipiMathParse
 ================================================
 package com.B0cka.serviceInterfase.impl;
 
+import com.B0cka.common.dto.FipiLoadRequestDto;
 import com.B0cka.dto.FipiAnswerType;
 import com.B0cka.dto.FipiImageKind;
-import com.B0cka.dto.FipiLoadRequestDto;
 import com.B0cka.dto.FipiMathTaskDto;
 import com.B0cka.dto.FipiTaskImageDto;
 import com.B0cka.serviceInterfase.FipiImageStorage;
@@ -10487,8 +10695,6 @@ import org.openqa.selenium.JavascriptExecutor;
 import org.openqa.selenium.TimeoutException;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
-import org.openqa.selenium.chrome.ChromeDriver;
-import org.openqa.selenium.chrome.ChromeOptions;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.WebDriverWait;
 import org.springframework.beans.factory.annotation.Value;
@@ -11222,578 +11428,7 @@ public class FipiMathParserServiceImpl implements FipiMathParserService {
 ================================================
 FILE: parser-service/src/main/java/com/B0cka/serviceInterfase/impl/FipiParserServiceImpl.java
 ================================================
-package com.B0cka.serviceInterfase.impl;
-
-import com.B0cka.dto.FipiLoadRequestDto;
-import com.B0cka.dto.TaskDto;
-import com.B0cka.serviceInterfase.FipiParserService;
-import io.github.bonigarcia.wdm.WebDriverManager;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.openqa.selenium.*;
-import org.openqa.selenium.chrome.ChromeDriver;
-import org.openqa.selenium.chrome.ChromeOptions;
-import org.openqa.selenium.support.ui.ExpectedConditions;
-import org.openqa.selenium.support.ui.WebDriverWait;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Service;
-
-import java.time.Duration;
-import java.util.ArrayList;
-import java.util.List;
-
-@Service
-@RequiredArgsConstructor
-@Slf4j
-public class FipiParserServiceImpl implements FipiParserService {
-
-    private static final String DEFAULT_FIPI_URL =
-            "https://ege.fipi.ru/bank/index.php?proj=AF0ED3F2557F8FFC4C06F80B6803FD26";
-
-    private static final java.util.regex.Pattern TASK_NUMBER_PATTERN =
-            java.util.regex.Pattern.compile(
-                    "Задание\\s*№\\s*\\d+",
-                    java.util.regex.Pattern.CASE_INSENSITIVE
-            );
-
-    private final FirefoxDriverFactory driverFactory;
-
-    @Value("${HEADLESS:true}")
-    boolean HEADLESS;
-    @Override
-    public List<TaskDto> loadTasks(FipiLoadRequestDto request) {
-        List<TaskDto> result = new ArrayList<>();
-
-        String targetUrl = (request.getProjectUrl() == null || request.getProjectUrl().isBlank())
-                ? DEFAULT_FIPI_URL
-                : request.getProjectUrl();
-
-        int maxPages = (request.getMaxPages() == null || request.getMaxPages() <= 0)
-                ? 3
-                : request.getMaxPages();
-
-        WebDriverManager.chromedriver().setup();
-
-        WebDriver driver = driverFactory.create();
-        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(20));
-
-        try {
-            driver.get(targetUrl);
-            wait.until(ExpectedConditions.presenceOfElementLocated(By.id("questions_container")));
-
-            int currentPage = 1;
-            boolean hasNextPage = true;
-
-            while (hasNextPage && currentPage <= maxPages) {
-                log.info("FIPI: страница {}", currentPage);
-                long startTime = System.currentTimeMillis();
-
-                switchToQuestionsContext(driver, wait);
-
-                List<WebElement> blocks = driver.findElements(By.className("qblock"));
-                log.info("FIPI: найдено блоков на странице {}: {}", currentPage, blocks.size());
-
-                String pendingSharedText = null;
-
-                for (WebElement block : blocks) {
-                    try {
-                        String rawId = block.getAttribute("id");
-                        String externalId = rawId != null && rawId.startsWith("q")
-                                ? rawId.substring(1)
-                                : rawId;
-
-                        // Блок без id — это текст для заданий
-                        if (externalId == null || externalId.isBlank()) {
-                            String sharedText = extractQuestionTextPreserveLines(block);
-
-                            if (sharedText != null && !sharedText.isBlank()
-                                    && !"[Текст пустой]".equals(sharedText)) {
-
-                                // Вырезаем "Прочитайте текст и выполните задания."
-                                sharedText = removeReadTextInstruction(sharedText);
-
-                                if (!sharedText.isBlank()) {
-                                    pendingSharedText = normalizeBlock(sharedText);
-                                    log.info("FIPI shared context captured, length={}",
-                                            pendingSharedText.length());
-                                }
-                            }
-                            continue;
-                        }
-
-                        // Блок с id — задание
-                        ParsedFipiTask parsed = parseFipiTask(block);
-
-                        if (parsed.externalId() == null || parsed.externalId().isBlank()) {
-                            log.warn("FIPI SKIP (no externalId)");
-                            continue;
-                        }
-
-                        String finalTaskText = parsed.taskText();
-                        String finalFormulation = parsed.formulation();
-
-                        // Если в hint есть "Задание №X" — берём pendingSharedText как taskText
-                        String hintText = getHintText(block);
-                        boolean isNumberedTask = hintText != null &&
-                                TASK_NUMBER_PATTERN.matcher(hintText).find();
-
-                        if (isNumberedTask && pendingSharedText != null) {
-                            // taskText = последний накопленный текст
-                            finalTaskText = pendingSharedText;
-                            // formulation = то что в самом задании (без общего текста)
-                            finalFormulation = parsed.formulation();
-                            // НЕ сбрасываем pendingSharedText — следующие задания тоже используют тот же текст
-                            log.info("FIPI: задание с номером '{}', прикрепляем общий текст", hintText);
-
-                        } else if (pendingSharedText != null) {
-                            // Старая логика для обычных блоков
-                            if (finalTaskText == null || finalTaskText.isBlank()) {
-                                finalTaskText = pendingSharedText;
-                            } else {
-                                finalTaskText = pendingSharedText + "\n\n" + finalTaskText;
-                            }
-                            pendingSharedText = null;
-                        }
-
-                        TaskDto dto = TaskDto.builder()
-                                .grade(request.getGrade())
-                                .subject(request.getSubject())
-                                .externalId(parsed.externalId())
-                                .formulation(finalFormulation == null ? "" : finalFormulation)
-                                .taskText(finalTaskText == null ? "" : finalTaskText)
-                                .questions(parsed.questions())
-                                .answer(null)
-                                .taskType("FIPI")
-                                .solutionHtml(null)
-                                .source("FIPI")
-                                .build();
-
-                        result.add(dto);
-
-                    } catch (Exception e) {
-                        log.error("Ошибка при чтении блока FIPI HTML: {}", e.getMessage(), e);
-                    }
-                }
-
-                long duration = (System.currentTimeMillis() - startTime) / 1000;
-                log.info("FIPI: страница {} обработана за {} сек.", currentPage, duration);
-
-                driver.switchTo().defaultContent();
-
-                int nextPage = currentPage + 1;
-                String xpath = "//li[contains(@class, 'button') and @p='" + nextPage + "']";
-                List<WebElement> buttons = driver.findElements(By.xpath(xpath));
-
-                if (buttons.isEmpty()) {
-                    log.info("FIPI: кнопка {} не найдена, парсинг завершён", nextPage);
-                    hasNextPage = false;
-                    break;
-                }
-
-                WebElement nextButton = buttons.get(0);
-                ((JavascriptExecutor) driver)
-                        .executeScript("arguments[0].scrollIntoView({block: 'center'});", nextButton);
-                ((JavascriptExecutor) driver)
-                        .executeScript("arguments[0].click();", nextButton);
-
-                Thread.sleep(2000);
-                currentPage++;
-            }
-
-            if (currentPage > maxPages) {
-                log.info("FIPI: достигнут лимит страниц {}", maxPages);
-            }
-
-        } catch (Exception e) {
-            log.error("Ошибка в процессе парсинга ФИПИ", e);
-        } finally {
-            try {
-                driver.quit();
-            } catch (Exception ignored) {
-            }
-        }
-
-        log.info("FIPI: всего задач собрано {}", result.size());
-        return result;
-    }
-
-    private TaskDto buildTaskDto(FipiLoadRequestDto request, ParsedFipiTask parsed) {
-        return TaskDto.builder()
-                .grade(request.getGrade())
-                .subject(request.getSubject())
-                .externalId(parsed.externalId())
-                .formulation(parsed.formulation())
-                .taskText(parsed.taskText())
-                .questions(parsed.questions())
-                .answer(null)
-                .taskType("FIPI")
-                .solutionHtml(null)
-                .source("FIPI")
-                .build();
-    }
-
-    private ParsedFipiTask parseFipiTask(WebElement block) {
-        String rawId = block.getAttribute("id");
-        String externalId = rawId != null && rawId.startsWith("q") ? rawId.substring(1) : rawId;
-
-        String hint = "";
-        try {
-            WebElement hintEl = block.findElement(By.cssSelector("div.hint"));
-            hint = cleanText(hintEl.getText());
-        } catch (NoSuchElementException ignored) {
-        }
-
-        // 1. Сначала задачи с distractors-table
-        ParsedFipiTask distractorTask = parseWithDistractorsTable(block, externalId, hint);
-        if (distractorTask != null) {
-            return distractorTask;
-        }
-
-        // 2. Потом matching-таблицы с двумя колонками
-        ParsedFipiTask matchingTask = parseWithMatchingColumns(block, externalId, hint);
-        if (matchingTask != null) {
-            return matchingTask;
-        }
-
-        // 3. Потом inner-table обычного вида
-        ParsedFipiTask innerTableTask = parseWithInnerQuestionTable(block, externalId, hint);
-        if (innerTableTask != null) {
-            return innerTableTask;
-        }
-
-        // 4. Потом обычный text split
-        String fullText = extractQuestionTextPreserveLines(block);
-
-        String formulation = normalizeBlock(fullText);
-        String taskText = "";
-        String questions = "";
-
-        List<String> lines = splitMeaningfulLines(fullText);
-
-        if (!lines.isEmpty()) {
-            StringBuilder left = new StringBuilder();
-            StringBuilder right = new StringBuilder();
-
-            boolean bodyStarted = false;
-
-            for (String line : lines) {
-                if (!bodyStarted && looksLikeTaskBody(line)) {
-                    bodyStarted = true;
-                }
-
-                if (bodyStarted) {
-                    if (!right.isEmpty()) right.append("\n");
-                    right.append(line);
-                } else {
-                    if (!left.isEmpty()) left.append("\n");
-                    left.append(line);
-                }
-            }
-
-            if (!left.isEmpty() && !right.isEmpty()) {
-                formulation = left.toString().trim();
-                questions = right.toString().trim();
-            }
-        }
-
-        return new ParsedFipiTask(
-                externalId,
-                hint,
-                normalizeBlock(formulation),
-                normalizeBlock(taskText),
-                normalizeBlock(questions)
-        );
-    }
-
-    /**
-     * Кейс с вариантами ответов в distractors-table
-     */
-    private ParsedFipiTask parseWithDistractorsTable(WebElement block, String externalId, String hint) {
-        try {
-            WebElement distractorsTable = block.findElement(By.cssSelector("table.distractors-table"));
-
-            String fullText = extractQuestionTextPreserveLines(block);
-
-            List<WebElement> rows = distractorsTable.findElements(By.cssSelector("tr.active-distractor"));
-            StringBuilder questions = new StringBuilder();
-
-            for (WebElement row : rows) {
-                String rowText = normalizeBlock(row.getText());
-                if (!rowText.isBlank()) {
-                    if (!questions.isEmpty()) questions.append("\n");
-                    questions.append(rowText);
-                }
-            }
-
-            String formulation = fullText;
-
-            if (!questions.isEmpty()) {
-                String firstQuestionLine = questions.toString().split("\n")[0];
-                int idx = fullText.indexOf(firstQuestionLine);
-                if (idx > 0) {
-                    formulation = fullText.substring(0, idx).trim();
-                }
-            }
-
-            return new ParsedFipiTask(
-                    externalId,
-                    hint,
-                    normalizeBlock(formulation),
-                    "",
-                    normalizeBlock(questions.toString())
-            );
-
-        } catch (NoSuchElementException e) {
-            return null;
-        }
-    }
-
-    /**
-     * Matching-таблица: слева блок А/Б/В, справа блок 1/2/3
-     */
-    private ParsedFipiTask parseWithMatchingColumns(WebElement block, String externalId, String hint) {
-        try {
-            WebElement outerCell = block.findElement(By.cssSelector("td.cell_0"));
-            String fullText = extractQuestionTextPreserveLines(block);
-
-            List<WebElement> innerTables = outerCell.findElements(By.cssSelector("table[cellpadding='3']"));
-            if (innerTables.size() < 2) {
-                return null;
-            }
-
-            String left = normalizeBlock(innerTables.get(0).getText());
-            String right = normalizeBlock(innerTables.get(1).getText());
-
-            if (left.isBlank() || right.isBlank()) {
-                return null;
-            }
-
-            String questions = right;
-            String taskText = left;
-            String formulation = fullText;
-
-            List<String> leftLines = splitMeaningfulLines(left);
-            if (!leftLines.isEmpty()) {
-                String firstLeftLine = leftLines.get(0);
-                int idx = fullText.indexOf(firstLeftLine);
-                if (idx > 0) {
-                    formulation = fullText.substring(0, idx).trim();
-                }
-            }
-
-            return new ParsedFipiTask(
-                    externalId,
-                    hint,
-                    normalizeBlock(formulation),
-                    normalizeBlock(taskText),
-                    normalizeBlock(questions)
-            );
-
-        } catch (NoSuchElementException e) {
-            return null;
-        }
-    }
-
-    /**
-     * Кейс inner-table с обычным списком предложений/вариантов
-     */
-    private ParsedFipiTask parseWithInnerQuestionTable(WebElement block, String externalId, String hint) {
-        try {
-            WebElement outerCell = block.findElement(By.cssSelector("td.cell_0"));
-            WebElement innerTable = outerCell.findElement(By.cssSelector("table[cellpadding='3']"));
-
-            String fullText = extractQuestionTextPreserveLines(block);
-            String rawInnerTableText = normalizeBlock(innerTable.getText());
-
-            if (rawInnerTableText.isBlank()) {
-                return null;
-            }
-
-            // matching-таблицу здесь не обрабатываем
-            boolean isMatchingTable =
-                    rawInnerTableText.contains("ГРАММАТИЧЕСКИЕ ОШИБКИ") &&
-                            rawInnerTableText.contains("ПРЕДЛОЖЕНИЯ");
-
-            if (isMatchingTable) {
-                return null;
-            }
-
-            String questionsText = rawInnerTableText;
-            String formulation = fullText;
-
-            List<String> qLines = splitMeaningfulLines(questionsText);
-            if (!qLines.isEmpty()) {
-                String firstQuestionLine = qLines.get(0);
-                int idx = fullText.indexOf(firstQuestionLine);
-
-                if (idx > 0) {
-                    formulation = fullText.substring(0, idx).trim();
-                } else {
-                    List<String> lines = splitMeaningfulLines(fullText);
-                    if (!lines.isEmpty()) {
-                        formulation = lines.get(0);
-                    }
-                }
-            }
-
-            return new ParsedFipiTask(
-                    externalId,
-                    hint,
-                    normalizeBlock(formulation),
-                    "",
-                    normalizeBlock(questionsText)
-            );
-
-        } catch (NoSuchElementException e) {
-            return null;
-        }
-    }
-
-    private String extractQuestionTextPreserveLines(WebElement block) {
-        try {
-            WebElement cell0 = block.findElement(By.className("cell_0"));
-            String text = cell0.getText();
-
-            if (text == null || text.isBlank()) {
-                return "[Текст пустой]";
-            }
-
-            text = text.replace("Свернуть", "")
-                    .replace("Развернуть", "")
-                    .replace("Показать", "")
-                    .replace("Скрыть", "")
-                    .replace("\r", "")
-                    .trim();
-
-            return text.isBlank() ? "[Текст пустой]" : text;
-        } catch (NoSuchElementException e) {
-            String text = block.getText();
-            if (text == null || text.isBlank()) {
-                return "[Текст пустой]";
-            }
-            return text.replace("\r", "").trim();
-        }
-    }
-
-    private List<String> splitMeaningfulLines(String text) {
-        List<String> result = new ArrayList<>();
-        if (text == null || text.isBlank()) return result;
-
-        String[] rawLines = text.split("\n");
-        for (String raw : rawLines) {
-            String line = normalizeBlock(raw);
-            if (!line.isBlank()) {
-                result.add(line);
-            }
-        }
-        return result;
-    }
-
-    private boolean looksLikeTaskBody(String line) {
-        if (line == null || line.isBlank()) return false;
-
-        String trimmed = line.trim();
-        String lower = trimmed.toLowerCase();
-
-        if (lower.startsWith("на месте")
-                || lower.startsWith("в котором")
-                || lower.startsWith("в которых")
-                || lower.startsWith("в предложении")
-                || lower.startsWith("в предложениях")
-                || lower.startsWith("из приведённых")
-                || lower.startsWith("из приведенных")
-                || lower.startsWith("в тексте")) {
-            return false;
-        }
-
-        if (trimmed.contains("(1)") || trimmed.contains("(2)") || trimmed.contains("(3)")) {
-            return true;
-        }
-
-        boolean instructionLike =
-                lower.startsWith("расставьте") ||
-                        lower.startsWith("укажите") ||
-                        lower.startsWith("определите") ||
-                        lower.startsWith("отредактируйте") ||
-                        lower.startsWith("выпишите") ||
-                        lower.startsWith("найдите") ||
-                        lower.startsWith("раскройте") ||
-                        lower.startsWith("вставьте") ||
-                        lower.startsWith("выберите");
-
-        return !instructionLike;
-    }
-
-    private void switchToQuestionsContext(WebDriver driver, WebDriverWait wait) {
-        driver.switchTo().defaultContent();
-        List<WebElement> frames = driver.findElements(By.id("questions_container"));
-        if (!frames.isEmpty()) {
-            driver.switchTo().frame(frames.get(0));
-            try {
-                wait.until(ExpectedConditions.presenceOfElementLocated(By.className("qblock")));
-            } catch (Exception ignored) {
-            }
-        } else {
-            log.warn("FIPI: фрейм questions_container не найден, ищем в корне...");
-        }
-    }
-
-    private String normalizeBlock(String s) {
-        if (s == null) return "";
-        String t = s
-                .replace("\u00AD", "")
-                .replace("\u00A0", " ")
-                .replace("\u200B", "")
-                .replace("\r", "")
-                .trim();
-
-        t = t.replaceAll("[ \\t]+", " ");
-        t = t.replaceAll(" *\n *", "\n");
-        t = t.replaceAll("\n{3,}", "\n\n");
-
-        return t.trim();
-    }
-
-    private String cleanText(String text) {
-        if (text == null) return "";
-        return text
-                .replace("\u00AD", "")
-                .replace("\u00A0", " ")
-                .replace("\u200B", "")
-                .trim();
-    }
-
-    private record ParsedFipiTask(
-            String externalId,
-            String hint,
-            String formulation,
-            String taskText,
-            String questions
-    ) {}
-
-
-    /**
-     * Вырезает "Прочитайте текст и выполните задания." из текста
-     */
-    private String removeReadTextInstruction(String text) {
-        if (text == null) return "";
-        return text
-                .replaceAll("(?i)Прочитайте\\s+текст\\s+и\\s+выполните\\s+задания\\.?\\s*", "")
-                .trim();
-    }
-
-    /**
-     * Достаём текст из div.hint блока
-     */
-    private String getHintText(WebElement block) {
-        try {
-            WebElement hintEl = block.findElement(By.cssSelector("div.hint"));
-            return cleanText(hintEl.getText());
-        } catch (NoSuchElementException e) {
-            return null;
-        }
-    }
-}
+[Binary file]
 
 
 ================================================
@@ -11946,7 +11581,7 @@ FILE: parser-service/src/main/java/com/B0cka/serviceInterfase/impl/ReshuEgeParse
 ================================================
 package com.B0cka.serviceInterfase.impl;
 
-import com.B0cka.dto.TaskDto;
+import com.B0cka.common.dto.FipiTaskDto;
 import com.B0cka.serviceInterfase.ParserEgeReshService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -11987,17 +11622,17 @@ public class ReshuEgeParserEgeReshService implements ParserEgeReshService {
     );
 
     @Override
-    public List<TaskDto> parseEgeTasks(List<String> urls, String subjectName) {
+    public List<FipiTaskDto> parseEgeTasks(List<String> urls, String subjectName) {
         log.info("Начинаю парсинг {} ссылок...", urls.size());
 
-        List<TaskDto> result = new ArrayList<>();
+        List<FipiTaskDto> result = new ArrayList<>();
 
         for (int i = 0; i < urls.size(); i++) {
             String url = urls.get(i);
             log.info("Ссылка [{}/{}]: {}", i + 1, urls.size(), url);
 
             try {
-                List<TaskDto> pageTasks = parseOnePage(url, subjectName);
+                List<FipiTaskDto> pageTasks = parseOnePage(url, subjectName);
                 result.addAll(pageTasks);
                 Thread.sleep(1500);
             } catch (Exception e) {
@@ -12009,8 +11644,8 @@ public class ReshuEgeParserEgeReshService implements ParserEgeReshService {
         return result;
     }
 
-    private List<TaskDto> parseOnePage(String url, String subjectName) throws Exception {
-        List<TaskDto> tasks = new ArrayList<>();
+    private List<FipiTaskDto> parseOnePage(String url, String subjectName) throws Exception {
+        List<FipiTaskDto> tasks = new ArrayList<>();
 
         Document doc = Jsoup.connect(url)
                 .userAgent(USER_AGENT)
@@ -12039,7 +11674,7 @@ public class ReshuEgeParserEgeReshService implements ParserEgeReshService {
 
                 if (!hasContent) continue;
 
-                TaskDto entity = TaskDto.builder()
+                FipiTaskDto entity = FipiTaskDto.builder()
                         .source("RESHU")
                         .grade(11L)
                         .subject(subjectName)
@@ -12450,7 +12085,7 @@ FILE: parser-service/src/main/java/com/B0cka/serviceInterfase/impl/ReshuOgeParse
 ================================================
 package com.B0cka.serviceInterfase.impl;
 
-import com.B0cka.dto.TaskDto;
+import com.B0cka.common.dto.FipiTaskDto;
 import com.B0cka.serviceInterfase.ParserOgeReshService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -12482,17 +12117,17 @@ public class ReshuOgeParserService implements ParserOgeReshService {
     private static final Pattern OGE_D_PATTERN = Pattern.compile("Д\\s*(\\d+)");
 
     @Override
-    public List<TaskDto> parseOgeTasks(List<String> urls, String subjectName) {
+    public List<FipiTaskDto> parseOgeTasks(List<String> urls, String subjectName) {
         log.info("Начинаю парсинг {} ссылок...", urls.size());
 
-        List<TaskDto> result = new ArrayList<>();
+        List<FipiTaskDto> result = new ArrayList<>();
 
         for (int i = 0; i < urls.size(); i++) {
             String url = urls.get(i);
             log.info("Ссылка [{}/{}]: {}", i + 1, urls.size(), url);
 
             try {
-                List<TaskDto> pageTasks = parseOnePage(url, subjectName);
+                List<FipiTaskDto> pageTasks = parseOnePage(url, subjectName);
                 result.addAll(pageTasks);
                 Thread.sleep(1500);
             } catch (Exception e) {
@@ -12504,8 +12139,8 @@ public class ReshuOgeParserService implements ParserOgeReshService {
         return result;
     }
 
-    private List<TaskDto> parseOnePage(String url, String subjectName) throws Exception {
-        List<TaskDto> tasks = new ArrayList<>();
+    private List<FipiTaskDto> parseOnePage(String url, String subjectName) throws Exception {
+        List<FipiTaskDto> tasks = new ArrayList<>();
 
         Document doc = Jsoup.connect(url)
                 .userAgent(USER_AGENT)
@@ -12535,7 +12170,7 @@ public class ReshuOgeParserService implements ParserOgeReshService {
                         t.taskTextRaw
                 );
 
-                TaskDto entity = TaskDto.builder()
+                FipiTaskDto entity = FipiTaskDto.builder()
                         .source("RESHU")
                         .grade(9L)
                         .subject(subjectName)
@@ -13040,6 +12675,12 @@ FILE: SMTP_Service/pom.xml
 
     <dependencies>
 
+        <dependency>
+            <groupId>com.B0cka</groupId>
+            <artifactId>common</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+
         <!-- Web -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -13152,7 +12793,7 @@ FILE: SMTP_Service/src/main/java/com/B0cka/controller/MailController.java
 ================================================
 package com.B0cka.controller;
 
-import com.B0cka.dto.EmailRequest;
+import com.B0cka.common.dto.EmailRequest;
 import com.B0cka.service.MailService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -13179,21 +12820,6 @@ public class MailController {
         return ResponseEntity.ok("Email sent successfully");
     }
 }
-
-
-================================================
-FILE: SMTP_Service/src/main/java/com/B0cka/dto/EmailRequest.java
-================================================
-package com.B0cka.dto;
-
-import jakarta.validation.constraints.Email;
-import jakarta.validation.constraints.NotBlank;
-
-public record EmailRequest(
-        @Email String to,
-        @NotBlank String subject,
-        @NotBlank String text
-) {}
 
 
 ================================================
@@ -13334,6 +12960,12 @@ FILE: solver/pom.xml
     <artifactId>solver</artifactId>
 
     <dependencies>
+
+        <dependency>
+            <groupId>com.B0cka</groupId>
+            <artifactId>common</artifactId>
+            <version>${project.version}</version>
+        </dependency>
 
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -13949,9 +13581,9 @@ FILE: solver/src/main/java/com/B0cka/solver/client/implAtClient/FipiClientImpl.j
 ================================================
 package com.B0cka.solver.client.implAtClient;
 
+import com.B0cka.common.dto.AnswerCheckDto;
+import com.B0cka.common.dto.AnswerCheckedDto;
 import com.B0cka.solver.client.FipiClient;
-import com.B0cka.solver.dto.AnswerCheckDto;
-import com.B0cka.solver.dto.AnswerCheckedDto;
 import com.B0cka.solver.dto.BatchDto;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -14828,14 +14460,14 @@ FILE: solver/src/main/java/com/B0cka/solver/component/BatchMapper.java
 ================================================
 package com.B0cka.solver.component;
 
+import com.B0cka.common.dto.FipiTaskDto;
 import com.B0cka.solver.dto.BatchDto;
-import com.B0cka.solver.dto.TaskDto;
 import org.springframework.stereotype.Component;
 
 @Component
 public class BatchMapper {
 
-    public BatchDto toDto(TaskDto taskDto){
+    public BatchDto toDto(FipiTaskDto taskDto){
         return BatchDto.builder()
                 .answer(taskDto.getAnswer())
                 .formulation(taskDto.getFormulation())
@@ -16200,7 +15832,7 @@ FILE: solver/src/main/java/com/B0cka/solver/controller/TaskSolverController.java
 ================================================
 package com.B0cka.solver.controller;
 
-import com.B0cka.solver.dto.TaskDto;
+import com.B0cka.common.dto.FipiTaskDto;
 import com.B0cka.solver.service.TaskClassifier;
 import com.B0cka.solver.service.TaskSolver;
 import lombok.RequiredArgsConstructor;
@@ -16217,60 +15849,16 @@ public class TaskSolverController {
     private final TaskClassifier taskClassifier;
 
     @PostMapping("/solve/batch")
-    public List<TaskDto> solveBatch(@RequestBody List<TaskDto> tasks) {
+    public List<FipiTaskDto> solveBatch(@RequestBody List<FipiTaskDto> tasks) {
         return taskSolver.solveBatch(tasks);
     }
 
     @PostMapping("/classifier")
-    public List<TaskDto> classifierBath(@RequestBody List<TaskDto> tasks){
+    public List<FipiTaskDto> classifierBath(@RequestBody List<FipiTaskDto> tasks){
         return taskClassifier.classifier(tasks);
     }
 
 }
-
-
-================================================
-FILE: solver/src/main/java/com/B0cka/solver/dto/AnswerCheckDto.java
-================================================
-package com.B0cka.solver.dto;
-
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-import lombok.NoArgsConstructor;
-
-@Data
-@Builder
-@NoArgsConstructor
-@AllArgsConstructor
-public class AnswerCheckDto {
-    private String externalId;
-    private String answer;
-}
-
-
-================================================
-FILE: solver/src/main/java/com/B0cka/solver/dto/AnswerCheckedDto.java
-================================================
-package com.B0cka.solver.dto;
-
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-import lombok.NoArgsConstructor;
-
-@Builder
-@Data
-@NoArgsConstructor
-@AllArgsConstructor
-public class AnswerCheckedDto {
-
-    private String externalId;
-    private String answer;
-    private boolean right;
-
-}
-
 
 
 ================================================
@@ -16302,37 +15890,6 @@ public class BatchDto {
 
 }
 
-
-
-================================================
-FILE: solver/src/main/java/com/B0cka/solver/dto/TaskDto.java
-================================================
-package com.B0cka.solver.dto;
-
-import lombok.*;
-
-@Getter
-@Setter
-@NoArgsConstructor
-@AllArgsConstructor
-@Builder
-public class TaskDto {
-
-    private Long id;
-    private Long grade;
-
-    private String subject;
-    private String externalId;
-
-    private String formulation;
-    private String taskText;
-    private String questions;
-
-    private String answer;
-    private String taskType;
-    private String solutionHtml;
-    private String source;
-}
 
 
 ================================================
@@ -16412,17 +15969,17 @@ FILE: solver/src/main/java/com/B0cka/solver/service/AiBatchProcessor.java
 ================================================
 package com.B0cka.solver.service;
 
-import com.B0cka.solver.dto.TaskDto;
+import com.B0cka.common.dto.FipiTaskDto;
 
 import java.util.List;
 
 public interface AiBatchProcessor {
 
-    List<List<TaskDto>> distributeTasks(List<TaskDto> tasks);
+    List<List<FipiTaskDto>> distributeTasks(List<FipiTaskDto> tasks);
 
     int safeLen(String s);
 
-    List<TaskDto> process(List<TaskDto> tasks,
+    List<FipiTaskDto> process(List<FipiTaskDto> tasks,
                           AiProcessingStrategy strategy);
 
 }
@@ -16434,15 +15991,15 @@ FILE: solver/src/main/java/com/B0cka/solver/service/AiProcessingStrategy.java
 ================================================
 package com.B0cka.solver.service;
 
+import com.B0cka.common.dto.FipiTaskDto;
 import com.B0cka.solver.dto.BatchDto;
-import com.B0cka.solver.dto.TaskDto;
 
 import java.util.List;
 
 public interface AiProcessingStrategy {
     String buildPrompt(List<BatchDto> batch);
-    void postProcess(List<TaskDto> tasks, List<BatchDto> aiResponse);
-    void mergeResult(TaskDto original, BatchDto aiResponse);
+    void postProcess(List<FipiTaskDto> tasks, List<BatchDto> aiResponse);
+    void mergeResult(FipiTaskDto original, BatchDto aiResponse);
 }
 
 
@@ -16451,13 +16008,13 @@ FILE: solver/src/main/java/com/B0cka/solver/service/TaskClassifier.java
 ================================================
 package com.B0cka.solver.service;
 
-import com.B0cka.solver.dto.TaskDto;
+import com.B0cka.common.dto.FipiTaskDto;
 
 import java.util.List;
 
 public interface TaskClassifier {
 
-    List<TaskDto> classifier(List<TaskDto> tasks);
+    List<FipiTaskDto> classifier(List<FipiTaskDto> tasks);
 
 
 
@@ -16470,13 +16027,13 @@ FILE: solver/src/main/java/com/B0cka/solver/service/TaskSolver.java
 ================================================
 package com.B0cka.solver.service;
 
-import com.B0cka.solver.dto.TaskDto;
+import com.B0cka.common.dto.FipiTaskDto;
 
 import java.util.List;
 
 public interface TaskSolver {
 
-    List<TaskDto> solveBatch(List<TaskDto> tasks);
+    List<FipiTaskDto> solveBatch(List<FipiTaskDto> tasks);
 
 
 }
@@ -16487,11 +16044,11 @@ FILE: solver/src/main/java/com/B0cka/solver/service/impl/AiBatchProcessorImpl.ja
 ================================================
 package com.B0cka.solver.service.impl;
 
+import com.B0cka.common.dto.FipiTaskDto;
 import com.B0cka.solver.client.AiClient;
 import com.B0cka.solver.component.BatchMapper;
 import com.B0cka.solver.config.BatchProperties;
 import com.B0cka.solver.dto.BatchDto;
-import com.B0cka.solver.dto.TaskDto;
 import com.B0cka.solver.service.AiBatchProcessor;
 import com.B0cka.solver.service.AiProcessingStrategy;
 import lombok.RequiredArgsConstructor;
@@ -16515,11 +16072,11 @@ public class AiBatchProcessorImpl implements AiBatchProcessor {
     private final BatchProperties batchProperties;
 
     @Override
-    public List<TaskDto> process(List<TaskDto> tasks, AiProcessingStrategy strategy) {
+    public List<FipiTaskDto> process(List<FipiTaskDto> tasks, AiProcessingStrategy strategy) {
         if (tasks == null || tasks.isEmpty()) return List.of();
 
-        List<List<TaskDto>> batches = distributeTasks(tasks);
-        List<TaskDto> results = new ArrayList<>(tasks.size());
+        List<List<FipiTaskDto>> batches = distributeTasks(tasks);
+        List<FipiTaskDto> results = new ArrayList<>(tasks.size());
 
         for (int i = 0; i < batches.size(); i++) {
             processSingleBatch(batches.get(i), i + 1, batches.size(), results, strategy);
@@ -16527,8 +16084,8 @@ public class AiBatchProcessorImpl implements AiBatchProcessor {
         return results;
     }
 
-    private void processSingleBatch(List<TaskDto> batch, int index, int total,
-                                    List<TaskDto> results, AiProcessingStrategy strategy) {
+    private void processSingleBatch(List<FipiTaskDto> batch, int index, int total,
+                                    List<FipiTaskDto> results, AiProcessingStrategy strategy) {
         try {
             List<BatchDto> batchDtos = batch.stream().map(batchMapper::toDto).toList();
             String prompt = strategy.buildPrompt(batchDtos);
@@ -16549,13 +16106,13 @@ public class AiBatchProcessorImpl implements AiBatchProcessor {
         }
     }
 
-    private void mergeResults(List<TaskDto> originals, List<BatchDto> responses,
+    private void mergeResults(List<FipiTaskDto> originals, List<BatchDto> responses,
                               AiProcessingStrategy strategy) {
         Map<String, BatchDto> byId = responses.stream()
                 .filter(b -> b.getExternalId() != null)
                 .collect(Collectors.toMap(BatchDto::getExternalId, Function.identity()));
 
-        for (TaskDto original : originals) {
+        for (FipiTaskDto original : originals) {
             BatchDto response = byId.get(original.getExternalId());
             if (response != null) {
                 strategy.mergeResult(original, response);
@@ -16564,7 +16121,7 @@ public class AiBatchProcessorImpl implements AiBatchProcessor {
     }
 
     @Override
-    public List<List<TaskDto>> distributeTasks(List<TaskDto> tasks) {
+    public List<List<FipiTaskDto>> distributeTasks(List<FipiTaskDto> tasks) {
         long maxInputTokens = (long) (batchProperties.getMaxContextTokens()
                 * batchProperties.getInputTokensRatio())
                 - batchProperties.getPromptOverheadTokens();
@@ -16579,11 +16136,11 @@ public class AiBatchProcessorImpl implements AiBatchProcessor {
         log.info("Distributing {} tasks: budget={} tokens, maxTasks/batch={}",
                 tasks.size(), maxInputTokens, batchProperties.getMaxTasksPerBatch());
 
-        List<List<TaskDto>> batches = new ArrayList<>();
-        List<TaskDto> current = new ArrayList<>();
+        List<List<FipiTaskDto>> batches = new ArrayList<>();
+        List<FipiTaskDto> current = new ArrayList<>();
         long currentTokens = 0;
 
-        for (TaskDto task : tasks) {
+        for (FipiTaskDto task : tasks) {
             long taskTokens = estimateTokens(task);
 
             if (taskTokens > maxInputTokens) {
@@ -16627,7 +16184,7 @@ public class AiBatchProcessorImpl implements AiBatchProcessor {
         return s == null ? 0 : s.length();
     }
 
-    private long estimateTokens(TaskDto task) {
+    private long estimateTokens(FipiTaskDto task) {
         int chars = safeLen(task.getFormulation())
                 + safeLen(task.getTaskText())
                 + safeLen(task.getQuestions())
@@ -16642,12 +16199,10 @@ FILE: solver/src/main/java/com/B0cka/solver/service/impl/BatchTaskSolver.java
 ================================================
 package com.B0cka.solver.service.impl;
 
-import com.B0cka.solver.client.AiClient;
+import com.B0cka.common.dto.FipiTaskDto;
 import com.B0cka.solver.client.FipiClient;
-import com.B0cka.solver.component.BatchMapper;
 import com.B0cka.solver.component.BuildPromptComponent;
 import com.B0cka.solver.dto.BatchDto;
-import com.B0cka.solver.dto.TaskDto;
 import com.B0cka.solver.service.AiBatchProcessor;
 import com.B0cka.solver.service.AiProcessingStrategy;
 import com.B0cka.solver.service.TaskSolver;
@@ -16669,7 +16224,7 @@ public class BatchTaskSolver implements TaskSolver {
     private final AiBatchProcessor aiBatchProcessor;
 
     @Override
-    public List<TaskDto> solveBatch(List<TaskDto> tasks) {
+    public List<FipiTaskDto> solveBatch(List<FipiTaskDto> tasks) {
         return aiBatchProcessor.process(tasks, new AiProcessingStrategy() {
             @Override
             public String buildPrompt(List<BatchDto> batch) {
@@ -16678,7 +16233,7 @@ public class BatchTaskSolver implements TaskSolver {
             }
 
             @Override
-            public void postProcess(List<TaskDto> tasks, List<BatchDto> aiResponse) {
+            public void postProcess(List<FipiTaskDto> tasks, List<BatchDto> aiResponse) {
                 List<BatchDto> verified = fipiClient.verificationOfAnswers(aiResponse);
 
                 Set<String> validIds = verified.stream()
@@ -16691,7 +16246,7 @@ public class BatchTaskSolver implements TaskSolver {
             }
 
             @Override
-            public void mergeResult(TaskDto original, BatchDto aiResponse) {
+            public void mergeResult(FipiTaskDto original, BatchDto aiResponse) {
                 original.setAnswer(aiResponse.getAnswer());
                 original.setSolutionHtml(aiResponse.getSolutionHtml());
             }
@@ -16707,12 +16262,12 @@ FILE: solver/src/main/java/com/B0cka/solver/service/impl/TaskClassifierImpl.java
 ================================================
 package com.B0cka.solver.service.impl;
 
+import com.B0cka.common.dto.FipiTaskDto;
 import com.B0cka.solver.client.AiClient;
 import com.B0cka.solver.client.FipiClient;
 import com.B0cka.solver.component.BatchMapper;
 import com.B0cka.solver.component.BuildPromptComponent;
 import com.B0cka.solver.dto.BatchDto;
-import com.B0cka.solver.dto.TaskDto;
 import com.B0cka.solver.service.AiBatchProcessor;
 import com.B0cka.solver.service.AiProcessingStrategy;
 import com.B0cka.solver.service.TaskClassifier;
@@ -16734,7 +16289,7 @@ public class TaskClassifierImpl implements TaskClassifier {
     private final AiBatchProcessor aiBatchProcessor;
 
     @Override
-    public List<TaskDto> classifier(List<TaskDto> tasks) {
+    public List<FipiTaskDto> classifier(List<FipiTaskDto> tasks) {
         return aiBatchProcessor.process(tasks, new AiProcessingStrategy() {
             @Override
             public String buildPrompt(List<BatchDto> batch) {
@@ -16742,11 +16297,11 @@ public class TaskClassifierImpl implements TaskClassifier {
             }
 
             @Override
-            public void postProcess(List<TaskDto> tasks, List<BatchDto> aiResponse) {
+            public void postProcess(List<FipiTaskDto> tasks, List<BatchDto> aiResponse) {
             }
 
             @Override
-            public void mergeResult(TaskDto original, BatchDto aiResponse) {
+            public void mergeResult(FipiTaskDto original, BatchDto aiResponse) {
 
                 original.setTaskType(String.valueOf(aiResponse.getTaskType()));
             }

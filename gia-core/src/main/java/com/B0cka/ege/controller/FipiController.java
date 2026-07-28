@@ -1,6 +1,5 @@
 package com.B0cka.ege.controller;
 
-import com.B0cka.ege.dto.response.TaskDto;
 import com.B0cka.ege.dto.response.TasksStats;
 import com.B0cka.ege.service.FipiPipelineService;
 import lombok.RequiredArgsConstructor;

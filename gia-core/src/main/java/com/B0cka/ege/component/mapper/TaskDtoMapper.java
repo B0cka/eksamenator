@@ -1,6 +1,6 @@
 package com.B0cka.ege.component.mapper;
 
-import com.B0cka.ege.dto.response.FipiTaskDto;
+import com.B0cka.common.dto.FipiTaskDto;
 import com.B0cka.ege.dto.response.TaskDto;
 import com.B0cka.ege.entity.TaskEntity;
 import org.springframework.stereotype.Component;

@@ -1,7 +1,7 @@
 package com.B0cka.controller;
 
-import com.B0cka.dto.RequestDto;
-import com.B0cka.dto.TaskDto;
+import com.B0cka.common.dto.FipiTaskDto;
+import com.B0cka.common.dto.RequestDto;
 import com.B0cka.serviceInterfase.ParserEgeReshService;
 import com.B0cka.serviceInterfase.ParserOgeReshService;
 import lombok.RequiredArgsConstructor;
@@ -21,12 +21,12 @@ public class ParserController {
     private final ParserOgeReshService parserOgeReshService;
 
     @PostMapping("ege/rus/resh")
-    public List<TaskDto> parseReshuEgeLinks(@RequestBody RequestDto requestDto){
+    public List<FipiTaskDto> parseReshuEgeLinks(@RequestBody RequestDto requestDto){
         return parserEgeReshService.parseEgeTasks(requestDto.getLinks(), "rus");
     }
 
     @PostMapping("oge/rus/resh")
-    public List<TaskDto> parseReshuOgeLinks(@RequestBody RequestDto requestDto){
+    public List<FipiTaskDto> parseReshuOgeLinks(@RequestBody RequestDto requestDto){
         return parserOgeReshService.parseOgeTasks(requestDto.getLinks(), "rus");
     }
 

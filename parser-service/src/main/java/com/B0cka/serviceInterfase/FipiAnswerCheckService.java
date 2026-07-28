@@ -1,7 +1,7 @@
 package com.B0cka.serviceInterfase;
 
-import com.B0cka.dto.AnswerCheckDto;
-import com.B0cka.dto.AnswerCheckedDto;
+import com.B0cka.common.dto.AnswerCheckDto;
+import com.B0cka.common.dto.AnswerCheckedDto;
 
 import java.util.List;
 

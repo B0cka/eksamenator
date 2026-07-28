@@ -1,4 +1,4 @@
-package com.B0cka.solver.dto;
+package com.B0cka.common.dto;
 
 import lombok.*;
 
@@ -7,18 +7,13 @@ import lombok.*;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class TaskDto {
-
-    private Long id;
+public class FipiTaskDto {
     private Long grade;
-
     private String subject;
     private String externalId;
-
     private String formulation;
     private String taskText;
     private String questions;
-
     private String answer;
     private String taskType;
     private String solutionHtml;

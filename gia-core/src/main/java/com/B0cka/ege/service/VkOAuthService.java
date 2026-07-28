@@ -1,6 +1,7 @@
 package com.B0cka.ege.service;
 
-import com.B0cka.ege.dto.vk.VkUserInfo;
+
+import com.B0cka.ege.entity.VkUserInfo;
 
 public interface VkOAuthService {
 

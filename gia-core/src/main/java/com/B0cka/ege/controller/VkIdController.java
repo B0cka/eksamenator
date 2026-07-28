@@ -1,7 +1,7 @@
 package com.B0cka.ege.controller;
 
 import com.B0cka.ege.dto.response.AuthResponseDtoWithDetails;
-import com.B0cka.ege.dto.vk.VkUserInfo;
+import com.B0cka.ege.entity.VkUserInfo;
 import com.B0cka.ege.service.AuthService;
 import com.B0cka.ege.service.VkOAuthService;
 import jakarta.servlet.http.HttpServletResponse;
