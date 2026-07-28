@@ -1,0 +1,25 @@
+server:
+  port: 9999
+
+fipi:
+  client:
+    base-url: http://localhost:8082
+    connect-timeout: 10s
+    read-timeout: 600s
+
+solver:
+  ai:
+    provider: openai-compat
+    base-url: http://localhost:9655
+    endpoint: /v1/chat/completions
+    model: deepseek-reasoner-search #deepseek-reasoner-search deepseek-v4-pro deepseek-chat
+    api-key: dummy
+    temperature: 0.1
+    max-output-tokens: 8192
+    connection-timeout-sec: 30
+    read-timeout-sec: 300
+    max-retries: 3
+    initial-delay-ms: 2000
+    backoff-multiplier: 2.0
+    max-delay-ms: 60000
+    fallback-on-error: true

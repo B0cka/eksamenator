@@ -1,0 +1,18 @@
+server:
+  port: 8081
+
+spring:
+  mail:
+    host: smtp.spaceweb.ru
+    port: 465
+    username: noreply@eksamenator.ru
+    password: 93hUwSH1mlrtOu
+    protocol: smtps        # <-- ВАЖНО: явно указываем smtps
+    properties:
+      mail:
+        debug: true        # <-- Включит логи
+        smtps:             # <-- Настройки именно для smtps
+          auth: true
+          ssl:
+            enable: true
+            trust: "*"

@@ -1,0 +1,28 @@
+# ===============================
+# ===== BUILD STAGE ============
+# ===============================
+FROM maven:3.9.6-eclipse-temurin-21 AS builder
+
+WORKDIR /app
+
+# Копируем ВСЁ (чтобы Maven видел все модули)
+COPY . .
+
+# Собираем только solver
+RUN mvn -pl solver -am clean package -DskipTests
+
+
+# ===============================
+# ===== RUNTIME STAGE ===========
+# ===============================
+FROM eclipse-temurin:21-jre-alpine
+
+WORKDIR /app
+
+ENV JAVA_OPTS="-XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0"
+
+COPY --from=builder /app/solver/target/*.jar app.jar
+
+EXPOSE 9999
+
+ENTRYPOINT ["sh", "-c", "java $JAVA_OPTS -jar app.jar"]

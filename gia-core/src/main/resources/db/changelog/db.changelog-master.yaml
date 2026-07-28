@@ -1,0 +1,566 @@
+databaseChangeLog:
+  - changeSet:
+      id: 1-create-ege-tasks
+      author: b0cka
+      changes:
+        - createTable:
+            tableName: users
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+              - column:
+                  name: external_id
+                  type: varchar(500)
+                  constraints:
+                    nullable: false
+                    unique: true
+              - column:
+                  name: username
+                  type: varchar(500)
+              - column:
+                  name: password_hash
+                  type: varchar(500)
+              - column:
+                  name: email
+                  type: varchar(500)
+              - column:
+                  name: roles
+                  type: varchar(500)
+
+        - createTable:
+            tableName: user_roles
+            columns:
+              - column:
+                  name: user_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_user_roles_user
+                    references: users(id)
+              - column:
+                  name: role
+                  type: varchar(255)
+                  constraints:
+                    nullable: false
+
+        - createIndex:
+            indexName: idx_user_roles_user
+            tableName: user_roles
+            columns:
+              - column:
+                  name: user_id
+
+        - createTable:
+            tableName: ege_tasks
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: subject
+                  type: varchar(50)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: external_id
+                  type: varchar(100)
+                  constraints:
+                    nullable: false
+                    unique: true
+              - column:
+                  name: question_html
+                  type: TEXT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: answer
+                  type: varchar(255)
+              - column:
+                  name: task_type
+                  type: varchar(50)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: solution_html
+                  type: TEXT
+              - column:
+                  name: source
+                  type: varchar(50)
+                  constraints:
+                    nullable: false
+
+        - createIndex:
+            indexName: idx_task_type
+            tableName: ege_tasks
+            columns:
+              - column:
+                  name: task_type
+
+  - changeSet:
+      id: 2-create-solved-tasks
+      author: b0cka
+      changes:
+        - createTable:
+            tableName: solved_tasks
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: user_id
+                  type: varchar(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: task_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_solved_task_id
+                    references: ege_tasks(id)
+              - column:
+                  name: solved_at
+                  type: timestamp
+                  defaultValueDate: current_timestamp
+
+        - createIndex:
+            indexName: idx_solved_user_task
+            tableName: solved_tasks
+            columns:
+              - column:
+                  name: user_id
+              - column:
+                  name: task_id
+  - changeSet:
+      id: add-enabled-to-users
+      author: timur
+      changes:
+        - addColumn:
+            tableName: users
+            columns:
+              - column:
+                  name: enabled
+                  type: boolean
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+  - changeSet:
+      id: add-grade-and-structured-fields-to-ege-tasks
+      author: timur
+      changes:
+        - addColumn:
+            tableName: ege_tasks
+            columns:
+              - column:
+                  name: grade
+                  type: bigint
+              - column:
+                  name: formulation
+                  type: TEXT
+              - column:
+                  name: task_text
+                  type: TEXT
+              - column:
+                  name: questions
+                  type: TEXT
+
+  - changeSet:
+      id: add-unique-constraint-for-email
+      author: timur
+      changes:
+        - addUniqueConstraint:
+            tableName: users
+            columnNames: email
+            constraintName: uq_users_email
+
+  - changeSet:
+      id: create-variants
+      author: timur
+      changes:
+        - createTable:
+            tableName: variants
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: grade
+                  type: bigint
+              - column:
+                  name: subject
+                  type: varchar(255)
+
+  - changeSet:
+      id: create-variant-tasks
+      author: timur
+      changes:
+        - createTable:
+            tableName: variant_tasks
+            columns:
+              - column:
+                  name: variant_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_variant_tasks_variant
+                    references: variants(id)
+              - column:
+                  name: task_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_variant_tasks_task
+                    references: ege_tasks(id)
+
+        - createIndex:
+            indexName: idx_variant_tasks_variant
+            tableName: variant_tasks
+            columns:
+              - column:
+                  name: variant_id
+
+        - createIndex:
+            indexName: idx_variant_tasks_task
+            tableName: variant_tasks
+            columns:
+              - column:
+                  name: task_id
+
+  - changeSet:
+      id: extend-solved-tasks-for-progress-and-history
+      author: timur
+      changes:
+        - addColumn:
+            tableName: solved_tasks
+            columns:
+              - column:
+                  name: external_id
+                  type: varchar(255)
+              - column:
+                  name: myself
+                  type: boolean
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+              - column:
+                  name: right
+                  type: boolean
+
+        - createIndex:
+            indexName: idx_solved_user_solved_at
+            tableName: solved_tasks
+            columns:
+              - column:
+                  name: user_id
+              - column:
+                  name: solved_at
+  - changeSet:
+      id: rename-right-to-correct-in-solved-tasks
+      author: timur
+      changes:
+        - renameColumn:
+            tableName: solved_tasks
+            oldColumnName: right
+            newColumnName: correct
+            columnDataType: boolean
+  - changeSet:
+      id: create-variant-submissions
+      author: timur
+      changes:
+        - createTable:
+            tableName: variant_submissions
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: variant_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+              - column:
+                  name: user_id
+                  type: varchar(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: submitted_at
+                  type: timestamp
+                  defaultValueDate: current_timestamp
+                  constraints:
+                    nullable: false
+
+        - addForeignKeyConstraint:
+            baseTableName: variant_submissions
+            baseColumnNames: variant_id
+            referencedTableName: variants
+            referencedColumnNames: id
+            constraintName: fk_variant_submissions_variant
+
+  - changeSet:
+      id: create-variant-answers
+      author: timur
+      changes:
+        - createTable:
+            tableName: variant_answers
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: submission_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+              - column:
+                  name: external_id
+                  type: varchar(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: correct
+                  type: boolean
+
+        - addForeignKeyConstraint:
+            baseTableName: variant_answers
+            baseColumnNames: submission_id
+            referencedTableName: variant_submissions
+            referencedColumnNames: id
+            constraintName: fk_variant_answers_submission
+  - changeSet:
+      id: add-unique-constraint-to-variant-tasks
+      author: timur
+      changes:
+        - addUniqueConstraint:
+            tableName: variant_tasks
+            columnNames: variant_id, task_id
+            constraintName: uq_variant_task_pair
+  - changeSet:
+      id: add-index-to-variant-answers-submission
+      author: timur
+      changes:
+        - createIndex:
+            indexName: idx_variant_answers_submission
+            tableName: variant_answers
+            columns:
+              - column:
+                  name: submission_id
+  - changeSet:
+      id: add-index-to-variant-submissions-user-time
+      author: timur
+      changes:
+        - createIndex:
+            indexName: idx_variant_submissions_user_time
+            tableName: variant_submissions
+            columns:
+              - column:
+                  name: user_id
+              - column:
+                  name: submitted_at
+  - changeSet:
+      id: create-app-events
+      author: timur
+      changes:
+        - createTable:
+            tableName: app_events
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: event_type
+                  type: varchar(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: user_id
+                  type: varchar(255)
+              - column:
+                  name: grade
+                  type: bigint
+              - column:
+                  name: subject
+                  type: varchar(255)
+              - column:
+                  name: created_at
+                  type: timestamp
+                  defaultValueDate: current_timestamp
+                  constraints:
+                    nullable: false
+
+        - createIndex:
+            indexName: idx_app_events_type
+            tableName: app_events
+            columns:
+              - column:
+                  name: event_type
+
+        - createIndex:
+            indexName: idx_app_events_created_at
+            tableName: app_events
+            columns:
+              - column:
+                  name: created_at
+
+        - createIndex:
+            indexName: idx_app_events_user
+            tableName: app_events
+            columns:
+              - column:
+                  name: user_id
+
+  - changeSet:
+      id: make-ege-tasks-fields-nullable
+      author: timur
+      changes:
+
+        - dropNotNullConstraint:
+            tableName: ege_tasks
+            columnName: formulation
+            columnDataType: TEXT
+
+        - dropNotNullConstraint:
+            tableName: ege_tasks
+            columnName: task_text
+            columnDataType: TEXT
+
+        - dropNotNullConstraint:
+            tableName: ege_tasks
+            columnName: questions
+            columnDataType: TEXT
+
+        - dropNotNullConstraint:
+            tableName: ege_tasks
+            columnName: task_type
+            columnDataType: varchar(50)
+
+        - dropNotNullConstraint:
+            tableName: ege_tasks
+            columnName: source
+            columnDataType: varchar(50)
+
+        - addDefaultValue:
+            tableName: ege_tasks
+            columnName: source
+            defaultValue: "FIPI"
+
+        - dropNotNullConstraint:
+            tableName: ege_tasks
+            columnName: answer
+            columnDataType: varchar(255)
+
+        - dropNotNullConstraint:
+            tableName: ege_tasks
+            columnName: solution_html
+            columnDataType: TEXT
+  - changeSet:
+      id: make-ege-tasks-nullable-for-fipi-pipeline
+      author: timur
+
+      comment: Снимаем NOT NULL с question_html
+      changes:
+
+        - dropNotNullConstraint:
+            tableName: ege_tasks
+            columnName: question_html
+            columnDataType: TEXT
+
+
+  - changeSet:
+      id: add-oauth-support-to-users
+      author: timur
+      comment: Добавляем поддержку OAuth (VK, Yandex, etc.)
+      changes:
+        - addColumn:
+            tableName: users
+            columns:
+              - column:
+                  name: oauth_id
+                  type: varchar(255)
+              - column:
+                  name: auth_provider
+                  type: varchar(20)
+                  defaultValue: "LOCAL"
+                  constraints:
+                    nullable: false
+
+        # Делаем password_hash nullable (для OAuth-юзеров)
+        - dropNotNullConstraint:
+            tableName: users
+            columnName: password_hash
+            columnDataType: varchar(500)
+
+        # Составной уникальный индекс (oauth_id + auth_provider)
+        - addUniqueConstraint:
+            tableName: users
+            columnNames: oauth_id, auth_provider
+            constraintName: uq_users_oauth_provider
+
+        # Индекс для быстрого поиска
+        - createIndex:
+            indexName: idx_users_oauth_provider
+            tableName: users
+            columns:
+              - column:
+                  name: oauth_id
+              - column:
+                  name: auth_provider
+
+  - changeSet:
+      id: 002-add-user-answers
+      author: claude
+      changes:
+        # Добавляем task_id и user_answer в variant_answers
+        - addColumn:
+            tableName: variant_answers
+            columns:
+              - column:
+                  name: task_id
+                  type: bigint
+                  constraints:
+                    nullable: true
+              - column:
+                  name: user_answer
+                  type: text
+                  constraints:
+                    nullable: true
+
+        # Добавляем user_answer в solved_tasks
+        - addColumn:
+            tableName: solved_tasks
+            columns:
+              - column:
+                  name: user_answer
+                  type: text
+                  constraints:
+                    nullable: true
+
+
