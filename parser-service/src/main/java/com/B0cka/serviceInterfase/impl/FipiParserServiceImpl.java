@@ -1,14 +1,12 @@
 package com.B0cka.serviceInterfase.impl;
 
-import com.B0cka.dto.FipiLoadRequestDto;
-import com.B0cka.dto.TaskDto;
+import com.B0cka.common.dto.FipiLoadRequestDto;
+import com.B0cka.common.dto.FipiTaskDto;
 import com.B0cka.serviceInterfase.FipiParserService;
 import io.github.bonigarcia.wdm.WebDriverManager;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.openqa.selenium.*;
-import org.openqa.selenium.chrome.ChromeDriver;
-import org.openqa.selenium.chrome.ChromeOptions;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.WebDriverWait;
 import org.springframework.beans.factory.annotation.Value;
@@ -37,8 +35,8 @@ public class FipiParserServiceImpl implements FipiParserService {
     @Value("${HEADLESS:true}")
     boolean HEADLESS;
     @Override
-    public List<TaskDto> loadTasks(FipiLoadRequestDto request) {
-        List<TaskDto> result = new ArrayList<>();
+    public List<FipiTaskDto> loadTasks(FipiLoadRequestDto request) {
+        List<FipiTaskDto> result = new ArrayList<>();
 
         String targetUrl = (request.getProjectUrl() == null || request.getProjectUrl().isBlank())
                 ? DEFAULT_FIPI_URL
@@ -131,7 +129,7 @@ public class FipiParserServiceImpl implements FipiParserService {
                             pendingSharedText = null;
                         }
 
-                        TaskDto dto = TaskDto.builder()
+                        FipiTaskDto dto = FipiTaskDto.builder()
                                 .grade(request.getGrade())
                                 .subject(request.getSubject())
                                 .externalId(parsed.externalId())
@@ -193,8 +191,8 @@ public class FipiParserServiceImpl implements FipiParserService {
         return result;
     }
 
-    private TaskDto buildTaskDto(FipiLoadRequestDto request, ParsedFipiTask parsed) {
-        return TaskDto.builder()
+    private FipiTaskDto buildTaskDto(FipiLoadRequestDto request, ParsedFipiTask parsed) {
+        return FipiTaskDto.builder()
                 .grade(request.getGrade())
                 .subject(request.getSubject())
                 .externalId(parsed.externalId())

@@ -1,8 +1,8 @@
 package com.B0cka.solver.client.implAtClient;
 
+import com.B0cka.common.dto.AnswerCheckDto;
+import com.B0cka.common.dto.AnswerCheckedDto;
 import com.B0cka.solver.client.FipiClient;
-import com.B0cka.solver.dto.AnswerCheckDto;
-import com.B0cka.solver.dto.AnswerCheckedDto;
 import com.B0cka.solver.dto.BatchDto;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

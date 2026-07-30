@@ -1,4 +1,4 @@
-package com.B0cka.dto;
+package com.B0cka.common.dto;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;

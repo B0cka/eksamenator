@@ -9,10 +9,13 @@
     <version>1.0-SNAPSHOT</version>
     <packaging>pom</packaging>
     <modules>
+
+        <module>common</module>
         <module>gia-core</module>
         <module>SMTP_Service</module>
         <module>parser-service</module>
         <module>solver</module>
+
     </modules>
 
 

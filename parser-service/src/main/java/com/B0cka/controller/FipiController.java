@@ -1,9 +1,9 @@
 package com.B0cka.controller;
 
-import com.B0cka.dto.AnswerCheckDto;
-import com.B0cka.dto.AnswerCheckedDto;
-import com.B0cka.dto.FipiLoadRequestDto;
-import com.B0cka.dto.TaskDto;
+import com.B0cka.common.dto.AnswerCheckDto;
+import com.B0cka.common.dto.AnswerCheckedDto;
+import com.B0cka.common.dto.FipiLoadRequestDto;
+import com.B0cka.common.dto.FipiTaskDto;
 import com.B0cka.serviceInterfase.FipiAnswerCheckService;
 import com.B0cka.serviceInterfase.FipiParserService;
 import lombok.RequiredArgsConstructor;
@@ -22,7 +22,7 @@ public class FipiController {
     private final FipiAnswerCheckService answerCheckService;
 
     @PostMapping("/load")
-    public List<TaskDto> loadFipi(@RequestBody FipiLoadRequestDto request) {
+    public List<FipiTaskDto> loadFipi(@RequestBody FipiLoadRequestDto request) {
         return fipiParserService.loadTasks(request);
     }
 

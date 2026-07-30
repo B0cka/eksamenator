@@ -1,15 +1,15 @@
 package com.B0cka.ege.service.impl;
 
+import com.B0cka.common.dto.EmailRequest;
 import com.B0cka.ege.aspect.TrackEvent;
 import com.B0cka.ege.component.security.CredentialGenerator;
 import com.B0cka.ege.component.security.EmailVerify;
 import com.B0cka.ege.component.security.JwtService;
 import com.B0cka.ege.component.security.RefreshTokenService;
 import com.B0cka.ege.dto.request.user.ConUserDto;
-import com.B0cka.ege.dto.request.user.EmailRequest;
 import com.B0cka.ege.dto.request.user.LoginRequestDto;
 import com.B0cka.ege.dto.response.AuthResponseDtoWithDetails;
-import com.B0cka.ege.dto.vk.VkUserInfo;
+import com.B0cka.ege.entity.VkUserInfo;
 import com.B0cka.ege.enums.AuthProvider;
 import com.B0cka.ege.entity.UserEntity;
 import com.B0cka.ege.enums.AppEventType;

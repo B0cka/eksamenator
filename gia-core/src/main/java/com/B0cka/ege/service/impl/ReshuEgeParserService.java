@@ -1,8 +1,8 @@
 package com.B0cka.ege.service.impl;
 
+import com.B0cka.common.dto.RequestDto;
 import com.B0cka.ege.component.cache.TaskExternalIdCache;
 import com.B0cka.ege.component.cache.TaskIdCache;
-import com.B0cka.ege.dto.request.RequestDto;
 import com.B0cka.ege.entity.TaskEntity;
 import com.B0cka.ege.repository.TaskRepository;
 import com.B0cka.ege.service.AdminServiceLink;

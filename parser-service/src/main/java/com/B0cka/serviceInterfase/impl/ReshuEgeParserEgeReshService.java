@@ -1,6 +1,6 @@
 package com.B0cka.serviceInterfase.impl;
 
-import com.B0cka.dto.TaskDto;
+import com.B0cka.common.dto.FipiTaskDto;
 import com.B0cka.serviceInterfase.ParserEgeReshService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -41,17 +41,17 @@ public class ReshuEgeParserEgeReshService implements ParserEgeReshService {
     );
 
     @Override
-    public List<TaskDto> parseEgeTasks(List<String> urls, String subjectName) {
+    public List<FipiTaskDto> parseEgeTasks(List<String> urls, String subjectName) {
         log.info("Начинаю парсинг {} ссылок...", urls.size());
 
-        List<TaskDto> result = new ArrayList<>();
+        List<FipiTaskDto> result = new ArrayList<>();
 
         for (int i = 0; i < urls.size(); i++) {
             String url = urls.get(i);
             log.info("Ссылка [{}/{}]: {}", i + 1, urls.size(), url);
 
             try {
-                List<TaskDto> pageTasks = parseOnePage(url, subjectName);
+                List<FipiTaskDto> pageTasks = parseOnePage(url, subjectName);
                 result.addAll(pageTasks);
                 Thread.sleep(1500);
             } catch (Exception e) {
@@ -63,8 +63,8 @@ public class ReshuEgeParserEgeReshService implements ParserEgeReshService {
         return result;
     }
 
-    private List<TaskDto> parseOnePage(String url, String subjectName) throws Exception {
-        List<TaskDto> tasks = new ArrayList<>();
+    private List<FipiTaskDto> parseOnePage(String url, String subjectName) throws Exception {
+        List<FipiTaskDto> tasks = new ArrayList<>();
 
         Document doc = Jsoup.connect(url)
                 .userAgent(USER_AGENT)
@@ -93,7 +93,7 @@ public class ReshuEgeParserEgeReshService implements ParserEgeReshService {
 
                 if (!hasContent) continue;
 
-                TaskDto entity = TaskDto.builder()
+                FipiTaskDto entity = FipiTaskDto.builder()
                         .source("RESHU")
                         .grade(11L)
                         .subject(subjectName)

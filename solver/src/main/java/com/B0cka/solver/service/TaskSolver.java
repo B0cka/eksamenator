@@ -1,12 +1,12 @@
 package com.B0cka.solver.service;
 
-import com.B0cka.solver.dto.TaskDto;
+import com.B0cka.common.dto.FipiTaskDto;
 
 import java.util.List;
 
 public interface TaskSolver {
 
-    List<TaskDto> solveBatch(List<TaskDto> tasks);
+    List<FipiTaskDto> solveBatch(List<FipiTaskDto> tasks);
 
 
 }

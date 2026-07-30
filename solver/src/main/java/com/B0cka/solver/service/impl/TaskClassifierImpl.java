@@ -1,11 +1,11 @@
 package com.B0cka.solver.service.impl;
 
+import com.B0cka.common.dto.FipiTaskDto;
 import com.B0cka.solver.client.AiClient;
 import com.B0cka.solver.client.FipiClient;
 import com.B0cka.solver.component.BatchMapper;
 import com.B0cka.solver.component.BuildPromptComponent;
 import com.B0cka.solver.dto.BatchDto;
-import com.B0cka.solver.dto.TaskDto;
 import com.B0cka.solver.service.AiBatchProcessor;
 import com.B0cka.solver.service.AiProcessingStrategy;
 import com.B0cka.solver.service.TaskClassifier;
@@ -27,7 +27,7 @@ public class TaskClassifierImpl implements TaskClassifier {
     private final AiBatchProcessor aiBatchProcessor;
 
     @Override
-    public List<TaskDto> classifier(List<TaskDto> tasks) {
+    public List<FipiTaskDto> classifier(List<FipiTaskDto> tasks) {
         return aiBatchProcessor.process(tasks, new AiProcessingStrategy() {
             @Override
             public String buildPrompt(List<BatchDto> batch) {
@@ -35,11 +35,11 @@ public class TaskClassifierImpl implements TaskClassifier {
             }
 
             @Override
-            public void postProcess(List<TaskDto> tasks, List<BatchDto> aiResponse) {
+            public void postProcess(List<FipiTaskDto> tasks, List<BatchDto> aiResponse) {
             }
 
             @Override
-            public void mergeResult(TaskDto original, BatchDto aiResponse) {
+            public void mergeResult(FipiTaskDto original, BatchDto aiResponse) {
 
                 original.setTaskType(String.valueOf(aiResponse.getTaskType()));
             }

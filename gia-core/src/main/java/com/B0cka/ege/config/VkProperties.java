@@ -15,8 +15,7 @@ public class VkProperties {
     @NotBlank
     private String clientId;
 
-    private String serviceToken = "";
-
+    private String clientSecret = "";
     @NotBlank
     private String redirectUri;
 
