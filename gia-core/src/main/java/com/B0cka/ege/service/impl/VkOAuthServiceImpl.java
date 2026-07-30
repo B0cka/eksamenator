@@ -85,7 +85,8 @@ public class VkOAuthServiceImpl implements VkOAuthService {
         params.add("client_id", vkProperties.getClientId());
         params.add("device_id", deviceId);
         params.add("state", state);
-        params.add("client_secret", vkProperties.getClientSecret());
+        params.add("service_token", vkProperties.getServiceToken());
+        params.add("ip", vkProperties.getIp());
 
         HttpEntity<MultiValueMap<String, String>> request = new HttpEntity<>(params, headers);
 
