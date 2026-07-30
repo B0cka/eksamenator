@@ -1,11 +1,9 @@
 package com.B0cka.solver.service.impl;
 
-import com.B0cka.solver.client.AiClient;
+import com.B0cka.common.dto.FipiTaskDto;
 import com.B0cka.solver.client.FipiClient;
-import com.B0cka.solver.component.BatchMapper;
 import com.B0cka.solver.component.BuildPromptComponent;
 import com.B0cka.solver.dto.BatchDto;
-import com.B0cka.solver.dto.TaskDto;
 import com.B0cka.solver.service.AiBatchProcessor;
 import com.B0cka.solver.service.AiProcessingStrategy;
 import com.B0cka.solver.service.TaskSolver;
@@ -27,7 +25,7 @@ public class BatchTaskSolver implements TaskSolver {
     private final AiBatchProcessor aiBatchProcessor;
 
     @Override
-    public List<TaskDto> solveBatch(List<TaskDto> tasks) {
+    public List<FipiTaskDto> solveBatch(List<FipiTaskDto> tasks) {
         return aiBatchProcessor.process(tasks, new AiProcessingStrategy() {
             @Override
             public String buildPrompt(List<BatchDto> batch) {
@@ -36,7 +34,7 @@ public class BatchTaskSolver implements TaskSolver {
             }
 
             @Override
-            public void postProcess(List<TaskDto> tasks, List<BatchDto> aiResponse) {
+            public void postProcess(List<FipiTaskDto> tasks, List<BatchDto> aiResponse) {
                 List<BatchDto> verified = fipiClient.verificationOfAnswers(aiResponse);
 
                 Set<String> validIds = verified.stream()
@@ -49,7 +47,7 @@ public class BatchTaskSolver implements TaskSolver {
             }
 
             @Override
-            public void mergeResult(TaskDto original, BatchDto aiResponse) {
+            public void mergeResult(FipiTaskDto original, BatchDto aiResponse) {
                 original.setAnswer(aiResponse.getAnswer());
                 original.setSolutionHtml(aiResponse.getSolutionHtml());
             }

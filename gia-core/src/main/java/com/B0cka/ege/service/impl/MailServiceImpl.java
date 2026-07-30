@@ -1,6 +1,6 @@
 package com.B0cka.ege.service.impl;
 
-import com.B0cka.ege.dto.request.user.EmailRequest;
+import com.B0cka.common.dto.EmailRequest;
 import com.B0cka.ege.service.MailService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

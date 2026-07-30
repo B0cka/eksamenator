@@ -1,10 +1,10 @@
 package com.B0cka.solver.service.impl;
 
+import com.B0cka.common.dto.FipiTaskDto;
 import com.B0cka.solver.client.AiClient;
 import com.B0cka.solver.component.BatchMapper;
 import com.B0cka.solver.config.BatchProperties;
 import com.B0cka.solver.dto.BatchDto;
-import com.B0cka.solver.dto.TaskDto;
 import com.B0cka.solver.service.AiBatchProcessor;
 import com.B0cka.solver.service.AiProcessingStrategy;
 import lombok.RequiredArgsConstructor;
@@ -28,11 +28,11 @@ public class AiBatchProcessorImpl implements AiBatchProcessor {
     private final BatchProperties batchProperties;
 
     @Override
-    public List<TaskDto> process(List<TaskDto> tasks, AiProcessingStrategy strategy) {
+    public List<FipiTaskDto> process(List<FipiTaskDto> tasks, AiProcessingStrategy strategy) {
         if (tasks == null || tasks.isEmpty()) return List.of();
 
-        List<List<TaskDto>> batches = distributeTasks(tasks);
-        List<TaskDto> results = new ArrayList<>(tasks.size());
+        List<List<FipiTaskDto>> batches = distributeTasks(tasks);
+        List<FipiTaskDto> results = new ArrayList<>(tasks.size());
 
         for (int i = 0; i < batches.size(); i++) {
             processSingleBatch(batches.get(i), i + 1, batches.size(), results, strategy);
@@ -40,8 +40,8 @@ public class AiBatchProcessorImpl implements AiBatchProcessor {
         return results;
     }
 
-    private void processSingleBatch(List<TaskDto> batch, int index, int total,
-                                    List<TaskDto> results, AiProcessingStrategy strategy) {
+    private void processSingleBatch(List<FipiTaskDto> batch, int index, int total,
+                                    List<FipiTaskDto> results, AiProcessingStrategy strategy) {
         try {
             List<BatchDto> batchDtos = batch.stream().map(batchMapper::toDto).toList();
             String prompt = strategy.buildPrompt(batchDtos);
@@ -62,13 +62,13 @@ public class AiBatchProcessorImpl implements AiBatchProcessor {
         }
     }
 
-    private void mergeResults(List<TaskDto> originals, List<BatchDto> responses,
+    private void mergeResults(List<FipiTaskDto> originals, List<BatchDto> responses,
                               AiProcessingStrategy strategy) {
         Map<String, BatchDto> byId = responses.stream()
                 .filter(b -> b.getExternalId() != null)
                 .collect(Collectors.toMap(BatchDto::getExternalId, Function.identity()));
 
-        for (TaskDto original : originals) {
+        for (FipiTaskDto original : originals) {
             BatchDto response = byId.get(original.getExternalId());
             if (response != null) {
                 strategy.mergeResult(original, response);
@@ -77,7 +77,7 @@ public class AiBatchProcessorImpl implements AiBatchProcessor {
     }
 
     @Override
-    public List<List<TaskDto>> distributeTasks(List<TaskDto> tasks) {
+    public List<List<FipiTaskDto>> distributeTasks(List<FipiTaskDto> tasks) {
         long maxInputTokens = (long) (batchProperties.getMaxContextTokens()
                 * batchProperties.getInputTokensRatio())
                 - batchProperties.getPromptOverheadTokens();
@@ -92,11 +92,11 @@ public class AiBatchProcessorImpl implements AiBatchProcessor {
         log.info("Distributing {} tasks: budget={} tokens, maxTasks/batch={}",
                 tasks.size(), maxInputTokens, batchProperties.getMaxTasksPerBatch());
 
-        List<List<TaskDto>> batches = new ArrayList<>();
-        List<TaskDto> current = new ArrayList<>();
+        List<List<FipiTaskDto>> batches = new ArrayList<>();
+        List<FipiTaskDto> current = new ArrayList<>();
         long currentTokens = 0;
 
-        for (TaskDto task : tasks) {
+        for (FipiTaskDto task : tasks) {
             long taskTokens = estimateTokens(task);
 
             if (taskTokens > maxInputTokens) {
@@ -140,7 +140,7 @@ public class AiBatchProcessorImpl implements AiBatchProcessor {
         return s == null ? 0 : s.length();
     }
 
-    private long estimateTokens(TaskDto task) {
+    private long estimateTokens(FipiTaskDto task) {
         int chars = safeLen(task.getFormulation())
                 + safeLen(task.getTaskText())
                 + safeLen(task.getQuestions())

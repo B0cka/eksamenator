@@ -1,5 +1,6 @@
 package com.B0cka.dto;
 
+import com.B0cka.common.dto.FipiTaskDto;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -72,8 +73,8 @@ public class FipiMathTaskDto {
      *     и слать их отдельным запросом.
      *  Пока маппится только текстовая часть.
      */
-    public TaskDto toTaskDto() {
-        return TaskDto.builder()
+    public FipiTaskDto toTaskDto() {
+        return FipiTaskDto.builder()
                 .grade(grade)
                 .subject(subject)
                 .externalId(externalId)

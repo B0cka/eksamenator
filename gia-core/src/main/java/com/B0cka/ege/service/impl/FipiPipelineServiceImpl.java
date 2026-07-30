@@ -1,8 +1,8 @@
 package com.B0cka.ege.service.impl;
 
+import com.B0cka.common.dto.FipiLoadRequestDto;
+import com.B0cka.common.dto.FipiTaskDto;
 import com.B0cka.ege.component.mapper.TaskDtoMapper;
-import com.B0cka.ege.dto.request.FipiLoadRequestDto;
-import com.B0cka.ege.dto.response.FipiTaskDto;
 import com.B0cka.ege.dto.response.TaskStatsProjection;
 import com.B0cka.ege.dto.response.TasksStats;
 import com.B0cka.ege.entity.TaskEntity;
@@ -14,7 +14,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
 
-import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;

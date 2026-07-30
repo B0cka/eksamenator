@@ -1,6 +1,6 @@
 package com.B0cka.controller;
 
-import com.B0cka.dto.EmailRequest;
+import com.B0cka.common.dto.EmailRequest;
 import com.B0cka.service.MailService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;

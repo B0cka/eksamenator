@@ -1,16 +1,16 @@
 package com.B0cka.solver.service;
 
-import com.B0cka.solver.dto.TaskDto;
+import com.B0cka.common.dto.FipiTaskDto;
 
 import java.util.List;
 
 public interface AiBatchProcessor {
 
-    List<List<TaskDto>> distributeTasks(List<TaskDto> tasks);
+    List<List<FipiTaskDto>> distributeTasks(List<FipiTaskDto> tasks);
 
     int safeLen(String s);
 
-    List<TaskDto> process(List<TaskDto> tasks,
+    List<FipiTaskDto> process(List<FipiTaskDto> tasks,
                           AiProcessingStrategy strategy);
 
 }
