@@ -80,7 +80,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.backend
-    image: b0cka/ege-backend-security:${BACKEND_VERSION:-0.19}
+    image: b0cka/ege-backend-security:${BACKEND_VERSION:-0.21}
     container_name: ege-backend
     restart: always
     depends_on:
@@ -118,6 +118,8 @@ services:
       VK_REDIRECT_URI: ${VK_REDIRECT_URI}
       VK_FRONTEND_SUCCESS_URL: ${VK_FRONTEND_SUCCESS_URL}
       VK_FRONTEND_ERROR_URL: ${VK_FRONTEND_ERROR_URL}
+      VK_SERVICETOKEN: ${VK_SERVICETOKEN}
+      VK_IP: ${VK_IP}
     ports:
       - "8080:8080"
 
