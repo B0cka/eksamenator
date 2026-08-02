@@ -13,6 +13,7 @@ import io.github.bonigarcia.wdm.WebDriverManager;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jsoup.Jsoup;
+import org.jsoup.nodes.DataNode;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 import org.jsoup.nodes.TextNode;
@@ -224,22 +225,65 @@ public class FipiMathParserServiceImpl implements FipiMathParserService {
     @SuppressWarnings("unchecked")
     private List<String> readMathJaxTex(WebDriver driver) {
         try {
-            Object res = ((JavascriptExecutor) driver).executeScript(
-                    "var fr = document.getElementById('questions_container');" +
+            Object res = ((JavascriptExecutor) driver).executeAsyncScript(
+                    "var callback = arguments[arguments.length - 1];" +
+                            "var fr = document.getElementById('questions_container');" +
+                            "var doc = (fr && fr.contentDocument) ? fr.contentDocument : document;" +
                             "var win = (fr && fr.contentWindow) ? fr.contentWindow : window;" +
                             "try {" +
-                            "  var MJ = win.MathJax;" +
-                            "  if (!MJ || !MJ.startup || !MJ.startup.document || !MJ.startup.document.math) return null;" +
-                            "  return MJ.startup.document.math.map(function(m){ return m.math; });" +
-                            "} catch(e) { return null; }"
+                            "  var MJ = win.MathJax || window.MathJax;" +
+                            "  if (!MJ) { callback(['ERROR: No MathJax']); return; }" +
+                            "  var mathItems = [];" +
+                            "  if (MJ.startup && MJ.startup.document && MJ.startup.document.getMathItemsWithin) {" +
+                            "    mathItems = MJ.startup.document.getMathItemsWithin(doc.body);" +
+                            "  }" +
+                            "  var result = [];" +
+                            "  for (var i = 0; i < mathItems.length; i++) {" +
+                            "    if (mathItems[i] && mathItems[i].math) {" +
+                            "      result.push(mathItems[i].math);" +
+                            "    }" +
+                            "  }" +
+                            "  if (result.length > 0) {" +
+                            "    callback(result);" +
+                            "  } else {" +
+                            "    var containers = doc.querySelectorAll('mjx-container');" +
+                            "    var domResult = [];" +
+                            "    for (var j = 0; j < containers.length; j++) {" +
+                            "      var c = containers[j];" +
+                            "      var tex = c.getAttribute('data-latex');" +
+                            "      if (!tex) {" +
+                            "        var scriptEl = c.querySelector('script[type=\"math/tex\"]');" +
+                            "        if (scriptEl) { tex = scriptEl.textContent; }" +
+                            "      }" +
+                            "      if (!tex) {" +
+                            "        var mml = c.querySelector('math');" +
+                            "        if (mml) { tex = mml.outerHTML; }" +
+                            "      }" +
+                            "      if (tex) { domResult.push(tex); }" +
+                            "    }" +
+                            "    if (domResult.length > 0) {" +
+                            "      callback(domResult);" +
+                            "    } else {" +
+                            "      callback(['ERROR: Fallback failed. DOM containers: ' + containers.length]);" +
+                            "    }" +
+                            "  }" +
+                            "} catch(e) { callback(['ERROR: JS Exception: ' + e.message]); }"
             );
+
             if (res instanceof List<?> list) {
+                if (!list.isEmpty()) {
+                    String first = String.valueOf(list.get(0));
+                    if (first.startsWith("ERROR:")) {
+                        log.error("FIPI-MATH: Ошибка получения LaTeX: {}", first);
+                        return List.of();
+                    }
+                }
+                log.info("FIPI-MATH: Успешно извлечено {} формул LaTeX", list.size());
                 return list.stream().map(String::valueOf).toList();
             }
         } catch (Exception e) {
             log.warn("FIPI-MATH: не удалось снять TeX из MathJax: {}", e.getMessage());
         }
-        log.warn("FIPI-MATH: MathJax.startup.document.math недоступен — задания будут без LaTeX");
         return List.of();
     }
 
@@ -571,25 +615,47 @@ public class FipiMathParserServiceImpl implements FipiMathParserService {
                     .mirrored(false)
                     .build());
         }
-        String contentHtml = htmlClone.html();
 
-        // ── Текстовая версия: формулы -> читаемый текст, картинки -> [РИС N] ──
-        Element textClone = htmlClone.clone();
-
-        // формулы: mjx-container -> описание из aria-label / data-semantic-speech
-        for (Element mjx : textClone.select("mjx-container")) {
-            String speech = extractFormulaSpeech(mjx);
-            mjx.replaceWith(new TextNode(" [" + (speech.isBlank() ? "формула" : speech) + "] "));
+        // МАГИЯ ТУТ: Заменяем мусорные <mjx-container> на исходный MathML!
+        if (formulas.isEmpty()) {
+            log.error("FIPI-MATH: ВНИМАНИЕ! Список формул ПУСТ для задания {}. Замена не сработает!", externalId);
+        } else {
+            log.info("FIPI-MATH: Для задания {} найдено {} формул MathML. Заменяем...", externalId, formulas.size());
         }
 
-        // картинки: img -> [РИС N]
+        int formulaIdx = 0;
+        for (Element mjx : htmlClone.select("mjx-container")) {
+            if (formulaIdx < formulas.size()) {
+                String mathMl = formulas.get(formulaIdx);
+                // Убираем префикс m: чтобы MathJax/KaTeX на фронте и ИИ съели его без проблем
+                mathMl = mathMl.replace("<m:", "<").replace("</m:", "</");
+                // Оборачиваем в \( ... \)
+                // Добавь импорт: import org.jsoup.nodes.DataNode;
+                mjx.replaceWith(new DataNode(mathMl));
+                formulaIdx++;
+            }
+        }
+
+        String contentHtml = htmlClone.html();
+
+        // ── Текстовая версия (для ИИ): передаем MathML как есть, выкидываем мусорный HTML ──
+        Element textClone = htmlClone.clone();
+
+        // Убираем теги форматирования, оставляя их содержимое (текст и <math>)
+        textClone.select("p, span, div, br, font").unwrap();
+
+        // Заменяем картинки на маркеры
         int imgNum = 0;
         for (Element img : textClone.select("img")) {
             imgNum++;
             img.replaceWith(new TextNode(" [РИС " + imgNum + "] "));
         }
 
-        String formulation = extractTextPreserveLines(textClone);
+        // Собираем строку для ИИ и сжимаем пробелы, чтобы сэкономить токены
+        String formulation = textClone.html()
+                .replaceAll("&nbsp;", " ")
+                .replaceAll("\\s+", " ")
+                .trim();
 
         if (formulation.isBlank() && images.isEmpty()) {
             log.warn("FIPI-MATH: пустой блок {}, пропущен", externalId);
