@@ -1,5 +1,6 @@
 package com.B0cka.dto;
 
+import com.B0cka.common.dto.FipiImageKind;
 import com.B0cka.common.dto.FipiTaskDto;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -39,7 +40,7 @@ public class FipiMathTaskDto {
     private String contentHtml;
 
     /** Картинки в порядке появления в тексте; i-я соответствует маркеру [РИС i+1] */
-    private List<FipiTaskImageDto> images;
+    private List<com.B0cka.common.dto.FipiTaskImageDto> images;
 
     /** Варианты ответа (только для MULTI_CHOICE), нумерованный список строкой */
     private String options;
@@ -56,37 +57,13 @@ public class FipiMathTaskDto {
     private String taskType;
     private String source;
 
+    private List<String> formulas;
+
     /** Есть ли в задании чертёж/график, без которого оно нечитабельно */
     public boolean hasFigure() {
         return images != null && images.stream()
                 .anyMatch(i -> i.getKind() == FipiImageKind.FIGURE);
     }
 
-    /**
-     * Мост в существующий конвейер (TaskDto -> сохранение в БД).
-     *
-     * TODO ЗАГЛУШКА: в TaskDto сейчас нет полей под contentHtml и images,
-     *  а без картинок математическое задание нечитабельно. Варианты:
-     *  1) добавить в TaskDto поля contentHtml/images (JSON-совместимо, остальные
-     *     парсеры просто оставят их null);
-     *  2) хранить картинки отдельной таблицей (external_id, idx, url, kind)
-     *     и слать их отдельным запросом.
-     *  Пока маппится только текстовая часть.
-     */
-    public FipiTaskDto toTaskDto() {
-        return FipiTaskDto.builder()
-                .grade(grade)
-                .subject(subject)
-                .externalId(externalId)
-                .formulation(formulation == null ? "" : formulation)
-                .taskText("")
-                .questions(options == null ? "" : options)
-                // банк ФИПИ не отдаёт ответы в HTML — проверка только через
-                // форму checkform{externalId} (см. FipiAnswerCheckServiceImpl)
-                .answer(null)
-                .taskType(taskType)
-                .solutionHtml(null)
-                .source(source)
-                .build();
-    }
+
 }

@@ -10877,9 +10877,9 @@ package com.B0cka.serviceInterfase.impl;
 
 import com.B0cka.common.dto.FipiLoadRequestDto;
 import com.B0cka.dto.FipiAnswerType;
-import com.B0cka.dto.FipiImageKind;
+import com.B0cka.common.dto.FipiImageKind;
 import com.B0cka.dto.FipiMathTaskDto;
-import com.B0cka.dto.FipiTaskImageDto;
+import com.B0cka.common.dto.FipiTaskImageDto;
 import com.B0cka.serviceInterfase.FipiImageStorage;
 import com.B0cka.serviceInterfase.FipiMathParserService;
 import io.github.bonigarcia.wdm.WebDriverManager;
