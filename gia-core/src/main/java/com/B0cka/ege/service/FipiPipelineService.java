@@ -8,7 +8,7 @@ import java.util.List;
 
 public interface FipiPipelineService {
 
-    List<TaskEntity> loadAndSaveFipiTasks(int batchSize);
+    List<TaskEntity> loadAndSaveFipiTasks(int batchSize, String subject);
 
     List<TaskEntity> classifierAndSaveFipiTasks(int batchSize);
 
