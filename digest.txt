@@ -21,8 +21,11 @@ Directory structure:
     │                               ├── AnswerCheckDto.java
     │                               ├── AnswerCheckedDto.java
     │                               ├── EmailRequest.java
+    │                               ├── FipiImageDto.java
+    │                               ├── FipiImageKind.java
     │                               ├── FipiLoadRequestDto.java
     │                               ├── FipiTaskDto.java
+    │                               ├── FipiTaskImageDto.java
     │                               └── RequestDto.java
     ├── gia-core/
     │   ├── pom.xml
@@ -67,10 +70,9 @@ Directory structure:
     │       │   │               │   ├── AnalyticsController.java
     │       │   │               │   ├── AuthController.java
     │       │   │               │   ├── CheckController.java
-    │       │   │               │   ├── EgeTaskController.java
     │       │   │               │   ├── FipiController.java
-    │       │   │               │   ├── OgeTaskController.java
     │       │   │               │   ├── StatsController.java
+    │       │   │               │   ├── TaskController.java
     │       │   │               │   ├── UserController.java
     │       │   │               │   ├── VariantController.java
     │       │   │               │   └── VkIdController.java
@@ -209,13 +211,12 @@ Directory structure:
     │           │           ├── ParserServiceApplication.java
     │           │           ├── controller/
     │           │           │   ├── FipiController.java
-    │           │           │   ├── FipiMathController.java
     │           │           │   └── ParserController.java
     │           │           ├── dto/
     │           │           │   ├── FipiAnswerType.java
-    │           │           │   ├── FipiImageKind.java
-    │           │           │   ├── FipiMathTaskDto.java
-    │           │           │   └── FipiTaskImageDto.java
+    │           │           │   └── FipiMathTaskDto.java
+    │           │           ├── mapper/
+    │           │           │   └── FipiTaskDtoMapper.java
     │           │           └── serviceInterfase/
     │           │               ├── FipiAnswerCheckService.java
     │           │               ├── FipiImageStorage.java
@@ -495,7 +496,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.backend
-    image: b0cka/ege-backend-security:${BACKEND_VERSION:-0.19}
+    image: b0cka/ege-backend-security:${BACKEND_VERSION:-0.21}
     container_name: ege-backend
     restart: always
     depends_on:
@@ -533,6 +534,8 @@ services:
       VK_REDIRECT_URI: ${VK_REDIRECT_URI}
       VK_FRONTEND_SUCCESS_URL: ${VK_FRONTEND_SUCCESS_URL}
       VK_FRONTEND_ERROR_URL: ${VK_FRONTEND_ERROR_URL}
+      VK_SERVICETOKEN: ${VK_SERVICETOKEN}
+      VK_IP: ${VK_IP}
     ports:
       - "8080:8080"
 
@@ -686,7 +689,7 @@ FILE: git
 FILE: Makefile
 ================================================
 # ===== Версии (меняй тут) =====
-VERSION_backend = 0.20
+VERSION_backend = 0.21
 VERSION_mail    = 0.8
 VERSION_parser  = 0.3
 VERSION_solver  = 0.2
@@ -871,6 +874,48 @@ public record EmailRequest(
 
 
 ================================================
+FILE: common/src/main/java/com/B0cka/common/dto/FipiImageDto.java
+================================================
+package com.B0cka.common.dto;
+
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+public class FipiImageDto {
+
+    private FipiImageKind kind;
+    private String url;
+
+}
+
+
+================================================
+FILE: common/src/main/java/com/B0cka/common/dto/FipiImageKind.java
+================================================
+package com.B0cka.common.dto;
+public enum FipiImageKind {
+
+    /** Мелкая строчная картинка — формула внутри текста */
+    FORMULA,
+
+    /**
+     * Крупное изображение — чертёж, график, рисунок на клетчатой бумаге.
+     * Без него задание нечитабельно: фронт обязан его показать.
+     */
+    FIGURE,
+
+    /** Размеры выяснить не удалось (картинка не догрузилась и т.п.) */
+    UNKNOWN
+}
+
+
+================================================
 FILE: common/src/main/java/com/B0cka/common/dto/FipiLoadRequestDto.java
 ================================================
 package com.B0cka.common.dto;
@@ -897,6 +942,8 @@ package com.B0cka.common.dto;
 
 import lombok.*;
 
+import java.util.List;
+
 @Getter
 @Setter
 @NoArgsConstructor
@@ -913,7 +960,53 @@ public class FipiTaskDto {
     private String taskType;
     private String solutionHtml;
     private String source;
+    private List<FipiImageDto> images;
+    private String questionHtml;
 }
+
+
+================================================
+FILE: common/src/main/java/com/B0cka/common/dto/FipiTaskImageDto.java
+================================================
+package com.B0cka.common.dto;
+
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+/**
+ * Картинка задания. i-й элемент списка images соответствует маркеру [РИС i+1]
+ * в поле formulation.
+ *
+ * Прямые ссылки на ege.fipi.ru с чужого фронта, скорее всего, не откроются
+ * (DDoS-Guard), поэтому парсер скачивает картинки через живую Selenium-сессию
+ * и подменяет url на локальную копию. sourceUrl всегда хранит оригинал.
+ */
+@Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+public class FipiTaskImageDto {
+
+    /** Рабочий URL: локальная копия, если зеркалирование удалось, иначе = sourceUrl */
+    private String url;
+
+    /** Исходный абсолютный URL на ege.fipi.ru */
+    private String sourceUrl;
+
+    /** Реальные размеры в пикселях (naturalWidth/naturalHeight), 0 = неизвестно */
+    private int width;
+    private int height;
+
+    /** FORMULA — строчная формула, FIGURE — чертёж/график (обязателен к показу) */
+    private FipiImageKind kind;
+
+    /** true — картинка скачана и лежит в нашем хранилище */
+    private boolean mirrored;
+}
+
+
 
 
 ================================================
@@ -2268,7 +2361,12 @@ public class VkProperties {
     @NotBlank
     private String clientId;
 
-    private String clientSecret = "";
+    @NotBlank
+    private String ip;
+
+    @NotBlank
+    private String serviceToken;
+
     @NotBlank
     private String redirectUri;
 
@@ -2572,45 +2670,6 @@ public class CheckController {
 
 
 ================================================
-FILE: gia-core/src/main/java/com/B0cka/ege/controller/EgeTaskController.java
-================================================
-package com.B0cka.ege.controller;
-
-import com.B0cka.ege.dto.response.TaskDto;
-import com.B0cka.ege.service.TaskService;
-import lombok.RequiredArgsConstructor;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
-
-@RestController
-@RequestMapping("/ege")
-@RequiredArgsConstructor
-public class EgeTaskController {
-
-    private final TaskService taskService;
-
-    @PreAuthorize("hasRole('USER') or hasRole('CONUSER') or hasRole('GOD_MODE')")
-    @GetMapping("/tasks/{type}/{count}/{subject}")
-    public List<TaskDto> getTasks(
-            @PathVariable String type,
-            @PathVariable int count,
-            @PathVariable String subject
-    ) {
-        return taskService.generateUniqueVariantByGradeAndTypeAndSubject(11L, type, count, subject);
-    }
-
-    @PreAuthorize("hasRole('USER') or hasRole('CONUSER') or hasRole('GOD_MODE')")
-    @GetMapping("/task/{taskId}/{subject}")
-    public TaskDto getTaskById(@PathVariable String taskId, @PathVariable String subject) {
-        return taskService.getTaskByExternalIdAndGradeAndSubject(taskId, 11L, subject);
-    }
-
-}
-
-
-================================================
 FILE: gia-core/src/main/java/com/B0cka/ege/controller/FipiController.java
 ================================================
 package com.B0cka.ege.controller;
@@ -2633,9 +2692,9 @@ public class FipiController {
     private final FipiPipelineService fipiPipelineService;
 
     @PostMapping("/load-all")
-    public ResponseEntity<String> runLoader(@RequestParam(defaultValue = "10") int batchSize) {
+    public ResponseEntity<String> runLoader(@RequestParam(defaultValue = "10") int batchSize, String subject) {
         CompletableFuture.runAsync(() ->
-                fipiPipelineService.loadAndSaveFipiTasks(batchSize)
+                fipiPipelineService.loadAndSaveFipiTasks(batchSize, subject)
         );
         return ResponseEntity.ok("Loader started in background. Check logs for progress.");
     }
@@ -2658,50 +2717,9 @@ public class FipiController {
 
     @GetMapping("/stats-of-tasks")
     public List<TasksStats> statsOfTask(@RequestParam String source, @RequestParam String subject, @RequestParam Long grade){
-
         return fipiPipelineService.statsOfTask(source, subject, grade);
-
     }
 
-}
-
-
-
-================================================
-FILE: gia-core/src/main/java/com/B0cka/ege/controller/OgeTaskController.java
-================================================
-package com.B0cka.ege.controller;
-
-import com.B0cka.ege.dto.response.TaskDto;
-import com.B0cka.ege.service.TaskService;
-import lombok.RequiredArgsConstructor;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
-
-@RestController
-@RequestMapping("/oge")
-@RequiredArgsConstructor
-public class OgeTaskController {
-
-    private final TaskService taskService;
-
-    @PreAuthorize("hasRole('USER') or hasRole('CONUSER') or hasRole('GOD_MODE')")
-    @GetMapping("/tasks/{type}/{count}/{subject}")
-    public List<TaskDto> getTasks(
-            @PathVariable String type,
-            @PathVariable int count,
-            @PathVariable String subject
-    ) {
-        return taskService.generateUniqueVariantByGradeAndTypeAndSubject(9L, type, count, subject);
-    }
-
-    @PreAuthorize("hasRole('USER') or hasRole('CONUSER') or hasRole('GOD_MODE')")
-    @GetMapping("/task/{taskId}/{subject}")
-    public TaskDto getTaskById(@PathVariable String taskId, @PathVariable String subject) {
-        return taskService.getTaskByExternalIdAndGradeAndSubject(taskId, 9L, subject);
-    }
 }
 
 
@@ -2732,6 +2750,59 @@ public class StatsController {
             @RequestParam(defaultValue = "24") Integer hours
     ) {
         return statsService.getStats(grade, subject, hours);
+    }
+}
+
+
+================================================
+FILE: gia-core/src/main/java/com/B0cka/ege/controller/TaskController.java
+================================================
+package com.B0cka.ege.controller;
+
+import com.B0cka.ege.dto.response.TaskDto;
+import com.B0cka.ege.ex.NotFoundException;
+import com.B0cka.ege.service.TaskService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+
+@RestController
+@RequiredArgsConstructor
+public class TaskController {
+
+    private final TaskService taskService;
+
+    @PreAuthorize("hasRole('USER') or hasRole('CONUSER') or hasRole('GOD_MODE')")
+    @GetMapping("{grade}/tasks/{type}/{count}/{subject}")
+    public List<TaskDto> getTasks(
+            @PathVariable String type,
+            @PathVariable int count,
+            @PathVariable String subject,
+            @PathVariable String grade) {
+
+        return switch (grade) {
+            case "ege" -> taskService.generateUniqueVariantByGradeAndTypeAndSubject(11L, type, count, subject);
+            case "oge" -> taskService.generateUniqueVariantByGradeAndTypeAndSubject(9L, type, count, subject);
+            default -> throw new NotFoundException("Неизвестный grade = " + grade);
+        };
+
+    }
+
+    @PreAuthorize("hasRole('USER') or hasRole('CONUSER') or hasRole('GOD_MODE')")
+    @GetMapping("{grade}/task/{taskId}/{subject}")
+    public TaskDto getTaskById(@PathVariable String taskId, @PathVariable String subject, @PathVariable String grade) {
+
+        return switch (grade) {
+            case "ege" -> taskService.getTaskByExternalIdAndGradeAndSubject(taskId, 11L, subject);
+            case "oge" -> taskService.getTaskByExternalIdAndGradeAndSubject(taskId, 9L, subject);
+            default -> throw new NotFoundException("Неизвестный grade = " + grade);
+        };
+
     }
 }
 
@@ -5263,7 +5334,7 @@ import java.util.List;
 
 public interface FipiPipelineService {
 
-    List<TaskEntity> loadAndSaveFipiTasks(int batchSize);
+    List<TaskEntity> loadAndSaveFipiTasks(int batchSize, String subject);
 
     List<TaskEntity> classifierAndSaveFipiTasks(int batchSize);
 
@@ -6054,13 +6125,13 @@ public class FipiPipelineServiceImpl implements FipiPipelineService {
     private final TaskRepository taskRepository;
 
     @Override
-    public List<TaskEntity> loadAndSaveFipiTasks(int batchSize) {
+    public List<TaskEntity> loadAndSaveFipiTasks(int batchSize, String subject) {
         log.info("Отправка запроса в парсер для получения заданий ФИПИ");
 
         List<FipiTaskDto> taskDtos = webClient.post()
                 .uri(fipiParserLink)
                 .bodyValue(FipiLoadRequestDto.builder()
-                        .subject("rus")
+                        .subject(subject)
                         .startPage(0)
                         .maxPages(batchSize)
                         .projectUrl("https://ege.fipi.ru/bank/index.php?proj=AF0ED3F2557F8FFC4C06F80B6803FD26")
@@ -7194,7 +7265,8 @@ public class VkOAuthServiceImpl implements VkOAuthService {
         params.add("client_id", vkProperties.getClientId());
         params.add("device_id", deviceId);
         params.add("state", state);
-        params.add("client_secret", vkProperties.getClientSecret());
+        params.add("service_token", vkProperties.getServiceToken());
+        params.add("ip", vkProperties.getIp());
 
         HttpEntity<MultiValueMap<String, String>> request = new HttpEntity<>(params, headers);
 
@@ -7316,6 +7388,8 @@ vk.client-secret=bLgJLGfPNhzoDtfGrTia
 vk.redirect-uri=https://api.eksamenator.ru/api/auth/vk/callback
 vk.frontend-success-url=https://eksamenator.ru
 vk.frontend-error-url=https://eksamenator.ru/<ТВОЙ ЕБУЧИЦ САЙТ>?error=vk_failed
+vk.ip=31.177.82.95
+vk.service-token=c42fb74cc42fb74cc42fb74c5dc76d24f8cc42fc42fb74cae49cdcb30dc5e67b34c9f6d
 
 count.for.through.days = 30
 
@@ -9923,6 +9997,7 @@ import com.B0cka.common.dto.AnswerCheckedDto;
 import com.B0cka.common.dto.FipiLoadRequestDto;
 import com.B0cka.common.dto.FipiTaskDto;
 import com.B0cka.serviceInterfase.FipiAnswerCheckService;
+import com.B0cka.serviceInterfase.FipiMathParserService;
 import com.B0cka.serviceInterfase.FipiParserService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -9938,10 +10013,20 @@ public class FipiController {
 
     private final FipiParserService fipiParserService;
     private final FipiAnswerCheckService answerCheckService;
+    private final FipiMathParserService mathParserService;
 
-    @PostMapping("/load")
-    public List<FipiTaskDto> loadFipi(@RequestBody FipiLoadRequestDto request) {
-        return fipiParserService.loadTasks(request);
+    @PostMapping("/load/{subject}")
+    public List<FipiTaskDto> loadFipi(@RequestBody FipiLoadRequestDto request, @PathVariable String subject) {
+
+        log.info(">>> FIPI-{} load: projectUrl={}, startPage={}, maxPages={}", subject.toUpperCase(),
+                request.getProjectUrl(), request.getStartPage(), request.getMaxPages());
+
+        return switch (subject) {
+            case "rus" -> fipiParserService.loadTasks(request);
+            case "math" -> mathParserService.loadTasks(request);
+            default -> List.of();
+        };
+
     }
 
     @PostMapping("/verifacate")
@@ -9950,63 +10035,6 @@ public class FipiController {
                 answerCheckDtos != null ? answerCheckDtos.size() : 0,
                 answerCheckDtos);
         return answerCheckService.check(answerCheckDtos);
-    }
-}
-
-
-================================================
-FILE: parser-service/src/main/java/com/B0cka/controller/FipiMathController.java
-================================================
-package com.B0cka.controller;
-
-import com.B0cka.common.dto.AnswerCheckDto;
-import com.B0cka.common.dto.AnswerCheckedDto;
-import com.B0cka.common.dto.FipiLoadRequestDto;
-import com.B0cka.dto.FipiMathTaskDto;
-import com.B0cka.serviceInterfase.FipiMathParserService;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.server.ResponseStatusException;
-
-import java.util.List;
-
-@RestController
-@RequestMapping("/parser/fipi/math")
-@RequiredArgsConstructor
-@Slf4j
-public class FipiMathController {
-
-    private final FipiMathParserService mathParserService;
-
-    @PostMapping("/load")
-    public List<FipiMathTaskDto> loadMath(@RequestBody FipiLoadRequestDto request) {
-        log.info(">>> FIPI-MATH load: projectUrl={}, startPage={}, maxPages={}",
-                request.getProjectUrl(), request.getStartPage(), request.getMaxPages());
-        return mathParserService.loadTasks(request);
-    }
-
-    /**
-     * TODO ЗАГЛУШКА: проверка ответов по математике.
-     *
-     * Существующий FipiAnswerCheckServiceImpl прибит гвоздями к proj русского
-     * языка (константа FIPI_URL). Сама механика (filters_request + qid,
-     * checkform{externalId}, кнопка .answer-button, статус .task-status)
-     * для математики та же — нужно лишь:
-     *  1) вынести URL проекта в параметр запроса/конфига
-     *     (математика: proj=AC437B34557F88EA4115D2F374B0A07B);
-     *  2) либо параметризовать существующий сервис, либо поднять второй
-     *     бин с математическим URL.
-     */
-    @PostMapping("/verifacate")
-    public List<AnswerCheckedDto> check(@RequestBody List<AnswerCheckDto> answerCheckDtos) {
-        throw new ResponseStatusException(HttpStatus.NOT_IMPLEMENTED,
-                "Проверка ответов по математике ещё не подключена: " +
-                        "параметризуйте FipiAnswerCheckServiceImpl URL-ом проекта математики");
     }
 }
 
@@ -10074,163 +10102,54 @@ public enum FipiAnswerType {
 
 
 ================================================
-FILE: parser-service/src/main/java/com/B0cka/dto/FipiImageKind.java
-================================================
-package com.B0cka.dto;
-public enum FipiImageKind {
-
-    /** Мелкая строчная картинка — формула внутри текста */
-    FORMULA,
-
-    /**
-     * Крупное изображение — чертёж, график, рисунок на клетчатой бумаге.
-     * Без него задание нечитабельно: фронт обязан его показать.
-     */
-    FIGURE,
-
-    /** Размеры выяснить не удалось (картинка не догрузилась и т.п.) */
-    UNKNOWN
-}
-
-
-================================================
 FILE: parser-service/src/main/java/com/B0cka/dto/FipiMathTaskDto.java
 ================================================
-package com.B0cka.dto;
+[Binary file]
 
+
+================================================
+FILE: parser-service/src/main/java/com/B0cka/mapper/FipiTaskDtoMapper.java
+================================================
+package com.B0cka.mapper;
+
+import com.B0cka.common.dto.FipiImageDto;
 import com.B0cka.common.dto.FipiTaskDto;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import com.B0cka.common.dto.FipiTaskImageDto;
+import com.B0cka.dto.FipiMathTaskDto;
+import org.springframework.stereotype.Component;
 
 import java.util.List;
 
-/**
- * Задание по математике из открытого банка ФИПИ.
- *
- * В отличие от русского языка, в математике текст без картинок бесполезен:
- * формулы — картинки, а в геометрии/графиках картинка (чертёж на клетках,
- * график функции) и есть суть задания. Поэтому DTO несёт:
- *  - formulation — плоский текст, где каждая картинка заменена маркером [РИС N];
- *  - contentHtml — очищенный HTML задания; src картинок указывают на локальные
- *    копии (если зеркалирование прошло), можно рендерить как есть;
- *  - images — картинки с метаданными: images.get(i) соответствует маркеру
- *    [РИС i+1]; kind=FIGURE означает «чертёж, обязателен к показу».
- */
-@Data
-@Builder
-@NoArgsConstructor
-@AllArgsConstructor
-public class FipiMathTaskDto {
+@Component
+public class FipiTaskDtoMapper {
 
-    private Long grade;
-    private String subject;
+    public FipiTaskDto toTaskDto(FipiMathTaskDto taskDto) {
 
-    /** GUID задания в банке ФИПИ (id блока q{GUID} без префикса q) */
-    private String externalId;
-
-    /** Плоский текст задания, картинки заменены маркерами [РИС N] */
-    private String formulation;
-
-    /** Очищенный HTML содержимого задания, src картинок — рабочие URL */
-    private String contentHtml;
-
-    /** Картинки в порядке появления в тексте; i-я соответствует маркеру [РИС i+1] */
-    private List<FipiTaskImageDto> images;
-
-    /** Варианты ответа (только для MULTI_CHOICE), нумерованный список строкой */
-    private String options;
-
-    /** Тип ответа, определённый по форме checkform{externalId} */
-    private FipiAnswerType answerType;
-
-    /** Сырой текст div.hint (КЭС, метки банка) — пригодится для классификации по темам */
-    private String hint;
-
-    /** Коды КЭС, выдернутые из hint по паттерну N.N[.N], через запятую. Best-effort */
-    private String kes;
-
-    private String taskType;
-    private String source;
-
-    /** Есть ли в задании чертёж/график, без которого оно нечитабельно */
-    public boolean hasFigure() {
-        return images != null && images.stream()
-                .anyMatch(i -> i.getKind() == FipiImageKind.FIGURE);
-    }
-
-    /**
-     * Мост в существующий конвейер (TaskDto -> сохранение в БД).
-     *
-     * TODO ЗАГЛУШКА: в TaskDto сейчас нет полей под contentHtml и images,
-     *  а без картинок математическое задание нечитабельно. Варианты:
-     *  1) добавить в TaskDto поля contentHtml/images (JSON-совместимо, остальные
-     *     парсеры просто оставят их null);
-     *  2) хранить картинки отдельной таблицей (external_id, idx, url, kind)
-     *     и слать их отдельным запросом.
-     *  Пока маппится только текстовая часть.
-     */
-    public FipiTaskDto toTaskDto() {
         return FipiTaskDto.builder()
-                .grade(grade)
-                .subject(subject)
-                .externalId(externalId)
-                .formulation(formulation == null ? "" : formulation)
+                .grade(taskDto.getGrade())
+                .subject(taskDto.getSubject())
+                .questionHtml(taskDto.getContentHtml())
+                .images(toDto(taskDto.getImages()))
+                .externalId(taskDto.getExternalId())
+                .formulation(taskDto.getFormulation() == null ? "" : taskDto.getFormulation())
                 .taskText("")
-                .questions(options == null ? "" : options)
-                // банк ФИПИ не отдаёт ответы в HTML — проверка только через
-                // форму checkform{externalId} (см. FipiAnswerCheckServiceImpl)
+                .questions(taskDto.getOptions() == null ? "" : taskDto.getOptions())
                 .answer(null)
-                .taskType(taskType)
+                .taskType(taskDto.getTaskType())
                 .solutionHtml(null)
-                .source(source)
+                .source(taskDto.getSource())
                 .build();
     }
+
+    List<FipiImageDto> toDto(List<FipiTaskImageDto> taskImageDto) {
+        return taskImageDto.stream().map(t -> FipiImageDto.builder()
+                .kind(t.getKind())
+                .url(t.getUrl())
+                .build()).toList();
+
+    }
+
 }
-
-
-================================================
-FILE: parser-service/src/main/java/com/B0cka/dto/FipiTaskImageDto.java
-================================================
-package com.B0cka.dto;
-
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-import lombok.NoArgsConstructor;
-
-/**
- * Картинка задания. i-й элемент списка images соответствует маркеру [РИС i+1]
- * в поле formulation.
- *
- * Прямые ссылки на ege.fipi.ru с чужого фронта, скорее всего, не откроются
- * (DDoS-Guard), поэтому парсер скачивает картинки через живую Selenium-сессию
- * и подменяет url на локальную копию. sourceUrl всегда хранит оригинал.
- */
-@Data
-@Builder
-@NoArgsConstructor
-@AllArgsConstructor
-public class FipiTaskImageDto {
-
-    /** Рабочий URL: локальная копия, если зеркалирование удалось, иначе = sourceUrl */
-    private String url;
-
-    /** Исходный абсолютный URL на ege.fipi.ru */
-    private String sourceUrl;
-
-    /** Реальные размеры в пикселях (naturalWidth/naturalHeight), 0 = неизвестно */
-    private int width;
-    private int height;
-
-    /** FORMULA — строчная формула, FIGURE — чертёж/график (обязателен к показу) */
-    private FipiImageKind kind;
-
-    /** true — картинка скачана и лежит в нашем хранилище */
-    private boolean mirrored;
-}
-
 
 
 
@@ -10263,13 +10182,13 @@ FILE: parser-service/src/main/java/com/B0cka/serviceInterfase/FipiMathParserServ
 package com.B0cka.serviceInterfase;
 
 import com.B0cka.common.dto.FipiLoadRequestDto;
-import com.B0cka.dto.FipiMathTaskDto;
+import com.B0cka.common.dto.FipiTaskDto;
 
 import java.util.List;
 
 public interface FipiMathParserService {
 
-    List<FipiMathTaskDto> loadTasks(FipiLoadRequestDto request);
+    List<FipiTaskDto>loadTasks(FipiLoadRequestDto request);
 }
 
 
@@ -10876,10 +10795,12 @@ FILE: parser-service/src/main/java/com/B0cka/serviceInterfase/impl/FipiMathParse
 package com.B0cka.serviceInterfase.impl;
 
 import com.B0cka.common.dto.FipiLoadRequestDto;
+import com.B0cka.common.dto.FipiTaskDto;
 import com.B0cka.dto.FipiAnswerType;
 import com.B0cka.common.dto.FipiImageKind;
 import com.B0cka.dto.FipiMathTaskDto;
 import com.B0cka.common.dto.FipiTaskImageDto;
+import com.B0cka.mapper.FipiTaskDtoMapper;
 import com.B0cka.serviceInterfase.FipiImageStorage;
 import com.B0cka.serviceInterfase.FipiMathParserService;
 import io.github.bonigarcia.wdm.WebDriverManager;
@@ -10916,25 +10837,17 @@ import java.util.regex.Pattern;
 /**
  * Парсер заданий по МАТЕМАТИКЕ из открытого банка ФИПИ (ЕГЭ).
  *
- * Каркас (Selenium + iframe questions_container + пагинация li.button[p=N])
- * тот же, что в FipiParserServiceImpl для русского языка — движок банка
- * один для всех предметов, меняется только proj в URL.
- *
  * Ключевые отличия от русского парсера:
- *  1. Формулы в математике — это картинки. getText() их молча выбрасывает,
- *     поэтому здесь со страницы снимается innerHTML целиком (один JS-вызов
- *     на страницу вместо сотен обращений к WebElement) и разбирается Jsoup'ом.
- *  2. Все src картинок приводятся к абсолютным URL, в плоском тексте на их
- *     месте остаются маркеры [РИС N].
- *  3. Картинки ЗЕРКАЛИРУЮТСЯ: скачиваются fetch'ем через живую браузерную
- *     сессию (прямые ссылки на ege.fipi.ru с чужого фронта не работают —
- *     DDoS-Guard) и складываются в FipiImageStorage; в contentHtml и в
- *     images[].url подставляются локальные копии.
- *  4. По реальным пиксельным размерам картинки делятся на FORMULA (строчная
- *     формула) и FIGURE (чертёж/график/клетки — обязателен к показу).
- *  5. sup/sub переводятся в ^ и _ (иначе "x²" превращается в "x2").
- *  6. Тип ответа определяется по форме checkform{externalId} — той же,
- *     через которую FipiAnswerCheckServiceImpl отправляет ответы.
+ *  1. Формулы — это MathJax. getText() их выбрасывает, поэтому снимается
+ *     innerHTML целиком и разбирается Jsoup'ом.
+ *  2. Из MathJax-рантайма (внутри iframe) вытаскивается исходный LaTeX —
+ *     поле formulas. i-й элемент = i-й mjx-container в contentHtml.
+ *  3. В плоском тексте (formulation) формулы заменяются на человекочитаемое
+ *     описание из aria-label / data-semantic-speech, картинки — на [РИС N].
+ *  4. Картинки ЗЕРКАЛИРУЮТСЯ через живую браузерную сессию (DDoS-Guard).
+ *  5. По пиксельным размерам картинки делятся на FORMULA и FIGURE.
+ *  6. sup/sub -> ^ и _.
+ *  7. Тип ответа — по форме checkform{externalId}.
  */
 @Service
 @RequiredArgsConstructor
@@ -10957,6 +10870,7 @@ public class FipiMathParserServiceImpl implements FipiMathParserService {
 
     private final FipiImageStorage imageStorage;
     private final FirefoxDriverFactory driverFactory;
+    private final FipiTaskDtoMapper mapper;
 
     @Value("${HEADLESS:true}")
     boolean headless;
@@ -10965,10 +10879,8 @@ public class FipiMathParserServiceImpl implements FipiMathParserService {
     boolean mirrorImages;
 
     @Override
-    public List<FipiMathTaskDto> loadTasks(FipiLoadRequestDto request) {
-        // LinkedHashMap — дедупликация по externalId с сохранением порядка
+    public List<FipiTaskDto> loadTasks(FipiLoadRequestDto request) {
         Map<String, FipiMathTaskDto> result = new LinkedHashMap<>();
-        // кэш зеркалирования на весь прогон: sourceUrl -> публичный URL копии
         Map<String, String> mirrorCache = new HashMap<>();
 
         String targetUrl = (request.getProjectUrl() == null || request.getProjectUrl().isBlank())
@@ -10993,18 +10905,16 @@ public class FipiMathParserServiceImpl implements FipiMathParserService {
             driver.get(targetUrl);
             wait.until(ExpectedConditions.presenceOfElementLocated(By.id("questions_container")));
 
-            // ── Перемотка до startPage (русский парсер это поле игнорировал) ──
             int currentPage = 1;
             while (currentPage < startPage) {
                 if (!goToPage(driver, currentPage + 1)) {
                     log.warn("FIPI-MATH: не удалось домотать до страницы {}, остановились на {}",
                             startPage, currentPage);
-                    return new ArrayList<>(result.values());
+                    return new ArrayList<>(result.values()).stream().map(mapper::toTaskDto).toList();
                 }
                 currentPage++;
             }
 
-            // ── Основной цикл по страницам ──
             int parsedPages = 0;
             while (parsedPages < maxPages) {
                 log.info("FIPI-MATH: страница {}", currentPage);
@@ -11016,12 +10926,12 @@ public class FipiMathParserServiceImpl implements FipiMathParserService {
                     break;
                 }
 
-                // реальные размеры картинок — пока страница ещё открыта
+                // TeX и размеры — пока страница ещё открыта
+                List<String> pageTex = readMathJaxTex(driver);
                 Map<String, long[]> imageDims = readImageDimensions(driver);
 
-                List<FipiMathTaskDto> pageTasks = parsePageHtml(pageHtml, imageDims, request);
+                List<FipiMathTaskDto> pageTasks = parsePageHtml(pageHtml, imageDims, pageTex, request);
 
-                // скачиваем картинки через живую сессию, пока мы на этой странице
                 if (mirrorImages) {
                     mirrorPageImages(driver, pageTasks, mirrorCache);
                 }
@@ -11031,8 +10941,8 @@ public class FipiMathParserServiceImpl implements FipiMathParserService {
                 }
 
                 long duration = (System.currentTimeMillis() - startTime) / 1000;
-                log.info("FIPI-MATH: страница {} — {} заданий за {} сек.",
-                        currentPage, pageTasks.size(), duration);
+                log.info("FIPI-MATH: страница {} — {} заданий за {} сек. (TeX: {})",
+                        currentPage, pageTasks.size(), duration, pageTex.size());
 
                 parsedPages++;
                 if (parsedPages >= maxPages) {
@@ -11057,18 +10967,14 @@ public class FipiMathParserServiceImpl implements FipiMathParserService {
         }
 
         log.info("FIPI-MATH: всего задач собрано {}", result.size());
-        return new ArrayList<>(result.values());
+        List<FipiMathTaskDto> taskDtos =  new ArrayList<>(result.values());
+        return taskDtos.stream().map(mapper::toTaskDto).toList();
     }
 
     // ─────────────────────────────────────────────
-    //  Selenium: съём HTML и пагинация
+    //  Selenium: съём HTML, TeX, размеров, пагинация
     // ─────────────────────────────────────────────
 
-    /**
-     * Ждёт появления заданий, дожидается дозагрузки картинок и снимает
-     * innerHTML контейнера одним JS-вызовом. Работает и когда задания
-     * в iframe questions_container, и когда прямо в корне.
-     */
     private String grabQuestionsHtml(WebDriver driver, WebDriverWait wait) {
         try {
             wait.until(d -> readFirstQblockId(d) != null);
@@ -11078,8 +10984,6 @@ public class FipiMathParserServiceImpl implements FipiMathParserService {
         }
         sleep(RENDER_SETTLE_MS);
 
-        // ждём, пока догрузятся картинки: без этого naturalWidth даст нули,
-        // а классификация формула/чертёж развалится
         try {
             new WebDriverWait(driver, Duration.ofSeconds(10)).until(d ->
                     Boolean.TRUE.equals(((JavascriptExecutor) d).executeScript(
@@ -11099,10 +11003,40 @@ public class FipiMathParserServiceImpl implements FipiMathParserService {
     }
 
     /**
-     * Реальные размеры всех картинок страницы: абсолютный src -> [width, height].
-     * Браузер в i.src всегда отдаёт абсолютный URL — он совпадает с тем,
-     * что Jsoup строит через absUrl() от той же базы.
+     * Исходный LaTeX из рантайма MathJax v3.
+     *
+     * ВАЖНО: MathJax живёт ВНУТРИ iframe questions_container (формулы
+     * рендерятся там), поэтому MathJax.startup.document.math читаем из
+     * contentWindow фрейма, а не из top-документа.
+     *
+     * Порядок элементов в math[] совпадает с порядком mjx-container в DOM —
+     * по этому индексу потом сопоставляем TeX с конкретным mjx-container.
+     *
+     * @return список TeX-строк; пустой список, если MathJax недоступен
+     *         (тогда formulas у заданий будут пустыми — не смертельно)
      */
+    @SuppressWarnings("unchecked")
+    private List<String> readMathJaxTex(WebDriver driver) {
+        try {
+            Object res = ((JavascriptExecutor) driver).executeScript(
+                    "var fr = document.getElementById('questions_container');" +
+                            "var win = (fr && fr.contentWindow) ? fr.contentWindow : window;" +
+                            "try {" +
+                            "  var MJ = win.MathJax;" +
+                            "  if (!MJ || !MJ.startup || !MJ.startup.document || !MJ.startup.document.math) return null;" +
+                            "  return MJ.startup.document.math.map(function(m){ return m.math; });" +
+                            "} catch(e) { return null; }"
+            );
+            if (res instanceof List<?> list) {
+                return list.stream().map(String::valueOf).toList();
+            }
+        } catch (Exception e) {
+            log.warn("FIPI-MATH: не удалось снять TeX из MathJax: {}", e.getMessage());
+        }
+        log.warn("FIPI-MATH: MathJax.startup.document.math недоступен — задания будут без LaTeX");
+        return List.of();
+    }
+
     @SuppressWarnings("unchecked")
     private Map<String, long[]> readImageDimensions(WebDriver driver) {
         Map<String, long[]> dims = new HashMap<>();
@@ -11130,10 +11064,6 @@ public class FipiMathParserServiceImpl implements FipiMathParserService {
         return dims;
     }
 
-    /**
-     * id первого блока задания (q{GUID}) — маркер того, какая страница сейчас загружена.
-     * Читаем через contentDocument, без хождений switchTo() туда-обратно.
-     */
     private String readFirstQblockId(WebDriver driver) {
         try {
             Object id = ((JavascriptExecutor) driver).executeScript(
@@ -11148,10 +11078,6 @@ public class FipiMathParserServiceImpl implements FipiMathParserService {
         }
     }
 
-    /**
-     * Клик по кнопке пагинации (li.button[p=N], живёт вне iframe)
-     * и ожидание фактической смены контента вместо слепого sleep(2000).
-     */
     private boolean goToPage(WebDriver driver, int pageNum) {
         driver.switchTo().defaultContent();
 
@@ -11183,12 +11109,6 @@ public class FipiMathParserServiceImpl implements FipiMathParserService {
     //  Зеркалирование картинок
     // ─────────────────────────────────────────────
 
-    /**
-     * Скачивает картинки всех заданий страницы через fetch в браузерной сессии —
-     * это единственный канал, который гарантированно проходит DDoS-Guard
-     * (те же куки, тот же TLS, тот же IP; к тому же картинки уже в кэше браузера).
-     * Складывает в FipiImageStorage и подменяет url + src в contentHtml.
-     */
     private void mirrorPageImages(WebDriver driver, List<FipiMathTaskDto> tasks,
                                   Map<String, String> mirrorCache) {
         int ok = 0;
@@ -11222,7 +11142,6 @@ public class FipiMathParserServiceImpl implements FipiMathParserService {
                 } else {
                     failed++;
                     if (image.getKind() == FipiImageKind.FIGURE) {
-                        // без чертежа задание неполноценно — отдельный крик в лог
                         log.error("FIPI-MATH: задание {} — ЧЕРТЁЖ не скачался ({}), " +
                                 "задание без него нечитабельно", task.getExternalId(), sourceUrl);
                     }
@@ -11239,11 +11158,9 @@ public class FipiMathParserServiceImpl implements FipiMathParserService {
         }
     }
 
-    /** @return публичный URL сохранённой копии либо null при неудаче */
     private String downloadAndStore(WebDriver driver, String sourceUrl) {
         String dataUrl = fetchAsDataUrl(driver, sourceUrl);
         if (dataUrl == null) {
-            // одна повторная попытка — DDoS-Guard иногда отбивает первый запрос
             sleep(300);
             dataUrl = fetchAsDataUrl(driver, sourceUrl);
         }
@@ -11253,7 +11170,7 @@ public class FipiMathParserServiceImpl implements FipiMathParserService {
 
         try {
             int comma = dataUrl.indexOf(',');
-            String meta = dataUrl.substring("data:".length(), comma); // например image/png;base64
+            String meta = dataUrl.substring("data:".length(), comma);
             String contentType = meta.split(";")[0];
             byte[] bytes = Base64.getDecoder().decode(dataUrl.substring(comma + 1));
 
@@ -11271,11 +11188,6 @@ public class FipiMathParserServiceImpl implements FipiMathParserService {
         }
     }
 
-    /**
-     * fetch картинки в контексте страницы -> data:URL (base64).
-     * Выполняется в top-документе: он на том же origin (ege.fipi.ru),
-     * что и картинки, так что CORS не мешает.
-     */
     private String fetchAsDataUrl(WebDriver driver, String url) {
         try {
             Object res = ((JavascriptExecutor) driver).executeAsyncScript(
@@ -11304,10 +11216,6 @@ public class FipiMathParserServiceImpl implements FipiMathParserService {
         }
     }
 
-    /**
-     * Детерминированное имя файла от хэша исходного URL: повторный парсинг
-     * перезаписывает те же файлы, дублей и мусора не копится.
-     */
     private String buildFileName(String sourceUrl, String contentType) {
         String hash;
         try {
@@ -11336,7 +11244,6 @@ public class FipiMathParserServiceImpl implements FipiMathParserService {
         return m.find() ? m.group(1).toLowerCase() : "bin";
     }
 
-    /** Подменяет src картинок в contentHtml на рабочие (локальные) URL по порядку следования */
     private void rewriteContentHtml(FipiMathTaskDto task) {
         if (task.getContentHtml() == null || task.getImages() == null || task.getImages().isEmpty()) {
             return;
@@ -11346,12 +11253,18 @@ public class FipiMathParserServiceImpl implements FipiMathParserService {
         List<FipiTaskImageDto> images = task.getImages();
 
         for (int i = 0; i < imgs.size() && i < images.size(); i++) {
-            String workUrl = images.get(i).getUrl();
-            if (workUrl != null && !workUrl.isBlank()) {
-                imgs.get(i).attr("src", workUrl);
+            FipiTaskImageDto img = images.get(i);
+            if (img.getUrl() != null && !img.getUrl().isBlank()) {
+                String fileName = extractFileName(img.getUrl());
+                imgs.get(i).attr("src", fileName);
             }
         }
         task.setContentHtml(doc.body().html());
+    }
+
+    private String extractFileName(String url) {
+        int lastSlash = url.lastIndexOf('/');
+        return lastSlash >= 0 ? url.substring(lastSlash + 1) : url;
     }
 
     // ─────────────────────────────────────────────
@@ -11359,19 +11272,25 @@ public class FipiMathParserServiceImpl implements FipiMathParserService {
     // ─────────────────────────────────────────────
 
     private List<FipiMathTaskDto> parsePageHtml(String html, Map<String, long[]> imageDims,
-                                                FipiLoadRequestDto request) {
+                                                List<String> pageTex, FipiLoadRequestDto request) {
         List<FipiMathTaskDto> tasks = new ArrayList<>();
 
-        // baseUri нужен, чтобы absUrl() правильно разворачивал относительные src
         Document doc = Jsoup.parse(html, FIPI_BASE_URL);
+
+        // Глобальный список всех формул страницы в порядке следования в DOM.
+        // Индекс элемента здесь == индексу в pageTex (порядок MathJax.startup.document.math).
+        Elements allMjx = doc.select("mjx-container");
+        if (!pageTex.isEmpty() && allMjx.size() != pageTex.size()) {
+            log.warn("FIPI-MATH: число mjx-container ({}) != числу TeX ({}), " +
+                    "сопоставление по индексу может быть неточным", allMjx.size(), pageTex.size());
+        }
+
         Elements blocks = doc.select("div.qblock");
         log.info("FIPI-MATH: найдено блоков: {}", blocks.size());
 
         for (Element block : blocks) {
             String rawId = block.id();
 
-            // В математике общих текстовых блоков (безымянных qblock) быть не должно,
-            // но на всякий случай просто пропускаем их, а не падаем
             if (rawId == null || !rawId.startsWith("q") || rawId.length() < 2) {
                 log.debug("FIPI-MATH: пропущен блок без id задания");
                 continue;
@@ -11379,7 +11298,8 @@ public class FipiMathParserServiceImpl implements FipiMathParserService {
             String externalId = rawId.substring(1);
 
             try {
-                FipiMathTaskDto dto = parseTaskBlock(doc, block, externalId, imageDims, request);
+                FipiMathTaskDto dto = parseTaskBlock(doc, block, externalId, imageDims,
+                        allMjx, pageTex, request);
                 if (dto != null) {
                     tasks.add(dto);
                 }
@@ -11392,10 +11312,11 @@ public class FipiMathParserServiceImpl implements FipiMathParserService {
 
     private FipiMathTaskDto parseTaskBlock(Document doc, Element block, String externalId,
                                            Map<String, long[]> imageDims,
+                                           Elements allMjx, List<String> pageTex,
                                            FipiLoadRequestDto request) {
         Element cell = block.selectFirst("td.cell_0");
         if (cell == null) {
-            cell = block; // fallback: разбираем блок целиком
+            cell = block;
         }
 
         // ── Подсказка банка (КЭС и пр.) ──
@@ -11405,6 +11326,19 @@ public class FipiMathParserServiceImpl implements FipiMathParserService {
             hint = cleanText(hintEl.text());
         }
         String kes = extractKesCodes(hint);
+
+        // ── LaTeX: собираем ДО клонирования, по оригинальным элементам, ──
+        // сопоставляя каждый mjx-container с его глобальным индексом в allMjx.
+        List<String> formulas = new ArrayList<>();
+        for (Element mjx : cell.select("mjx-container")) {
+            int idx = allMjx.indexOf(mjx);
+            if (idx >= 0 && idx < pageTex.size()) {
+                String tex = pageTex.get(idx);
+                if (tex != null && !tex.isBlank()) {
+                    formulas.add(tex);
+                }
+            }
+        }
 
         // ── HTML-версия: чистим служебное, absolutize картинки, метаданные ──
         Element htmlClone = cell.clone();
@@ -11423,7 +11357,7 @@ public class FipiMathParserServiceImpl implements FipiMathParserService {
             int h = wh == null ? 0 : (int) wh[1];
 
             images.add(FipiTaskImageDto.builder()
-                    .url(abs)          // до зеркалирования рабочий URL = исходный
+                    .url(abs)
                     .sourceUrl(abs)
                     .width(w)
                     .height(h)
@@ -11433,13 +11367,22 @@ public class FipiMathParserServiceImpl implements FipiMathParserService {
         }
         String contentHtml = htmlClone.html();
 
-        // ── Текстовая версия: картинки -> маркеры [РИС N] ──
+        // ── Текстовая версия: формулы -> читаемый текст, картинки -> [РИС N] ──
         Element textClone = htmlClone.clone();
+
+        // формулы: mjx-container -> описание из aria-label / data-semantic-speech
+        for (Element mjx : textClone.select("mjx-container")) {
+            String speech = extractFormulaSpeech(mjx);
+            mjx.replaceWith(new TextNode(" [" + (speech.isBlank() ? "формула" : speech) + "] "));
+        }
+
+        // картинки: img -> [РИС N]
         int imgNum = 0;
         for (Element img : textClone.select("img")) {
             imgNum++;
             img.replaceWith(new TextNode(" [РИС " + imgNum + "] "));
         }
+
         String formulation = extractTextPreserveLines(textClone);
 
         if (formulation.isBlank() && images.isEmpty()) {
@@ -11447,12 +11390,7 @@ public class FipiMathParserServiceImpl implements FipiMathParserService {
             return null;
         }
 
-        // ── Варианты ответа (редкий для математики случай MULTI_CHOICE) ──
-        // Внимание: варианты остаются и в formulation/contentHtml,
-        // options — их отдельная копия для удобства фронта
         String options = extractVariants(block);
-
-        // ── Тип ответа по форме проверки ──
         FipiAnswerType answerType = detectAnswerType(doc, externalId, block);
 
         return FipiMathTaskDto.builder()
@@ -11462,6 +11400,7 @@ public class FipiMathParserServiceImpl implements FipiMathParserService {
                 .formulation(formulation)
                 .contentHtml(contentHtml)
                 .images(images)
+                .formulas(formulas)
                 .options(options)
                 .answerType(answerType)
                 .hint(hint)
@@ -11472,10 +11411,80 @@ public class FipiMathParserServiceImpl implements FipiMathParserService {
     }
 
     /**
-     * FORMULA vs FIGURE по реальным размерам. Нулевые размеры (картинка
-     * не догрузилась или размер не сняли) -> UNKNOWN: фронту безопаснее
-     * показать такую картинку блоком, как FIGURE.
+     * Человекочитаемое описание формулы из MathJax-контейнера.
+     * MathJax (через SRE) сам генерит текст в data-semantic-speech /
+     * aria-label — берём его вместо каши из invisible Unicode-символов.
      */
+    /**
+     * Человекочитаемое описание формулы из MathJax-контейнера.
+     *
+     * Приоритет источников:
+     *  1. data-semantic-speech-none — чистый текст без XML-марков (лучший вариант)
+     *  2. aria-label из mjx-speech — с вычисткой тегов
+     *  3. data-semantic-speech — с вычисткой тегов
+     *  4. Видимый текст из mjx-math — символы как есть (√9x−47=4)
+     */
+    private String extractFormulaSpeech(Element mjx) {
+        // 1. Лучший вариант: чистый текст без разметки
+        String speech = mjx.attr("data-semantic-speech-none");
+        if (!speech.isBlank()) {
+            return speech.trim();
+        }
+
+        // 2. aria-label из mjx-speech (может содержать XML-теги)
+        Element s = mjx.selectFirst("mjx-speech");
+        if (s != null) {
+            speech = s.attr("aria-label");
+            if (!speech.isBlank()) {
+                speech = speech.replaceAll(",\\s*math$", "").trim();
+                speech = stripSreTags(speech);
+                if (!speech.isBlank()) {
+                    return speech;
+                }
+            }
+        }
+
+        // 3. data-semantic-speech (точно содержит XML-теги)
+        speech = mjx.attr("data-semantic-speech");
+        if (!speech.isBlank()) {
+            speech = stripSreTags(speech);
+            if (!speech.isBlank()) {
+                return speech;
+            }
+        }
+
+        // 4. Фоллбек: видимые символы из mjx-math
+        Element math = mjx.selectFirst("mjx-math");
+        if (math != null) {
+            String visible = stripInvisibleChars(math.text());
+            if (!visible.isBlank()) {
+                return visible;
+            }
+        }
+
+        return "";
+    }
+
+    /** Убирает XML-теги SRE: <mark/>, <say-as>, <break/>, <prosody> и т.д. */
+    private String stripSreTags(String s) {
+        return s.replaceAll("<[^>]+>", "")
+                .replaceAll("\\s+", " ")
+                .trim();
+    }
+
+    /** Убирает невидимые Unicode-символы MathJax */
+    private String stripInvisibleChars(String s) {
+        return s
+                .replace("\u2061", "")   // FUNCTION APPLICATION (⁡)
+                .replace("\u2062", "")   // INVISIBLE TIMES (⁢)
+                .replace("\u2063", "")   // INVISIBLE SEPARATOR
+                .replace("\u2064", "")   // INVISIBLE PLUS
+                .replace("\u2009", "")   // THIN SPACE
+                .replace("\u200A", "")   // HAIR SPACE
+                .replace("\u00A0", " ")  // NBSP → обычный пробел
+                .replaceAll("\\s+", " ")
+                .trim();
+    }
     private FipiImageKind classifyImage(int width, int height) {
         if (width <= 0 || height <= 0) {
             return FipiImageKind.UNKNOWN;
@@ -11486,13 +11495,7 @@ public class FipiMathParserServiceImpl implements FipiMathParserService {
         return FipiImageKind.FORMULA;
     }
 
-    /**
-     * Классификация по форме checkform{externalId} — зеркально логике
-     * FipiAnswerCheckServiceImpl (шаг "Определяем тип задания").
-     * Формы нет вообще -> задание части 2 с развёрнутым ответом.
-     */
     private FipiAnswerType detectAnswerType(Document doc, String externalId, Element block) {
-        // getElementById, а не селектор #...: GUID может начинаться с цифры
         Element form = doc.getElementById("checkform" + externalId);
         if (form == null) {
             return FipiAnswerType.OPEN_ANSWER;
@@ -11541,10 +11544,6 @@ public class FipiMathParserServiceImpl implements FipiMathParserService {
     //  Извлечение текста
     // ─────────────────────────────────────────────
 
-    /**
-     * Плоский текст с сохранением строк (идиома из русского парсера) плюс
-     * математические поправки: sup/sub -> ^/_ и построчные таблицы.
-     */
     private String extractTextPreserveLines(Element el) {
         Element c = el.clone();
 
@@ -11553,19 +11552,16 @@ public class FipiMathParserServiceImpl implements FipiMathParserService {
         c.select("tr").prepend("\\n");
         c.select("td, th").append(" | ");
 
-        // степени и индексы: x<sup>2</sup> -> x^2, a<sub>1</sub> -> a_1
         c.select("sup").prepend("^");
         c.select("sub").prepend("_");
 
         String text = c.text()
                 .replace("\\n", "\n")
-                // служебные надписи интерфейса банка
                 .replace("Свернуть", "")
                 .replace("Развернуть", "")
                 .replace("Показать", "")
                 .replace("Скрыть", "");
 
-        // убираем висячие разделители ячеек в концах строк
         text = text.replaceAll("\\s*\\|\\s*(?=\n|$)", "");
 
         return normalizeBlock(cleanText(text));
@@ -11587,7 +11583,7 @@ public class FipiMathParserServiceImpl implements FipiMathParserService {
     }
 
     // ─────────────────────────────────────────────
-    //  Нормализация (та же, что в русском парсере)
+    //  Нормализация
     // ─────────────────────────────────────────────
 
     private String normalizeBlock(String s) {

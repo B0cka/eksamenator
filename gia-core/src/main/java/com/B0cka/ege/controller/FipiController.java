@@ -18,9 +18,9 @@ public class FipiController {
     private final FipiPipelineService fipiPipelineService;
 
     @PostMapping("/load-all")
-    public ResponseEntity<String> runLoader(@RequestParam(defaultValue = "10") int batchSize) {
+    public ResponseEntity<String> runLoader(@RequestParam(defaultValue = "10") int batchSize, String subject) {
         CompletableFuture.runAsync(() ->
-                fipiPipelineService.loadAndSaveFipiTasks(batchSize)
+                fipiPipelineService.loadAndSaveFipiTasks(batchSize, subject)
         );
         return ResponseEntity.ok("Loader started in background. Check logs for progress.");
     }
@@ -43,9 +43,7 @@ public class FipiController {
 
     @GetMapping("/stats-of-tasks")
     public List<TasksStats> statsOfTask(@RequestParam String source, @RequestParam String subject, @RequestParam Long grade){
-
         return fipiPipelineService.statsOfTask(source, subject, grade);
-
     }
 
 }

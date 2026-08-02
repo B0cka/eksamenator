@@ -3,9 +3,11 @@ package com.B0cka.ege.service.impl;
 import com.B0cka.common.dto.FipiLoadRequestDto;
 import com.B0cka.common.dto.FipiTaskDto;
 import com.B0cka.ege.component.mapper.TaskDtoMapper;
+import com.B0cka.ege.config.FipiProjectsProperties;
 import com.B0cka.ege.dto.response.TaskStatsProjection;
 import com.B0cka.ege.dto.response.TasksStats;
 import com.B0cka.ege.entity.TaskEntity;
+import com.B0cka.ege.repository.ImageRepository;
 import com.B0cka.ege.repository.TaskRepository;
 import com.B0cka.ege.service.FipiPipelineService;
 import lombok.RequiredArgsConstructor;
@@ -33,20 +35,29 @@ public class FipiPipelineServiceImpl implements FipiPipelineService {
     @Value("${fipi.task.ege.solver.link:http://localhost:9999/api/solver/solve/batch}")
     private String fipiSolverLink;
 
+    private final FipiProjectsProperties fipiProperties;
     private final WebClient webClient;
     private final TaskRepository taskRepository;
+    private final ImageRepository imageRepository;
 
     @Override
-    public List<TaskEntity> loadAndSaveFipiTasks(int batchSize) {
-        log.info("Отправка запроса в парсер для получения заданий ФИПИ");
+    public List<TaskEntity> loadAndSaveFipiTasks(int batchSize, String subject) {
+        FipiProjectsProperties.ProjectConfig config = fipiProperties.getProjects().get(subject);
+
+        if (config == null) {
+            log.error("Конфиг для предмета '{}' не найден в fipi.projects", subject);
+            return List.of();
+        }
+
+        log.info("Загрузка заданий ФИПИ: subject={}, projectUrl={}", subject, config.getProjectUrl());
 
         List<FipiTaskDto> taskDtos = webClient.post()
-                .uri(fipiParserLink)
+                .uri(config.getParserLink())
                 .bodyValue(FipiLoadRequestDto.builder()
-                        .subject("rus")
+                        .subject(subject)
                         .startPage(0)
                         .maxPages(batchSize)
-                        .projectUrl("https://ege.fipi.ru/bank/index.php?proj=AF0ED3F2557F8FFC4C06F80B6803FD26")
+                        .projectUrl(config.getProjectUrl())
                         .grade(11L)
                         .build())
                 .retrieve()
@@ -61,7 +72,7 @@ public class FipiPipelineServiceImpl implements FipiPipelineService {
             log.warn("Парсер вернул пустой список");
             return List.of();
         }
-
+        
         List<TaskEntity> entities = taskDtos.stream()
                 .map(TaskDtoMapper::fromFipi)
                 .toList();
@@ -83,6 +94,8 @@ public class FipiPipelineServiceImpl implements FipiPipelineService {
                 .toList();
 
         log.info("Новых заданий: {}, уже в БД: {}", newTasks.size(), existingIds.size());
+
+
 
         if (!newTasks.isEmpty()) {
             log.info("Сохраняемые задания: {}", newTasks);

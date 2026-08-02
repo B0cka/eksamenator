@@ -3,6 +3,8 @@ package com.B0cka.ege.entity;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.util.List;
+
 @Entity
 @Table(name = "ege_tasks")
 @Getter
@@ -43,6 +45,8 @@ public class TaskEntity {
     private String solutionHtml;
 
     private String source;
+
+    private List<Long> images;
 
     @Override
     public String toString() {
