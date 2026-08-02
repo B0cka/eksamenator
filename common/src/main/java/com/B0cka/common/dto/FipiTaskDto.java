@@ -22,4 +22,5 @@ public class FipiTaskDto {
     private String source;
     private List<FipiImageDto> images;
     private String questionHtml;
+
 }
