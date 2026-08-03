@@ -4,12 +4,16 @@ import com.B0cka.common.dto.FipiImageKind;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
-import lombok.Data;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 
-@Data
-@AllArgsConstructor
+@Entity
+@Table(name = "task_images") // Назовем таблицу чуть понятнее
+@Getter
+@Setter
 @NoArgsConstructor
+@AllArgsConstructor
 @Builder
 public class ImageEntity {
 
@@ -24,4 +28,10 @@ public class ImageEntity {
     @Column(name = "url")
     private String url;
 
+    @Column(name = "position")
+    private Integer position;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "task_id")
+    private TaskEntity task;
 }

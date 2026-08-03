@@ -894,7 +894,7 @@ public class FipiImageDto {
 
     private FipiImageKind kind;
     private String url;
-
+    private int position;
 }
 
 
@@ -965,6 +965,7 @@ public class FipiTaskDto {
     private String source;
     private List<FipiImageDto> images;
     private String questionHtml;
+
 }
 
 
@@ -1007,6 +1008,8 @@ public class FipiTaskImageDto {
 
     /** true — картинка скачана и лежит в нашем хранилище */
     private boolean mirrored;
+
+    private int position;
 }
 
 
@@ -1818,10 +1821,14 @@ FILE: gia-core/src/main/java/com/B0cka/ege/component/mapper/TaskDtoMapper.java
 ================================================
 package com.B0cka.ege.component.mapper;
 
+import com.B0cka.common.dto.FipiImageDto;
 import com.B0cka.common.dto.FipiTaskDto;
 import com.B0cka.ege.dto.response.TaskDto;
+import com.B0cka.ege.entity.ImageEntity;
 import com.B0cka.ege.entity.TaskEntity;
 import org.springframework.stereotype.Component;
+
+import java.util.List;
 
 @Component
 public class TaskDtoMapper {
@@ -1846,6 +1853,7 @@ public class TaskDtoMapper {
                 .grade(dto.getGrade())
                 .subject(dto.getSubject())
                 .questionHtml("")
+                .images(imageFromDto(dto.getImages()))
                 .externalId(dto.getExternalId())
                 .formulation(dto.getFormulation())
                 .taskText(dto.getTaskText())
@@ -1855,6 +1863,18 @@ public class TaskDtoMapper {
                 .solutionHtml(dto.getSolutionHtml())
                 .source(dto.getSource())
                 .build();
+    }
+
+    public static List<ImageEntity> imageFromDto(List<FipiImageDto> imageDtos){
+
+        return imageDtos.stream()
+                .map(i -> ImageEntity.builder()
+                        .kind(i.getKind())
+                        .position(i.getPosition())
+                        .url(i.getUrl())
+                        .build())
+                .toList();
+
     }
 }
 
@@ -3965,12 +3985,16 @@ import com.B0cka.common.dto.FipiImageKind;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
-import lombok.Data;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 
-@Data
-@AllArgsConstructor
+@Entity
+@Table(name = "task_images") // Назовем таблицу чуть понятнее
+@Getter
+@Setter
 @NoArgsConstructor
+@AllArgsConstructor
 @Builder
 public class ImageEntity {
 
@@ -3985,8 +4009,13 @@ public class ImageEntity {
     @Column(name = "url")
     private String url;
 
-}
+    @Column(name = "position")
+    private Integer position;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "task_id")
+    private TaskEntity task;
+}
 
 
 ================================================
@@ -4042,6 +4071,7 @@ package com.B0cka.ege.entity;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Entity
@@ -4085,7 +4115,10 @@ public class TaskEntity {
 
     private String source;
 
-    private List<Long> images;
+    @OneToMany(mappedBy = "task", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("position ASC")
+    @Builder.Default
+    private List<ImageEntity> images = new ArrayList<>();
 
     @Override
     public String toString() {
@@ -4102,6 +4135,7 @@ public class TaskEntity {
                 ", taskType='" + taskType + '\'' +
                 ", solutionHtml='" + solutionHtml + '\'' +
                 ", source='" + source + '\'' +
+                ", images=" + images +
                 '}';
     }
 }
@@ -6247,6 +6281,8 @@ public class FipiPipelineServiceImpl implements FipiPipelineService {
         List<TaskEntity> entities = taskDtos.stream()
                 .map(TaskDtoMapper::fromFipi)
                 .toList();
+
+
 
         log.info("полученные задания после маппера: {}", entities);
 
@@ -10251,6 +10287,7 @@ public class FipiTaskDtoMapper {
         return taskImageDto.stream().map(t -> FipiImageDto.builder()
                 .kind(t.getKind())
                 .url(t.getUrl())
+                .position(t.getPosition())
                 .build()).toList();
 
     }
@@ -10913,6 +10950,7 @@ import io.github.bonigarcia.wdm.WebDriverManager;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jsoup.Jsoup;
+import org.jsoup.nodes.DataNode;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 import org.jsoup.nodes.TextNode;
@@ -11124,22 +11162,65 @@ public class FipiMathParserServiceImpl implements FipiMathParserService {
     @SuppressWarnings("unchecked")
     private List<String> readMathJaxTex(WebDriver driver) {
         try {
-            Object res = ((JavascriptExecutor) driver).executeScript(
-                    "var fr = document.getElementById('questions_container');" +
+            Object res = ((JavascriptExecutor) driver).executeAsyncScript(
+                    "var callback = arguments[arguments.length - 1];" +
+                            "var fr = document.getElementById('questions_container');" +
+                            "var doc = (fr && fr.contentDocument) ? fr.contentDocument : document;" +
                             "var win = (fr && fr.contentWindow) ? fr.contentWindow : window;" +
                             "try {" +
-                            "  var MJ = win.MathJax;" +
-                            "  if (!MJ || !MJ.startup || !MJ.startup.document || !MJ.startup.document.math) return null;" +
-                            "  return MJ.startup.document.math.map(function(m){ return m.math; });" +
-                            "} catch(e) { return null; }"
+                            "  var MJ = win.MathJax || window.MathJax;" +
+                            "  if (!MJ) { callback(['ERROR: No MathJax']); return; }" +
+                            "  var mathItems = [];" +
+                            "  if (MJ.startup && MJ.startup.document && MJ.startup.document.getMathItemsWithin) {" +
+                            "    mathItems = MJ.startup.document.getMathItemsWithin(doc.body);" +
+                            "  }" +
+                            "  var result = [];" +
+                            "  for (var i = 0; i < mathItems.length; i++) {" +
+                            "    if (mathItems[i] && mathItems[i].math) {" +
+                            "      result.push(mathItems[i].math);" +
+                            "    }" +
+                            "  }" +
+                            "  if (result.length > 0) {" +
+                            "    callback(result);" +
+                            "  } else {" +
+                            "    var containers = doc.querySelectorAll('mjx-container');" +
+                            "    var domResult = [];" +
+                            "    for (var j = 0; j < containers.length; j++) {" +
+                            "      var c = containers[j];" +
+                            "      var tex = c.getAttribute('data-latex');" +
+                            "      if (!tex) {" +
+                            "        var scriptEl = c.querySelector('script[type=\"math/tex\"]');" +
+                            "        if (scriptEl) { tex = scriptEl.textContent; }" +
+                            "      }" +
+                            "      if (!tex) {" +
+                            "        var mml = c.querySelector('math');" +
+                            "        if (mml) { tex = mml.outerHTML; }" +
+                            "      }" +
+                            "      if (tex) { domResult.push(tex); }" +
+                            "    }" +
+                            "    if (domResult.length > 0) {" +
+                            "      callback(domResult);" +
+                            "    } else {" +
+                            "      callback(['ERROR: Fallback failed. DOM containers: ' + containers.length]);" +
+                            "    }" +
+                            "  }" +
+                            "} catch(e) { callback(['ERROR: JS Exception: ' + e.message]); }"
             );
+
             if (res instanceof List<?> list) {
+                if (!list.isEmpty()) {
+                    String first = String.valueOf(list.get(0));
+                    if (first.startsWith("ERROR:")) {
+                        log.error("FIPI-MATH: Ошибка получения LaTeX: {}", first);
+                        return List.of();
+                    }
+                }
+                log.info("FIPI-MATH: Успешно извлечено {} формул LaTeX", list.size());
                 return list.stream().map(String::valueOf).toList();
             }
         } catch (Exception e) {
             log.warn("FIPI-MATH: не удалось снять TeX из MathJax: {}", e.getMessage());
         }
-        log.warn("FIPI-MATH: MathJax.startup.document.math недоступен — задания будут без LaTeX");
         return List.of();
     }
 
@@ -11450,8 +11531,13 @@ public class FipiMathParserServiceImpl implements FipiMathParserService {
         Element htmlClone = cell.clone();
         htmlClone.select("div.hint, script, style, noscript").remove();
 
+        // ДОБАВЛЯЕМ СЧЕТЧИК
+        int imgIdx = 0;
+
         List<FipiTaskImageDto> images = new ArrayList<>();
         for (Element img : htmlClone.select("img")) {
+            imgIdx++; // Увеличиваем номер
+
             String abs = img.absUrl("src");
             if (abs.isBlank()) {
                 abs = img.attr("src");
@@ -11469,27 +11555,50 @@ public class FipiMathParserServiceImpl implements FipiMathParserService {
                     .height(h)
                     .kind(classifyImage(w, h))
                     .mirrored(false)
+                    .position(imgIdx)
                     .build());
         }
-        String contentHtml = htmlClone.html();
 
-        // ── Текстовая версия: формулы -> читаемый текст, картинки -> [РИС N] ──
-        Element textClone = htmlClone.clone();
-
-        // формулы: mjx-container -> описание из aria-label / data-semantic-speech
-        for (Element mjx : textClone.select("mjx-container")) {
-            String speech = extractFormulaSpeech(mjx);
-            mjx.replaceWith(new TextNode(" [" + (speech.isBlank() ? "формула" : speech) + "] "));
+        // МАГИЯ ТУТ: Заменяем мусорные <mjx-container> на исходный MathML!
+        if (formulas.isEmpty()) {
+            log.error("FIPI-MATH: ВНИМАНИЕ! Список формул ПУСТ для задания {}. Замена не сработает!", externalId);
+        } else {
+            log.info("FIPI-MATH: Для задания {} найдено {} формул MathML. Заменяем...", externalId, formulas.size());
         }
 
-        // картинки: img -> [РИС N]
+        int formulaIdx = 0;
+        for (Element mjx : htmlClone.select("mjx-container")) {
+            if (formulaIdx < formulas.size()) {
+                String mathMl = formulas.get(formulaIdx);
+                // Убираем префикс m: чтобы MathJax/KaTeX на фронте и ИИ съели его без проблем
+                mathMl = mathMl.replace("<m:", "<").replace("</m:", "</");
+                // Оборачиваем в \( ... \)
+                // Добавь импорт: import org.jsoup.nodes.DataNode;
+                mjx.replaceWith(new DataNode(mathMl));
+                formulaIdx++;
+            }
+        }
+
+        String contentHtml = htmlClone.html();
+
+        // ── Текстовая версия (для ИИ): передаем MathML как есть, выкидываем мусорный HTML ──
+        Element textClone = htmlClone.clone();
+
+        // Убираем теги форматирования, оставляя их содержимое (текст и <math>)
+        textClone.select("p, span, div, br, font").unwrap();
+
+        // Заменяем картинки на маркеры
         int imgNum = 0;
         for (Element img : textClone.select("img")) {
             imgNum++;
             img.replaceWith(new TextNode(" [РИС " + imgNum + "] "));
         }
 
-        String formulation = extractTextPreserveLines(textClone);
+        // Собираем строку для ИИ и сжимаем пробелы, чтобы сэкономить токены
+        String formulation = textClone.html()
+                .replaceAll("&nbsp;", " ")
+                .replaceAll("\\s+", " ")
+                .trim();
 
         if (formulation.isBlank() && images.isEmpty()) {
             log.warn("FIPI-MATH: пустой блок {}, пропущен", externalId);
@@ -11740,6 +11849,7 @@ package com.B0cka.serviceInterfase.impl;
 
 import io.github.bonigarcia.wdm.WebDriverManager;
 import lombok.extern.slf4j.Slf4j;
+import org.openqa.selenium.PageLoadStrategy;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.firefox.FirefoxDriver;
 import org.openqa.selenium.firefox.FirefoxOptions;
@@ -11766,6 +11876,7 @@ public class FirefoxDriverFactory {
             options.addArguments("-headless");
             options.addArguments("-width=1920");
             options.addArguments("-height=1080");
+            options.setPageLoadStrategy(PageLoadStrategy.EAGER);
         }
 
         options.addPreference("dom.webdriver.enabled", false);
