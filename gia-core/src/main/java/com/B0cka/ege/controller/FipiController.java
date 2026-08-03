@@ -18,7 +18,7 @@ public class FipiController {
     private final FipiPipelineService fipiPipelineService;
 
     @PostMapping("/load-all")
-    public ResponseEntity<String> runLoader(@RequestParam(defaultValue = "10") int batchSize, String subject) {
+    public ResponseEntity<String> runLoader(@RequestParam(defaultValue = "10") int batchSize, @RequestParam String subject) {
         CompletableFuture.runAsync(() ->
                 fipiPipelineService.loadAndSaveFipiTasks(batchSize, subject)
         );

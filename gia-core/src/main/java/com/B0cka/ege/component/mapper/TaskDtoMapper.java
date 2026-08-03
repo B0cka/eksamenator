@@ -1,9 +1,14 @@
 package com.B0cka.ege.component.mapper;
 
+import com.B0cka.common.dto.FipiImageDto;
 import com.B0cka.common.dto.FipiTaskDto;
 import com.B0cka.ege.dto.response.TaskDto;
+import com.B0cka.ege.entity.ImageEntity;
 import com.B0cka.ege.entity.TaskEntity;
 import org.springframework.stereotype.Component;
+
+import java.util.ArrayList;
+import java.util.List;
 
 @Component
 public class TaskDtoMapper {
@@ -20,14 +25,17 @@ public class TaskDtoMapper {
                 .type(entity.getTaskType())
                 .solutionHtml(entity.getSolutionHtml())
                 .source(entity.getSource())
+                // .questionHtml(entity.getQuestionHtml())
+                // .images(entity.getImages().stream().map(...).toList())
                 .build();
     }
 
     public static TaskEntity fromFipi(FipiTaskDto dto) {
-        return TaskEntity.builder()
+
+        TaskEntity task = TaskEntity.builder()
                 .grade(dto.getGrade())
                 .subject(dto.getSubject())
-                .questionHtml("")
+                .questionHtml(dto.getQuestionHtml())
                 .externalId(dto.getExternalId())
                 .formulation(dto.getFormulation())
                 .taskText(dto.getTaskText())
@@ -37,5 +45,27 @@ public class TaskDtoMapper {
                 .solutionHtml(dto.getSolutionHtml())
                 .source(dto.getSource())
                 .build();
+
+        if (task.getImages() == null) {
+            task.setImages(new ArrayList<>());
+        }
+
+        if (dto.getImages() != null && !dto.getImages().isEmpty()) {
+            List<ImageEntity> images = imageFromDto(dto.getImages(), task);
+            task.getImages().addAll(images);
+        }
+
+        return task;
+    }
+
+    public static List<ImageEntity> imageFromDto(List<FipiImageDto> imageDtos, TaskEntity task){
+        return imageDtos.stream()
+                .map(i -> ImageEntity.builder()
+                        .kind(i.getKind())
+                        .position(i.getPosition())
+                        .url(i.getUrl())
+                        .task(task)
+                        .build())
+                .toList();
     }
 }

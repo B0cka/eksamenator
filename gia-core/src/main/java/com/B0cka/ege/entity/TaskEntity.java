@@ -3,6 +3,7 @@ package com.B0cka.ege.entity;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Entity
@@ -46,7 +47,10 @@ public class TaskEntity {
 
     private String source;
 
-    private List<Long> images;
+    @OneToMany(mappedBy = "task", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("position ASC")
+    @Builder.Default
+    private List<ImageEntity> images = new ArrayList<>();
 
     @Override
     public String toString() {
@@ -63,6 +67,7 @@ public class TaskEntity {
                 ", taskType='" + taskType + '\'' +
                 ", solutionHtml='" + solutionHtml + '\'' +
                 ", source='" + source + '\'' +
+                ", images=" + images +
                 '}';
     }
 }

@@ -7,7 +7,6 @@ import com.B0cka.ege.config.FipiProjectsProperties;
 import com.B0cka.ege.dto.response.TaskStatsProjection;
 import com.B0cka.ege.dto.response.TasksStats;
 import com.B0cka.ege.entity.TaskEntity;
-import com.B0cka.ege.repository.ImageRepository;
 import com.B0cka.ege.repository.TaskRepository;
 import com.B0cka.ege.service.FipiPipelineService;
 import lombok.RequiredArgsConstructor;
@@ -38,7 +37,6 @@ public class FipiPipelineServiceImpl implements FipiPipelineService {
     private final FipiProjectsProperties fipiProperties;
     private final WebClient webClient;
     private final TaskRepository taskRepository;
-    private final ImageRepository imageRepository;
 
     @Override
     public List<TaskEntity> loadAndSaveFipiTasks(int batchSize, String subject) {
@@ -76,6 +74,8 @@ public class FipiPipelineServiceImpl implements FipiPipelineService {
         List<TaskEntity> entities = taskDtos.stream()
                 .map(TaskDtoMapper::fromFipi)
                 .toList();
+
+
 
         log.info("полученные задания после маппера: {}", entities);
 
