@@ -1,5 +1,6 @@
 package com.B0cka.ege.entity;
 
+import com.B0cka.common.dto.FipiAnswerType;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -46,6 +47,11 @@ public class TaskEntity {
     private String solutionHtml;
 
     private String source;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "answer_type")
+    @Builder.Default
+    private FipiAnswerType answerType;
 
     @OneToMany(mappedBy = "task", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("position ASC")

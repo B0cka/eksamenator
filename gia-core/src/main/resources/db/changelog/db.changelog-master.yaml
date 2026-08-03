@@ -602,4 +602,17 @@ databaseChangeLog:
               - column:
                   name: task_id
 
+  - changeSet:
+      id: add-answer-type-to-tasks
+      author: b0cka
+      changes:
+        - addColumn:
+            tableName: ege_tasks
+            columns:
+              - column:
+                  name: answer_type
+                  type: varchar(50)
+                  constraints:
+                    nullable: true
+
 

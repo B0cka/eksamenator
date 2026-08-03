@@ -1,7 +1,7 @@
 package com.B0cka.dto;
 
 import com.B0cka.common.dto.FipiImageKind;
-import com.B0cka.common.dto.FipiTaskDto;
+import com.B0cka.common.dto.FipiTaskImageDto;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -9,6 +9,7 @@ import lombok.NoArgsConstructor;
 
 import java.util.List;
 
+import com.B0cka.common.dto.FipiAnswerType;
 /**
  * Задание по математике из открытого банка ФИПИ.
  *
@@ -40,7 +41,7 @@ public class FipiMathTaskDto {
     private String contentHtml;
 
     /** Картинки в порядке появления в тексте; i-я соответствует маркеру [РИС i+1] */
-    private List<com.B0cka.common.dto.FipiTaskImageDto> images;
+    private List<FipiTaskImageDto> images;
 
     /** Варианты ответа (только для MULTI_CHOICE), нумерованный список строкой */
     private String options;

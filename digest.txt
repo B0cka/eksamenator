@@ -145,7 +145,6 @@ Directory structure:
     │       │   │               │   ├── AnalyticsRepository.java
     │       │   │               │   ├── AppEventRepository.java
     │       │   │               │   ├── ForgettingStatsProjection.java
-    │       │   │               │   ├── ImageRepository.java
     │       │   │               │   ├── SolvedTaskHistoryProjection.java
     │       │   │               │   ├── SolvedTaskRepository.java
     │       │   │               │   ├── TaskRepository.java
@@ -212,6 +211,8 @@ Directory structure:
     │           │   └── com/
     │           │       └── B0cka/
     │           │           ├── ParserServiceApplication.java
+    │           │           ├── config/
+    │           │           │   └── FipiParserProperties.java
     │           │           ├── controller/
     │           │           │   ├── FipiController.java
     │           │           │   └── ParserController.java
@@ -840,6 +841,7 @@ import lombok.*;
 public class AnswerCheckDto {
     private String externalId;
     private String answer;
+
 }
 
 
@@ -1828,6 +1830,7 @@ import com.B0cka.ege.entity.ImageEntity;
 import com.B0cka.ege.entity.TaskEntity;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Component
@@ -1845,15 +1848,17 @@ public class TaskDtoMapper {
                 .type(entity.getTaskType())
                 .solutionHtml(entity.getSolutionHtml())
                 .source(entity.getSource())
+                // .questionHtml(entity.getQuestionHtml())
+                // .images(entity.getImages().stream().map(...).toList())
                 .build();
     }
 
     public static TaskEntity fromFipi(FipiTaskDto dto) {
-        return TaskEntity.builder()
+
+        TaskEntity task = TaskEntity.builder()
                 .grade(dto.getGrade())
                 .subject(dto.getSubject())
-                .questionHtml("")
-                .images(imageFromDto(dto.getImages()))
+                .questionHtml(dto.getQuestionHtml())
                 .externalId(dto.getExternalId())
                 .formulation(dto.getFormulation())
                 .taskText(dto.getTaskText())
@@ -1863,18 +1868,28 @@ public class TaskDtoMapper {
                 .solutionHtml(dto.getSolutionHtml())
                 .source(dto.getSource())
                 .build();
+
+        if (task.getImages() == null) {
+            task.setImages(new ArrayList<>());
+        }
+
+        if (dto.getImages() != null && !dto.getImages().isEmpty()) {
+            List<ImageEntity> images = imageFromDto(dto.getImages(), task);
+            task.getImages().addAll(images);
+        }
+
+        return task;
     }
 
-    public static List<ImageEntity> imageFromDto(List<FipiImageDto> imageDtos){
-
+    public static List<ImageEntity> imageFromDto(List<FipiImageDto> imageDtos, TaskEntity task){
         return imageDtos.stream()
                 .map(i -> ImageEntity.builder()
                         .kind(i.getKind())
                         .position(i.getPosition())
                         .url(i.getUrl())
+                        .task(task)
                         .build())
                 .toList();
-
     }
 }
 
@@ -2744,7 +2759,7 @@ public class FipiController {
     private final FipiPipelineService fipiPipelineService;
 
     @PostMapping("/load-all")
-    public ResponseEntity<String> runLoader(@RequestParam(defaultValue = "10") int batchSize, String subject) {
+    public ResponseEntity<String> runLoader(@RequestParam(defaultValue = "10") int batchSize, @RequestParam String subject) {
         CompletableFuture.runAsync(() ->
                 fipiPipelineService.loadAndSaveFipiTasks(batchSize, subject)
         );
@@ -5037,20 +5052,6 @@ public interface ForgettingStatsProjection {
 
 
 ================================================
-FILE: gia-core/src/main/java/com/B0cka/ege/repository/ImageRepository.java
-================================================
-package com.B0cka.ege.repository;
-
-import com.B0cka.ege.entity.ImageEntity;
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.stereotype.Repository;
-
-@Repository
-public interface ImageRepository extends JpaRepository<ImageEntity, Long> {}
-
-
-
-================================================
 FILE: gia-core/src/main/java/com/B0cka/ege/repository/SolvedTaskHistoryProjection.java
 ================================================
 package com.B0cka.ege.repository;
@@ -6212,7 +6213,6 @@ import com.B0cka.ege.config.FipiProjectsProperties;
 import com.B0cka.ege.dto.response.TaskStatsProjection;
 import com.B0cka.ege.dto.response.TasksStats;
 import com.B0cka.ege.entity.TaskEntity;
-import com.B0cka.ege.repository.ImageRepository;
 import com.B0cka.ege.repository.TaskRepository;
 import com.B0cka.ege.service.FipiPipelineService;
 import lombok.RequiredArgsConstructor;
@@ -6243,7 +6243,6 @@ public class FipiPipelineServiceImpl implements FipiPipelineService {
     private final FipiProjectsProperties fipiProperties;
     private final WebClient webClient;
     private final TaskRepository taskRepository;
-    private final ImageRepository imageRepository;
 
     @Override
     public List<TaskEntity> loadAndSaveFipiTasks(int batchSize, String subject) {
@@ -8120,6 +8119,45 @@ databaseChangeLog:
                   type: text
                   constraints:
                     nullable: true
+
+
+  - changeSet:
+      id: create-task-images-table
+      author: b0cka
+      changes:
+        - createTable:
+            tableName: task_images
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: kind
+                  type: varchar(50)
+              - column:
+                  name: url
+                  type: varchar(1024)
+              - column:
+                  name: position
+                  type: integer
+              - column:
+                  name: task_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_task_images_task
+                    references: ege_tasks(id)
+
+        - createIndex:
+            indexName: idx_task_images_task
+            tableName: task_images
+            columns:
+              - column:
+                  name: task_id
 
 
 
@@ -10130,6 +10168,26 @@ public class ParserServiceApplication {
 
 
 ================================================
+FILE: parser-service/src/main/java/com/B0cka/config/FipiParserProperties.java
+================================================
+package com.B0cka.config;
+
+import lombok.Data;
+import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.stereotype.Component;
+
+import java.util.Map;
+
+@Data
+@Component
+@ConfigurationProperties(prefix = "fipi.parser")
+public class FipiParserProperties {
+    private String baseUrl;
+    private Map<String, String> links;
+}
+
+
+================================================
 FILE: parser-service/src/main/java/com/B0cka/controller/FipiController.java
 ================================================
 package com.B0cka.controller;
@@ -10171,12 +10229,12 @@ public class FipiController {
 
     }
 
-    @PostMapping("/verifacate")
-    public List<AnswerCheckedDto> check(@RequestBody List<AnswerCheckDto> answerCheckDtos){
+    @PostMapping("/verifacate/{subject}")
+    public List<AnswerCheckedDto> check(@RequestBody List<AnswerCheckDto> answerCheckDtos, @PathVariable String subject){
         log.info(">>> FIPI Check Request: size={}, raw={}",
                 answerCheckDtos != null ? answerCheckDtos.size() : 0,
                 answerCheckDtos);
-        return answerCheckService.check(answerCheckDtos);
+        return answerCheckService.check(answerCheckDtos, subject);
     }
 }
 
@@ -10307,7 +10365,7 @@ import com.B0cka.common.dto.AnswerCheckedDto;
 import java.util.List;
 
 public interface FipiAnswerCheckService {
-    List<AnswerCheckedDto> check(List<AnswerCheckDto> answerCheckDtos);
+    List<AnswerCheckedDto> check(List<AnswerCheckDto> answerCheckDtos, String subject);
 
 }
 
@@ -10389,6 +10447,7 @@ package com.B0cka.serviceInterfase.impl;
 
 import com.B0cka.common.dto.AnswerCheckDto;
 import com.B0cka.common.dto.AnswerCheckedDto;
+import com.B0cka.config.FipiParserProperties;
 import com.B0cka.serviceInterfase.FipiAnswerCheckService;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
@@ -10409,8 +10468,7 @@ import java.util.concurrent.locks.ReentrantLock;
 @RequiredArgsConstructor
 public class FipiAnswerCheckServiceImpl implements FipiAnswerCheckService {
 
-    private static final String FIPI_URL =
-            "https://ege.fipi.ru/bank/index.php?proj=AF0ED3F2557F8FFC4C06F80B6803FD26";
+    private final FipiParserProperties fipiParserProperties;
 
     private static final long DELAY_MS = 500;
 
@@ -10487,7 +10545,7 @@ public class FipiAnswerCheckServiceImpl implements FipiAnswerCheckService {
     // ─────────────────────────────────────────────
 
     @Override
-    public List<AnswerCheckedDto> check(List<AnswerCheckDto> answerCheckDtos) {
+    public List<AnswerCheckedDto> check(List<AnswerCheckDto> answerCheckDtos, String subject) {
         if (answerCheckDtos == null || answerCheckDtos.isEmpty()) {
             return List.of();
         }
@@ -10497,7 +10555,7 @@ public class FipiAnswerCheckServiceImpl implements FipiAnswerCheckService {
             List<AnswerCheckedDto> results = new ArrayList<>();
 
             for (AnswerCheckDto dto : answerCheckDtos) {
-                AnswerCheckedDto result = checkWithRetry(dto);
+                AnswerCheckedDto result = checkWithRetry(dto, subject);
                 results.add(result);
 
                 log.info(
@@ -10515,7 +10573,7 @@ public class FipiAnswerCheckServiceImpl implements FipiAnswerCheckService {
         }
     }
 
-    private AnswerCheckedDto checkWithRetry(AnswerCheckDto dto) {
+    private AnswerCheckedDto checkWithRetry(AnswerCheckDto dto, String subject) {
         int maxAttempts = 2;
 
         for (int attempt = 1; attempt <= maxAttempts; attempt++) {
@@ -10527,7 +10585,9 @@ public class FipiAnswerCheckServiceImpl implements FipiAnswerCheckService {
                     }
                 }
 
-                boolean ok = doCheck(dto.getExternalId(), dto.getAnswer());
+                String fipiUrl = fipiParserProperties.getLinks().get(subject);
+
+                boolean ok = doCheck(dto.getExternalId(), dto.getAnswer(), fipiUrl);
 
                 return AnswerCheckedDto.builder()
                         .externalId(dto.getExternalId())
@@ -10573,12 +10633,12 @@ public class FipiAnswerCheckServiceImpl implements FipiAnswerCheckService {
     //  Selenium логика
     // ─────────────────────────────────────────────
 
-    private boolean doCheck(String externalId, String rawAnswer) {
+    private boolean doCheck(String externalId, String rawAnswer, String fipiUrl) {
         JavascriptExecutor js = (JavascriptExecutor) driver;
 
         // ── 1. Открываем страницу ──
         driver.switchTo().defaultContent();
-        driver.get(FIPI_URL);
+        driver.get(fipiUrl);
 
         // ── 2. Разворачиваем фильтры ──
         try {
@@ -10939,7 +10999,7 @@ package com.B0cka.serviceInterfase.impl;
 
 import com.B0cka.common.dto.FipiLoadRequestDto;
 import com.B0cka.common.dto.FipiTaskDto;
-import com.B0cka.dto.FipiAnswerType;
+import com.B0cka.common.dto.FipiAnswerType;
 import com.B0cka.common.dto.FipiImageKind;
 import com.B0cka.dto.FipiMathTaskDto;
 import com.B0cka.common.dto.FipiTaskImageDto;
@@ -13065,6 +13125,11 @@ application.COOK.name=__ddg1_=nOu7DRRQikiJbbF3Hp8d; tmr_lvid=afa900ea05c75d919d1
 server.port = 8082
 
 HEADLESS = true
+
+fipi.parser.base-url=
+
+fipi.parser.links.math=https://ege.fipi.ru/bank/index.php?proj=AC437B34557F88EA4115D2F374B0A07B
+fipi.parser.links.russian=https://ege.fipi.ru/bank/index.php?proj=AF0ED3F2557F8FFC4C06F80B6803FD26
 
 
 ================================================
