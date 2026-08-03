@@ -594,8 +594,13 @@ public class FipiMathParserServiceImpl implements FipiMathParserService {
         Element htmlClone = cell.clone();
         htmlClone.select("div.hint, script, style, noscript").remove();
 
+        // ДОБАВЛЯЕМ СЧЕТЧИК
+        int imgIdx = 0;
+
         List<FipiTaskImageDto> images = new ArrayList<>();
         for (Element img : htmlClone.select("img")) {
+            imgIdx++; // Увеличиваем номер
+
             String abs = img.absUrl("src");
             if (abs.isBlank()) {
                 abs = img.attr("src");
@@ -613,6 +618,7 @@ public class FipiMathParserServiceImpl implements FipiMathParserService {
                     .height(h)
                     .kind(classifyImage(w, h))
                     .mirrored(false)
+                    .position(imgIdx)
                     .build());
         }
 

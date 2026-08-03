@@ -33,6 +33,7 @@ public class FipiTaskDtoMapper {
         return taskImageDto.stream().map(t -> FipiImageDto.builder()
                 .kind(t.getKind())
                 .url(t.getUrl())
+                .position(t.getPosition())
                 .build()).toList();
 
     }
