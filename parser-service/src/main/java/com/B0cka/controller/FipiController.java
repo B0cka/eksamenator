@@ -37,11 +37,11 @@ public class FipiController {
 
     }
 
-    @PostMapping("/verifacate")
-    public List<AnswerCheckedDto> check(@RequestBody List<AnswerCheckDto> answerCheckDtos){
+    @PostMapping("/verifacate/{subject}")
+    public List<AnswerCheckedDto> check(@RequestBody List<AnswerCheckDto> answerCheckDtos, @PathVariable String subject){
         log.info(">>> FIPI Check Request: size={}, raw={}",
                 answerCheckDtos != null ? answerCheckDtos.size() : 0,
                 answerCheckDtos);
-        return answerCheckService.check(answerCheckDtos);
+        return answerCheckService.check(answerCheckDtos, subject);
     }
 }

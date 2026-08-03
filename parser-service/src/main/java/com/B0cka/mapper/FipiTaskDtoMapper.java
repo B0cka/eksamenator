@@ -21,6 +21,7 @@ public class FipiTaskDtoMapper {
                 .externalId(taskDto.getExternalId())
                 .formulation(taskDto.getFormulation() == null ? "" : taskDto.getFormulation())
                 .taskText("")
+                .answerType(taskDto.getAnswerType())
                 .questions(taskDto.getOptions() == null ? "" : taskDto.getOptions())
                 .answer(null)
                 .taskType(taskDto.getTaskType())

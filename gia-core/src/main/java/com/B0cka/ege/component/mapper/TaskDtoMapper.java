@@ -39,6 +39,7 @@ public class TaskDtoMapper {
                 .externalId(dto.getExternalId())
                 .formulation(dto.getFormulation())
                 .taskText(dto.getTaskText())
+                .answerType(dto.getAnswerType())
                 .questions(dto.getQuestions())
                 .answer(dto.getAnswer())
                 .taskType(dto.getTaskType())

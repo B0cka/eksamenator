@@ -1,4 +1,4 @@
-package com.B0cka.dto;
+package com.B0cka.common.dto;
 public enum FipiAnswerType {
 
     /** Краткий ответ — видимый input[name=answer] (большинство заданий части 1) */

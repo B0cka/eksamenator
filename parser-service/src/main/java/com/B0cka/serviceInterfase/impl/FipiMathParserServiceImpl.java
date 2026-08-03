@@ -2,7 +2,7 @@ package com.B0cka.serviceInterfase.impl;
 
 import com.B0cka.common.dto.FipiLoadRequestDto;
 import com.B0cka.common.dto.FipiTaskDto;
-import com.B0cka.dto.FipiAnswerType;
+import com.B0cka.common.dto.FipiAnswerType;
 import com.B0cka.common.dto.FipiImageKind;
 import com.B0cka.dto.FipiMathTaskDto;
 import com.B0cka.common.dto.FipiTaskImageDto;
