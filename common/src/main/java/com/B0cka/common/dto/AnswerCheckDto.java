@@ -9,4 +9,5 @@ import lombok.*;
 public class AnswerCheckDto {
     private String externalId;
     private String answer;
+
 }

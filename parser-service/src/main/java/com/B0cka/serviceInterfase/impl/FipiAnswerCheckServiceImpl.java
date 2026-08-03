@@ -2,6 +2,7 @@ package com.B0cka.serviceInterfase.impl;
 
 import com.B0cka.common.dto.AnswerCheckDto;
 import com.B0cka.common.dto.AnswerCheckedDto;
+import com.B0cka.config.FipiParserProperties;
 import com.B0cka.serviceInterfase.FipiAnswerCheckService;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
@@ -22,8 +23,7 @@ import java.util.concurrent.locks.ReentrantLock;
 @RequiredArgsConstructor
 public class FipiAnswerCheckServiceImpl implements FipiAnswerCheckService {
 
-    private static final String FIPI_URL =
-            "https://ege.fipi.ru/bank/index.php?proj=AF0ED3F2557F8FFC4C06F80B6803FD26";
+    private final FipiParserProperties fipiParserProperties;
 
     private static final long DELAY_MS = 500;
 
@@ -100,7 +100,7 @@ public class FipiAnswerCheckServiceImpl implements FipiAnswerCheckService {
     // ─────────────────────────────────────────────
 
     @Override
-    public List<AnswerCheckedDto> check(List<AnswerCheckDto> answerCheckDtos) {
+    public List<AnswerCheckedDto> check(List<AnswerCheckDto> answerCheckDtos, String subject) {
         if (answerCheckDtos == null || answerCheckDtos.isEmpty()) {
             return List.of();
         }
@@ -110,7 +110,7 @@ public class FipiAnswerCheckServiceImpl implements FipiAnswerCheckService {
             List<AnswerCheckedDto> results = new ArrayList<>();
 
             for (AnswerCheckDto dto : answerCheckDtos) {
-                AnswerCheckedDto result = checkWithRetry(dto);
+                AnswerCheckedDto result = checkWithRetry(dto, subject);
                 results.add(result);
 
                 log.info(
@@ -128,7 +128,7 @@ public class FipiAnswerCheckServiceImpl implements FipiAnswerCheckService {
         }
     }
 
-    private AnswerCheckedDto checkWithRetry(AnswerCheckDto dto) {
+    private AnswerCheckedDto checkWithRetry(AnswerCheckDto dto, String subject) {
         int maxAttempts = 2;
 
         for (int attempt = 1; attempt <= maxAttempts; attempt++) {
@@ -140,7 +140,9 @@ public class FipiAnswerCheckServiceImpl implements FipiAnswerCheckService {
                     }
                 }
 
-                boolean ok = doCheck(dto.getExternalId(), dto.getAnswer());
+                String fipiUrl = fipiParserProperties.getLinks().get(subject);
+
+                boolean ok = doCheck(dto.getExternalId(), dto.getAnswer(), fipiUrl);
 
                 return AnswerCheckedDto.builder()
                         .externalId(dto.getExternalId())
@@ -186,12 +188,12 @@ public class FipiAnswerCheckServiceImpl implements FipiAnswerCheckService {
     //  Selenium логика
     // ─────────────────────────────────────────────
 
-    private boolean doCheck(String externalId, String rawAnswer) {
+    private boolean doCheck(String externalId, String rawAnswer, String fipiUrl) {
         JavascriptExecutor js = (JavascriptExecutor) driver;
 
         // ── 1. Открываем страницу ──
         driver.switchTo().defaultContent();
-        driver.get(FIPI_URL);
+        driver.get(fipiUrl);
 
         // ── 2. Разворачиваем фильтры ──
         try {
