@@ -34,5 +34,7 @@ public class FipiTaskImageDto {
 
     /** true — картинка скачана и лежит в нашем хранилище */
     private boolean mirrored;
+
+    private int position;
 }
 

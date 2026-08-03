@@ -13,5 +13,5 @@ public class FipiImageDto {
 
     private FipiImageKind kind;
     private String url;
-
+    private int position;
 }
