@@ -1,5 +1,6 @@
 package com.B0cka.ege.service.impl;
 
+import com.B0cka.common.dto.FipiAnswerType;
 import com.B0cka.common.dto.FipiLoadRequestDto;
 import com.B0cka.common.dto.FipiTaskDto;
 import com.B0cka.ege.component.mapper.TaskDtoMapper;
@@ -183,16 +184,30 @@ public class FipiPipelineServiceImpl implements FipiPipelineService {
             return List.of();
         }
 
-        log.info("Отправка {} задач в солвер", pendingTasks.size());
+        List<TaskEntity> solvableTasks = pendingTasks.stream()
+                .filter(t -> t.getAnswerType() != FipiAnswerType.UNKNOWN
+                        && t.getAnswerType() != FipiAnswerType.OPEN_ANSWER)
+                .toList();
+
+        int skippedCount = pendingTasks.size() - solvableTasks.size();
+        if (skippedCount > 0) {
+            log.info("⏭️ Отфильтровано {} задач (UNKNOWN/OPEN_ANSWER), их решать не будем", skippedCount);
+        }
+
+        if (solvableTasks.isEmpty()) {
+            log.warn("Все найденные задачи типа '{}' — вторая часть, в солвер отправлять нечего", type);
+            return List.of();
+        }
+
+        log.info("Отправка {} задач в солвер", solvableTasks.size());
 
         List<TaskEntity> solved = webClient.post()
                 .uri(fipiSolverLink)
-                .bodyValue(pendingTasks)
+                .bodyValue(solvableTasks)
                 .retrieve()
                 .bodyToFlux(TaskEntity.class)
                 .collectList()
                 .block();
-
         if (solved == null || solved.isEmpty()) {
             log.error("Солвер вернул пустой список");
             return List.of();

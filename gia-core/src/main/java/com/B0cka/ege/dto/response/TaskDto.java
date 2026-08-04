@@ -1,6 +1,7 @@
 
 package com.B0cka.ege.dto.response;
 
+import com.B0cka.common.dto.FipiAnswerType;
 import lombok.*;
 
 @Getter
@@ -20,4 +21,5 @@ public class TaskDto {
     private String type;
     private String solutionHtml;
     private String source;
+    private FipiAnswerType answerType;
 }

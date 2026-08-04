@@ -25,6 +25,7 @@ public class TaskDtoMapper {
                 .type(entity.getTaskType())
                 .solutionHtml(entity.getSolutionHtml())
                 .source(entity.getSource())
+                .answerType(entity.getAnswerType())
                 // .questionHtml(entity.getQuestionHtml())
                 // .images(entity.getImages().stream().map(...).toList())
                 .build();
