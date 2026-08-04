@@ -1,7 +1,6 @@
 package com.B0cka.ege.repository;
 
 import com.B0cka.ege.dto.response.TaskStatsProjection;
-import com.B0cka.ege.dto.response.TasksStats;
 import com.B0cka.ege.entity.TaskEntity;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -22,7 +21,7 @@ public interface TaskRepository extends JpaRepository<TaskEntity, Long> {
     List<TaskEntity> findAllByExternalIdIn(List<String> externalIds);
 
     @Query(value = """
-    SELECT 
+    SELECT
         task_type AS type,
         COUNT(*) AS "sumCount",
         COUNT(CASE WHEN answer IS NOT NULL AND TRIM(answer) <> '' THEN 1 END) AS solved,
@@ -49,7 +48,7 @@ public interface TaskRepository extends JpaRepository<TaskEntity, Long> {
     }
 
     @Query("""
-SELECT t FROM TaskEntity t 
+SELECT t FROM TaskEntity t
 WHERE (t.answer IS NOT NULL AND t.answer <> '')
 AND (:subject IS NULL OR t.subject = :subject)
 AND (:grade IS NULL OR t.grade = :grade)
@@ -63,23 +62,24 @@ ORDER BY t.id
             Pageable pageable);
 
     @Query("""
-    SELECT t FROM TaskEntity t 
+    SELECT t FROM TaskEntity t
     WHERE t.taskType = :taskType 
     AND (t.answer IS NULL OR t.answer = '')
     ORDER BY t.id
     """)
     List<TaskEntity> findByTaskTypeAndAnswerIsNull(
             @Param("taskType") String taskType,
-            org.springframework.data.domain.Pageable pageable);
+            Pageable pageable);
 
     @Query("""
-        SELECT t FROM TaskEntity t 
-        WHERE t.taskType = :taskType
-        ORDER BY t.id
-        """)
-    List<TaskEntity> findByTaskType(
-            @Param("taskType") String taskType,
-            org.springframework.data.domain.Pageable pageable);
+    SELECT t FROM TaskEntity t
+    WHERE t.taskType = :taskType
+    AND (:subject IS NULL OR t.subject = :subject)
+    ORDER BY t.id
+    """)
+    List<TaskEntity> findByTaskTypeAndSubject(
+            @Param("taskType") String taskType, @Param("subject") String subject,
+            Pageable pageable);
 
     List<TaskEntity> findByExternalIdIn(List<String> externalIds);
 

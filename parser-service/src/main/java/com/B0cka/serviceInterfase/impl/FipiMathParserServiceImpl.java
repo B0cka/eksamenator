@@ -685,7 +685,7 @@ public class FipiMathParserServiceImpl implements FipiMathParserService {
                 .answerType(answerType)
                 .hint(hint)
                 .kes(kes)
-                .taskType("FIPI_MATH")
+                .taskType("FIPI")
                 .source("FIPI")
                 .build();
     }

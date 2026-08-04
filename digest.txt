@@ -21,6 +21,7 @@ Directory structure:
     │                               ├── AnswerCheckDto.java
     │                               ├── AnswerCheckedDto.java
     │                               ├── EmailRequest.java
+    │                               ├── FipiAnswerType.java
     │                               ├── FipiImageDto.java
     │                               ├── FipiImageKind.java
     │                               ├── FipiLoadRequestDto.java
@@ -217,7 +218,6 @@ Directory structure:
     │           │           │   ├── FipiController.java
     │           │           │   └── ParserController.java
     │           │           ├── dto/
-    │           │           │   ├── FipiAnswerType.java
     │           │           │   └── FipiMathTaskDto.java
     │           │           ├── mapper/
     │           │           │   └── FipiTaskDtoMapper.java
@@ -879,6 +879,29 @@ public record EmailRequest(
 
 
 ================================================
+FILE: common/src/main/java/com/B0cka/common/dto/FipiAnswerType.java
+================================================
+package com.B0cka.common.dto;
+public enum FipiAnswerType {
+
+    /** Краткий ответ — видимый input[name=answer] (большинство заданий части 1) */
+    SHORT_ANSWER,
+
+    /** Множественный выбор — варианты с onclick*=selectVariant */
+    MULTI_CHOICE,
+
+    /** Соответствие — select[name^=ans] */
+    MATCHING,
+
+    /** Развёрнутый ответ — формы проверки нет вообще (часть 2, проверяется экспертом) */
+    OPEN_ANSWER,
+
+    /** Форма есть, но её структура не распознана */
+    UNKNOWN
+}
+
+
+================================================
 FILE: common/src/main/java/com/B0cka/common/dto/FipiImageDto.java
 ================================================
 package com.B0cka.common.dto;
@@ -967,7 +990,7 @@ public class FipiTaskDto {
     private String source;
     private List<FipiImageDto> images;
     private String questionHtml;
-
+    private FipiAnswerType answerType;
 }
 
 
@@ -1848,6 +1871,7 @@ public class TaskDtoMapper {
                 .type(entity.getTaskType())
                 .solutionHtml(entity.getSolutionHtml())
                 .source(entity.getSource())
+                .answerType(entity.getAnswerType())
                 // .questionHtml(entity.getQuestionHtml())
                 // .images(entity.getImages().stream().map(...).toList())
                 .build();
@@ -1862,6 +1886,7 @@ public class TaskDtoMapper {
                 .externalId(dto.getExternalId())
                 .formulation(dto.getFormulation())
                 .taskText(dto.getTaskText())
+                .answerType(dto.getAnswerType())
                 .questions(dto.getQuestions())
                 .answer(dto.getAnswer())
                 .taskType(dto.getTaskType())
@@ -2767,9 +2792,9 @@ public class FipiController {
     }
 
     @PostMapping("/classify-all")
-    public ResponseEntity<String> runClassification(@RequestParam(defaultValue = "50") int batchSize) {
+    public ResponseEntity<String> runClassification(@RequestParam(defaultValue = "50") int batchSize, @RequestParam String subject) {
         CompletableFuture.runAsync(() ->
-                fipiPipelineService.classifierAndSaveFipiTasks(batchSize)
+                fipiPipelineService.classifierAndSaveFipiTasks(batchSize, subject)
         );
         return ResponseEntity.ok("Classification started in background. Check logs for progress.");
     }
@@ -3587,6 +3612,7 @@ FILE: gia-core/src/main/java/com/B0cka/ege/dto/response/TaskDto.java
 
 package com.B0cka.ege.dto.response;
 
+import com.B0cka.common.dto.FipiAnswerType;
 import lombok.*;
 
 @Getter
@@ -3606,6 +3632,7 @@ public class TaskDto {
     private String type;
     private String solutionHtml;
     private String source;
+    private FipiAnswerType answerType;
 }
 
 
@@ -4083,6 +4110,7 @@ FILE: gia-core/src/main/java/com/B0cka/ege/entity/TaskEntity.java
 ================================================
 package com.B0cka.ege.entity;
 
+import com.B0cka.common.dto.FipiAnswerType;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -4129,6 +4157,11 @@ public class TaskEntity {
     private String solutionHtml;
 
     private String source;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "answer_type")
+    @Builder.Default
+    private FipiAnswerType answerType = FipiAnswerType.SHORT_ANSWER;
 
     @OneToMany(mappedBy = "task", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("position ASC")
@@ -5152,7 +5185,6 @@ FILE: gia-core/src/main/java/com/B0cka/ege/repository/TaskRepository.java
 package com.B0cka.ege.repository;
 
 import com.B0cka.ege.dto.response.TaskStatsProjection;
-import com.B0cka.ege.dto.response.TasksStats;
 import com.B0cka.ege.entity.TaskEntity;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -5221,16 +5253,16 @@ ORDER BY t.id
     """)
     List<TaskEntity> findByTaskTypeAndAnswerIsNull(
             @Param("taskType") String taskType,
-            org.springframework.data.domain.Pageable pageable);
+            Pageable pageable);
 
     @Query("""
         SELECT t FROM TaskEntity t 
         WHERE t.taskType = :taskType
         ORDER BY t.id
         """)
-    List<TaskEntity> findByTaskType(
-            @Param("taskType") String taskType,
-            org.springframework.data.domain.Pageable pageable);
+    List<TaskEntity> findByTaskTypeAndSubject(
+            @Param("taskType") String taskType, @Param("subject") String subject,
+            Pageable pageable);
 
     List<TaskEntity> findByExternalIdIn(List<String> externalIds);
 
@@ -5454,7 +5486,7 @@ public interface FipiPipelineService {
 
     List<TaskEntity> loadAndSaveFipiTasks(int batchSize, String subject);
 
-    List<TaskEntity> classifierAndSaveFipiTasks(int batchSize);
+    List<TaskEntity> classifierAndSaveFipiTasks(int batchSize, String subject);
 
     List<TaskEntity> solveAndSaveFipiTasks(int batchSize, String type);
 
@@ -6206,6 +6238,7 @@ FILE: gia-core/src/main/java/com/B0cka/ege/service/impl/FipiPipelineServiceImpl.
 ================================================
 package com.B0cka.ege.service.impl;
 
+import com.B0cka.common.dto.FipiAnswerType;
 import com.B0cka.common.dto.FipiLoadRequestDto;
 import com.B0cka.common.dto.FipiTaskDto;
 import com.B0cka.ege.component.mapper.TaskDtoMapper;
@@ -6218,6 +6251,7 @@ import com.B0cka.ege.service.FipiPipelineService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
 
@@ -6314,12 +6348,12 @@ public class FipiPipelineServiceImpl implements FipiPipelineService {
     }
 
     @Override
-    public List<TaskEntity> classifierAndSaveFipiTasks(int batchSize) {
+    public List<TaskEntity> classifierAndSaveFipiTasks(int batchSize, String subject) {
         log.info("Поиск задач для классификации (taskType = 'FIPI')");
 
-        List<TaskEntity> pendingTasks = taskRepository.findByTaskType(
-                "FIPI",
-                org.springframework.data.domain.PageRequest.of(0, batchSize)
+        List<TaskEntity> pendingTasks = taskRepository.findByTaskTypeAndSubject(
+                "FIPI", subject,
+                PageRequest.of(0, batchSize)
         );
 
         if (pendingTasks.isEmpty()) {
@@ -6389,16 +6423,30 @@ public class FipiPipelineServiceImpl implements FipiPipelineService {
             return List.of();
         }
 
-        log.info("Отправка {} задач в солвер", pendingTasks.size());
+        List<TaskEntity> solvableTasks = pendingTasks.stream()
+                .filter(t -> t.getAnswerType() != FipiAnswerType.UNKNOWN
+                        && t.getAnswerType() != FipiAnswerType.OPEN_ANSWER)
+                .toList();
+
+        int skippedCount = pendingTasks.size() - solvableTasks.size();
+        if (skippedCount > 0) {
+            log.info("⏭️ Отфильтровано {} задач (UNKNOWN/OPEN_ANSWER), их решать не будем", skippedCount);
+        }
+
+        if (solvableTasks.isEmpty()) {
+            log.warn("Все найденные задачи типа '{}' — вторая часть, в солвер отправлять нечего", type);
+            return List.of();
+        }
+
+        log.info("Отправка {} задач в солвер", solvableTasks.size());
 
         List<TaskEntity> solved = webClient.post()
                 .uri(fipiSolverLink)
-                .bodyValue(pendingTasks)
+                .bodyValue(solvableTasks)
                 .retrieve()
                 .bodyToFlux(TaskEntity.class)
                 .collectList()
                 .block();
-
         if (solved == null || solved.isEmpty()) {
             log.error("Солвер вернул пустой список");
             return List.of();
@@ -8158,6 +8206,19 @@ databaseChangeLog:
             columns:
               - column:
                   name: task_id
+
+  - changeSet:
+      id: add-answer-type-to-tasks
+      author: b0cka
+      changes:
+        - addColumn:
+            tableName: ege_tasks
+            columns:
+              - column:
+                  name: answer_type
+                  type: varchar(50)
+                  constraints:
+                    nullable: true
 
 
 
@@ -10279,32 +10340,78 @@ public class ParserController {
 
 
 ================================================
-FILE: parser-service/src/main/java/com/B0cka/dto/FipiAnswerType.java
-================================================
-package com.B0cka.dto;
-public enum FipiAnswerType {
-
-    /** Краткий ответ — видимый input[name=answer] (большинство заданий части 1) */
-    SHORT_ANSWER,
-
-    /** Множественный выбор — варианты с onclick*=selectVariant */
-    MULTI_CHOICE,
-
-    /** Соответствие — select[name^=ans] */
-    MATCHING,
-
-    /** Развёрнутый ответ — формы проверки нет вообще (часть 2, проверяется экспертом) */
-    OPEN_ANSWER,
-
-    /** Форма есть, но её структура не распознана */
-    UNKNOWN
-}
-
-
-================================================
 FILE: parser-service/src/main/java/com/B0cka/dto/FipiMathTaskDto.java
 ================================================
-[Binary file]
+package com.B0cka.dto;
+
+import com.B0cka.common.dto.FipiImageKind;
+import com.B0cka.common.dto.FipiTaskImageDto;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+import java.util.List;
+
+import com.B0cka.common.dto.FipiAnswerType;
+/**
+ * Задание по математике из открытого банка ФИПИ.
+ *
+ * В отличие от русского языка, в математике текст без картинок бесполезен:
+ * формулы — картинки, а в геометрии/графиках картинка (чертёж на клетках,
+ * график функции) и есть суть задания. Поэтому DTO несёт:
+ *  - formulation — плоский текст, где каждая картинка заменена маркером [РИС N];
+ *  - contentHtml — очищенный HTML задания; src картинок указывают на локальные
+ *    копии (если зеркалирование прошло), можно рендерить как есть;
+ *  - images — картинки с метаданными: images.get(i) соответствует маркеру
+ *    [РИС i+1]; kind=FIGURE означает «чертёж, обязателен к показу».
+ */
+@Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+public class FipiMathTaskDto {
+
+    private Long grade;
+    private String subject;
+
+    /** GUID задания в банке ФИПИ (id блока q{GUID} без префикса q) */
+    private String externalId;
+
+    /** Плоский текст задания, картинки заменены маркерами [РИС N] */
+    private String formulation;
+
+    /** Очищенный HTML содержимого задания, src картинок — рабочие URL */
+    private String contentHtml;
+
+    /** Картинки в порядке появления в тексте; i-я соответствует маркеру [РИС i+1] */
+    private List<FipiTaskImageDto> images;
+
+    /** Варианты ответа (только для MULTI_CHOICE), нумерованный список строкой */
+    private String options;
+
+    /** Тип ответа, определённый по форме checkform{externalId} */
+    private FipiAnswerType answerType;
+
+    /** Сырой текст div.hint (КЭС, метки банка) — пригодится для классификации по темам */
+    private String hint;
+
+    /** Коды КЭС, выдернутые из hint по паттерну N.N[.N], через запятую. Best-effort */
+    private String kes;
+
+    private String taskType;
+    private String source;
+
+    private List<String> formulas;
+
+    /** Есть ли в задании чертёж/график, без которого оно нечитабельно */
+    public boolean hasFigure() {
+        return images != null && images.stream()
+                .anyMatch(i -> i.getKind() == FipiImageKind.FIGURE);
+    }
+
+
+}
 
 
 ================================================
@@ -10333,6 +10440,7 @@ public class FipiTaskDtoMapper {
                 .externalId(taskDto.getExternalId())
                 .formulation(taskDto.getFormulation() == null ? "" : taskDto.getFormulation())
                 .taskText("")
+                .answerType(taskDto.getAnswerType())
                 .questions(taskDto.getOptions() == null ? "" : taskDto.getOptions())
                 .answer(null)
                 .taskType(taskDto.getTaskType())
@@ -11668,6 +11776,8 @@ public class FipiMathParserServiceImpl implements FipiMathParserService {
         String options = extractVariants(block);
         FipiAnswerType answerType = detectAnswerType(doc, externalId, block);
 
+        log.info("KES - {}", kes);
+
         return FipiMathTaskDto.builder()
                 .grade(request.getGrade())
                 .subject(request.getSubject())
@@ -11680,7 +11790,7 @@ public class FipiMathParserServiceImpl implements FipiMathParserService {
                 .answerType(answerType)
                 .hint(hint)
                 .kes(kes)
-                .taskType("FIPI_MATH")
+                .taskType("FIPI")
                 .source("FIPI")
                 .build();
     }
@@ -14951,6 +15061,7 @@ public class BatchMapper {
                 .formulation(taskDto.getFormulation())
                 .questions(taskDto.getQuestions())
                 .externalId(taskDto.getExternalId())
+                .subject(taskDto.getSubject())
                 .taskType(taskDto.getTaskType())
                 .build();
     }
@@ -14995,7 +15106,191 @@ public class BuildPromptComponent {
     }
 
 
-    public String buildClassifierPrompt(List<BatchDto> batchDtos) {
+    public String classifierRouter(List<BatchDto> batchDtos) {
+
+        String subject = batchDtos.getFirst().getSubject();
+
+        log.info("🎯 Routing classifier for subject='{}', batch size={}", subject, batchDtos.size());
+        return switch (subject) {
+
+            case "rus" -> buildRusClassifierPrompt(batchDtos);
+            case "math" -> buildMathClassifierPrompt(batchDtos);
+            default -> {
+                log.warn("⚠️ Unknown subject '{}', falling back to Russian classifier", subject);
+                yield buildRusClassifierPrompt(batchDtos);
+            }
+        };
+    }
+
+    public String buildMathClassifierPrompt(List<BatchDto> batchDtos) {
+        String tasksJson = preparationTasks(batchDtos);
+        return """
+        Ты — классификатор заданий ЕГЭ по МАТЕМАТИКЕ (профильный уровень).
+        
+        Твоя задача: определить НОМЕР задания (от 1 до 19) для каждой формулировки.
+        
+        ══════════════════════════════════════════
+        ОСОБЕННОСТИ ФОРМАТА ВХОДНЫХ ДАННЫХ
+        ══════════════════════════════════════════
+        - Формулировки содержат MathML-теги (<math>, <semantics>, <mrow>, <mi>, <mo> и т.д.) — это формулы, читай их как математические выражения.
+        - Маркеры [РИС N] — ссылки на картинки (чертежи, графики). Их содержание тебе недоступно, ориентируйся на текст вокруг.
+        - Формулы в MathML: <mi>x</mi> = переменная x, <mn>5</mn> = число 5, <mo>+</mo> = плюс.
+        
+        ══════════════════════════════════════════
+        ЧАСТЬ 1: КРАТКИЙ ОТВЕТ (задания 1-12)
+        ══════════════════════════════════════════
+        
+        ЗАДАНИЕ 1 — ПЛАНИМЕТРИЯ (простая)
+        Маркеры: "В треугольнике", "угол равен", "сторона", "косинус", "синус", "тангенс", 
+        "радиус вписанной/описанной окружности", "площадь треугольника/четырёхугольника", 
+        "параллелограмм", "трапеция", "ромб", "квадрат". Простые вычисления по готовому чертежу.
+        [РИС 1] обычно чертёж фигуры.
+        
+        ЗАДАНИЕ 2 — СТЕРЕОМЕТРИЯ (простая)
+        Маркеры: "Найдите объём", "площадь поверхности", "цилиндр", "конус", "шар", "сфера",
+        "призма", "пирамида", "куб", "параллелепипед", "ребро", "высота", "диагональ".
+        Прямые вычисления по формулам объёмов и площадей.
+        
+        ЗАДАНИЕ 3 — ТЕОРИЯ ВЕРОЯТНОСТЕЙ (простая, классическая)
+        Маркеры: "вероятность того, что", "жеребьёвкой", "случайно выбирают", "качественных/бракованных",
+        "из N человек", "благоприятные исходы", "общее число исходов".
+        Одна формула P = m/n, без нескольких этапов.
+        
+        ЗАДАНИЕ 4 — ТЕОРИЯ ВЕРОЯТНОСТЕЙ (сложная)
+        Маркеры: "независимые события", "хотя бы один", "произведение вероятностей", 
+        "сумма вероятностей", "условная вероятность", "полная вероятность", "формула Байеса",
+        "в случайный момент времени" + интервалы, "вероятность попадания/промаха".
+        Несколько событий, несколько формул, комбинаторика.
+        
+        ЗАДАНИЕ 5 — ПРОСТЕЙШИЕ УРАВНЕНИЯ
+        Маркеры: "Найдите корень уравнения", уравнения вида:
+        - показательные: a^x = b
+        - логарифмические: log_a(f(x)) = c
+        - иррациональные: √f(x) = g(x)
+        - тригонометрические простые: sin x = a, cos x = a
+        Ответ — ОДНО число или "если корней несколько, укажите наименьший/наибольший".
+        
+        ЗАДАНИЕ 6 — ТЕКСТОВЫЕ ЗАДАЧИ (простые)
+        Маркеры: "в магазине", "цена", "скидка", "концентрация", "процент", "раствор",
+        простые задачи на движение (одно уравнение), "скорость", "время", "расстояние",
+        "производительность" (один работник).
+        
+        ЗАДАНИЕ 7 — ФУНКЦИИ И ГРАФИКИ
+        Маркеры: "на рисунке изображён график функции y = f(x)", "найдите значение f(...)",
+        "определите по графику", "f(x) = ...", свойства функции (область определения, область значений).
+        Часто [РИС 1] — график.
+        
+        ЗАДАНИЕ 8 — ПРОИЗВОДНАЯ
+        Маркеры: "значение производной в точке", "касательная к графику", "угловой коэффициент",
+        "f'(x₀)", "скорость изменения", "тангенс угла наклона".
+        Часто "на рисунке изображены график функции и касательная".
+        
+        ЗАДАНИЕ 9 — ВЫЧИСЛЕНИЯ И ПРЕОБРАЗОВАНИЯ
+        Маркеры: "Найдите значение выражения", комбинация из:
+        - логарифмов (log_a b + log_a c)
+        - степеней (a^n · a^m)
+        - корней (√a · √b)
+        - тригонометрии (sin²α + cos²α)
+        Упрощение до числа.
+        
+        ЗАДАНИЕ 10 — ПРИКЛАДНЫЕ ЗАДАЧИ
+        Маркеры: дана формула (обычно длинная, с физическим/экономическим смыслом),
+        "определите наибольшее/наименьшее значение", "по формуле", конкретные числовые параметры.
+        Часто с единицами измерения (метры, секунды, градусы Цельсия).
+        
+        ЗАДАНИЕ 11 — ТЕКСТОВЫЕ ЗАДАЧИ (сложные)
+        Маркеры: "из пункта А в пункт Б", "против течения/по течению", "собственная скорость",
+        "скорость течения", "два рабочих", "совместная работа", "смеси/сплавы с концентрацией".
+        Система уравнений или сложное уравнение.
+        
+        ЗАДАНИЕ 12 — ЭКСТРЕМУМЫ ФУНКЦИЙ
+        Маркеры: "найдите точку максимума/минимума функции", "наибольшее/наименьшее значение функции 
+        на отрезке [a; b]", f(x) = многочлен/тригонометрия/логарифм/экспонента.
+        Решается через производную = 0.
+        
+        ══════════════════════════════════════════
+        ЧАСТЬ 2: РАЗВЁРНУТЫЙ ОТВЕТ (задания 13-19)
+        КЛЮЧЕВОЙ ПРИЗНАК: есть подпункты "а)" и "б)" (иногда "в)").
+        ══════════════════════════════════════════
+        
+        ЗАДАНИЕ 13 — УРАВНЕНИЯ С ОБОСНОВАНИЕМ
+        Маркеры: 
+        - "а) Решите уравнение"
+        - "б) Найдите все корни, принадлежащие отрезку [a; b]" (или "промежутку")
+        Обычно тригонометрические, показательные или логарифмические.
+        
+        ЗАДАНИЕ 14 — СТЕРЕОМЕТРИЯ (развёрнутая)
+        Маркеры:
+        - "а) Докажите, что..." (параллельность, перпендикулярность, угол)
+        - "б) Найдите..." (объём, расстояние, угол между прямыми, площадь сечения)
+        Геометрическое тело: призма, пирамида, куб, конус.
+        
+        ЗАДАНИЕ 15 — ЭКОНОМИЧЕСКАЯ ЗАДАЧА
+        Маркеры: "кредит", "вклад", "процент", "долг", "ежегодно", "аннуитетные платежи",
+        "дифференцированные платежи", "схема погашения", "общая сумма выплат".
+        
+        ЗАДАНИЕ 16 — ПЛАНИМЕТРИЯ (развёрнутая)
+        Маркеры:
+        - "а) Докажите, что..." (подобие, равенство, свойство)
+        - "б) Найдите..." (длину, площадь, радиус, угол)
+        Окружности (вписанные/описанные), треугольники, четырёхугольники.
+        
+        ЗАДАНИЕ 17 — НЕРАВЕНСТВА
+        Маркеры: "Решите неравенство", логарифмические, показательные, смешанные.
+        Часто с заменой переменной, методом рационализации, методом интервалов.
+        
+        ЗАДАНИЕ 18 — ЗАДАЧА С ПАРАМЕТРОМ
+        Маркеры: "Найдите все значения параметра a (или p, k, b)", 
+        "при которых уравнение/неравенство/система имеет ровно N решений (один корень, два корня, бесконечно много)".
+        Ключевое слово: "параметр".
+        
+        ЗАДАНИЕ 19 — ТЕОРИЯ ЧИСЕЛ И ДЕЛИМОСТЬ
+        Маркеры: три подпункта "а)", "б)", "в)". 
+        "натуральные числа", "делится на", "остаток от деления", "последовательность",
+        "арифметическая/геометрическая прогрессия", "может ли...".
+        Исследовательская задача с тремя вопросами.
+        
+        ══════════════════════════════════════════
+        ДЕРЕВО РЕШЕНИЙ (если сомневаешься)
+        ══════════════════════════════════════════
+        Есть "а)" и "б)"?
+        → ДА → это часть 2 (13-19). Смотри подтипы:
+           - "кредит/вклад" → 15
+           - "параметр" → 18
+           - три подпункта а) б) в) → 19
+           - "докажите, что" + "найдите" (геометрия) → 14 (стереометрия) или 16 (планиметрия)
+           - "решите неравенство" → 17
+           - "решите уравнение" + "корни на отрезке" → 13
+        → НЕТ → часть 1 (1-12). Смотри:
+           - треугольник/четырёхугольник/окружность (простая формула) → 1
+           - объём/площадь поверхности (простая) → 2
+           - вероятность (одна формула P=m/n) → 3
+           - вероятность (несколько событий) → 4
+           - уравнение (один корень) → 5
+           - текстовая задача простая → 6
+           - график функции → 7
+           - производная/касательная → 8
+           - "найдите значение выражения" → 9
+           - формула + "наибольшее/наименьшее" → 10
+           - текстовая задача сложная (река, два рабочих) → 11
+           - "точка максимума/минимума" → 12
+        
+        КРИТИЧЕСКИ ВАЖНО — ФОРМАТ ОТВЕТА:
+        Выведи СТРОГО в markdown-блоке ```json ... ``` БЕЗ пояснений!
+        Пример:
+        ```json
+        [
+        {"externalId": "D13540", "taskType": "8"},
+        {"externalId": "D9AF4A", "taskType": "15"}
+        ]
+        ```
+        
+        ЗАДАЧИ ДЛЯ КЛАССИФИКАЦИИ:
+        %s
+        """.formatted(tasksJson);
+    }
+
+    public String buildRusClassifierPrompt(List<BatchDto> batchDtos) {
         String tasksJson = preparationTasks(batchDtos);
         return """
             Ты — классификатор заданий ЕГЭ по русскому языку.
@@ -16356,18 +16651,15 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public class BatchDto {
-
     private String externalId;
     private String formulation;
     private String taskText;
     private String questions;
-
     private String answer;
     private String taskType;
     private String solutionHtml;
-
+    private String subject;
 }
-
 
 
 ================================================
@@ -16771,7 +17063,7 @@ public class TaskClassifierImpl implements TaskClassifier {
         return aiBatchProcessor.process(tasks, new AiProcessingStrategy() {
             @Override
             public String buildPrompt(List<BatchDto> batch) {
-                return buildPromptComponent.buildClassifierPrompt(batch);
+                return buildPromptComponent.classifierRouter(batch);
             }
 
             @Override

@@ -31,7 +31,7 @@ public class TaskClassifierImpl implements TaskClassifier {
         return aiBatchProcessor.process(tasks, new AiProcessingStrategy() {
             @Override
             public String buildPrompt(List<BatchDto> batch) {
-                return buildPromptComponent.buildClassifierPrompt(batch);
+                return buildPromptComponent.classifierRouter(batch);
             }
 
             @Override

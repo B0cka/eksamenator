@@ -26,9 +26,9 @@ public class FipiController {
     }
 
     @PostMapping("/classify-all")
-    public ResponseEntity<String> runClassification(@RequestParam(defaultValue = "50") int batchSize) {
+    public ResponseEntity<String> runClassification(@RequestParam(defaultValue = "50") int batchSize, @RequestParam String subject) {
         CompletableFuture.runAsync(() ->
-                fipiPipelineService.classifierAndSaveFipiTasks(batchSize)
+                fipiPipelineService.classifierAndSaveFipiTasks(batchSize, subject)
         );
         return ResponseEntity.ok("Classification started in background. Check logs for progress.");
     }

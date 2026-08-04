@@ -13,6 +13,7 @@ import com.B0cka.ege.service.FipiPipelineService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
 
@@ -109,12 +110,12 @@ public class FipiPipelineServiceImpl implements FipiPipelineService {
     }
 
     @Override
-    public List<TaskEntity> classifierAndSaveFipiTasks(int batchSize) {
+    public List<TaskEntity> classifierAndSaveFipiTasks(int batchSize, String subject) {
         log.info("Поиск задач для классификации (taskType = 'FIPI')");
 
-        List<TaskEntity> pendingTasks = taskRepository.findByTaskType(
-                "FIPI",
-                org.springframework.data.domain.PageRequest.of(0, batchSize)
+        List<TaskEntity> pendingTasks = taskRepository.findByTaskTypeAndSubject(
+                "FIPI", subject,
+                PageRequest.of(0, batchSize)
         );
 
         if (pendingTasks.isEmpty()) {
