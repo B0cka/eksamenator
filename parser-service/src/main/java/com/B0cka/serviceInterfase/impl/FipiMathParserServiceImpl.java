@@ -671,6 +671,8 @@ public class FipiMathParserServiceImpl implements FipiMathParserService {
         String options = extractVariants(block);
         FipiAnswerType answerType = detectAnswerType(doc, externalId, block);
 
+        log.info("KES - {}", kes);
+
         return FipiMathTaskDto.builder()
                 .grade(request.getGrade())
                 .subject(request.getSubject())

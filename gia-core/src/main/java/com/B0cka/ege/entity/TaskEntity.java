@@ -51,7 +51,7 @@ public class TaskEntity {
     @Enumerated(EnumType.STRING)
     @Column(name = "answer_type")
     @Builder.Default
-    private FipiAnswerType answerType;
+    private FipiAnswerType answerType = FipiAnswerType.SHORT_ANSWER;
 
     @OneToMany(mappedBy = "task", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("position ASC")
