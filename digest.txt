@@ -5205,7 +5205,7 @@ public interface TaskRepository extends JpaRepository<TaskEntity, Long> {
     List<TaskEntity> findAllByExternalIdIn(List<String> externalIds);
 
     @Query(value = """
-    SELECT 
+    SELECT
         task_type AS type,
         COUNT(*) AS "sumCount",
         COUNT(CASE WHEN answer IS NOT NULL AND TRIM(answer) <> '' THEN 1 END) AS solved,
@@ -5232,7 +5232,7 @@ public interface TaskRepository extends JpaRepository<TaskEntity, Long> {
     }
 
     @Query("""
-SELECT t FROM TaskEntity t 
+SELECT t FROM TaskEntity t
 WHERE (t.answer IS NOT NULL AND t.answer <> '')
 AND (:subject IS NULL OR t.subject = :subject)
 AND (:grade IS NULL OR t.grade = :grade)
@@ -5246,7 +5246,7 @@ ORDER BY t.id
             Pageable pageable);
 
     @Query("""
-    SELECT t FROM TaskEntity t 
+    SELECT t FROM TaskEntity t
     WHERE t.taskType = :taskType 
     AND (t.answer IS NULL OR t.answer = '')
     ORDER BY t.id
@@ -5256,10 +5256,11 @@ ORDER BY t.id
             Pageable pageable);
 
     @Query("""
-        SELECT t FROM TaskEntity t 
-        WHERE t.taskType = :taskType
-        ORDER BY t.id
-        """)
+    SELECT t FROM TaskEntity t
+    WHERE t.taskType = :taskType
+    AND (:subject IS NULL OR t.subject = :subject)
+    ORDER BY t.id
+    """)
     List<TaskEntity> findByTaskTypeAndSubject(
             @Param("taskType") String taskType, @Param("subject") String subject,
             Pageable pageable);
@@ -6459,13 +6460,11 @@ public class FipiPipelineServiceImpl implements FipiPipelineService {
         int successCount = 0;
         int failCount = 0;
 
-        for (TaskEntity entity : pendingTasks) {
+        for (TaskEntity entity : solvableTasks) {
             TaskEntity solvedEntity = solvedMap.get(entity.getExternalId());
-
             if (solvedEntity != null
                     && solvedEntity.getAnswer() != null
                     && !solvedEntity.getAnswer().isBlank()) {
-
                 entity.setAnswer(solvedEntity.getAnswer());
                 entity.setSolutionHtml(solvedEntity.getSolutionHtml());
                 successCount++;
@@ -6478,11 +6477,11 @@ public class FipiPipelineServiceImpl implements FipiPipelineService {
             }
         }
 
-        taskRepository.saveAll(pendingTasks);
+        taskRepository.saveAll(solvableTasks);
         log.info("Обновлено {} задач: {} успешно, {} неудачно",
-                pendingTasks.size(), successCount, failCount);
+                solvableTasks.size(), successCount, failCount);
 
-        return pendingTasks;
+        return solvableTasks;
     }
 
     @Override
