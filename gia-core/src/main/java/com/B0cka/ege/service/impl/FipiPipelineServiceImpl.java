@@ -22,6 +22,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import static com.B0cka.ege.component.mapper.TaskDtoMapper.fromFipi;
+
 @Service
 @Slf4j
 @RequiredArgsConstructor
@@ -113,24 +115,25 @@ public class FipiPipelineServiceImpl implements FipiPipelineService {
     public List<TaskEntity> classifierAndSaveFipiTasks(int batchSize, String subject) {
         log.info("Поиск задач для классификации (taskType = 'FIPI')");
 
-        List<TaskEntity> pendingTasks = taskRepository.findByTaskTypeAndSubject(
-                "FIPI", subject,
-                PageRequest.of(0, batchSize)
-        );
-
+        List<TaskEntity> pendingTasks = taskRepository.findByTaskTypeAndSubject("FIPI", subject, PageRequest.of(0, batchSize));
         if (pendingTasks.isEmpty()) {
             log.warn("Нет задач для классификации");
             return List.of();
         }
 
-        log.info("Найдено {} задач с taskType='FIPI'", pendingTasks.size());
+        // 🔥 1. Маппим Entity в DTO, чтобы не было LazyInitializationException
+        List<FipiTaskDto> dtosToSend = pendingTasks.stream()
+                .map(TaskDtoMapper::toFipi)
+                .toList();
 
-        log.info("Отправка в солвер для классификации");
-        List<TaskEntity> classified = webClient.post()
+        log.info("Отправка {} задач в солвер для классификации", dtosToSend.size());
+
+        // 🔥 2. Солвер ожидает и возвращает FipiTaskDto!
+        List<FipiTaskDto> classified = webClient.post()
                 .uri(fipiClassifierLink)
-                .bodyValue(pendingTasks)
+                .bodyValue(dtosToSend)
                 .retrieve()
-                .bodyToFlux(TaskEntity.class)
+                .bodyToFlux(FipiTaskDto.class)
                 .collectList()
                 .block();
 
@@ -139,15 +142,15 @@ public class FipiPipelineServiceImpl implements FipiPipelineService {
             return List.of();
         }
 
-        Map<String, TaskEntity> classifiedMap = classified.stream()
+        Map<String, FipiTaskDto> classifiedMap = classified.stream()
                 .filter(dto -> dto.getExternalId() != null)
-                .collect(Collectors.toMap(TaskEntity::getExternalId, dto -> dto));
+                .collect(Collectors.toMap(FipiTaskDto::getExternalId, dto -> dto));
 
         int successCount = 0;
         int failCount = 0;
 
         for (TaskEntity entity : pendingTasks) {
-            TaskEntity dto = classifiedMap.get(entity.getExternalId());
+            FipiTaskDto dto = classifiedMap.get(entity.getExternalId());
 
             if (dto != null && dto.getTaskType() != null
                     && !dto.getTaskType().equals("FIPI")
@@ -157,7 +160,6 @@ public class FipiPipelineServiceImpl implements FipiPipelineService {
                 successCount++;
                 log.debug("{} → тип {}", entity.getExternalId(), dto.getTaskType());
             } else {
-
                 entity.setTaskType("FIPI");
                 failCount++;
                 log.warn("{} не классифицирована", entity.getExternalId());
@@ -165,9 +167,7 @@ public class FipiPipelineServiceImpl implements FipiPipelineService {
         }
 
         List<TaskEntity> saved = taskRepository.saveAll(pendingTasks);
-        log.info("Обновлено {} задач: {} успешно, {} неудачно, сами задачи {}",
-                saved.size(), successCount, failCount, saved);
-
+        log.info("Обновлено {} задач: {} успешно, {} неудачно", saved.size(), successCount, failCount);
         return saved;
     }
 
@@ -221,13 +221,11 @@ public class FipiPipelineServiceImpl implements FipiPipelineService {
         int successCount = 0;
         int failCount = 0;
 
-        for (TaskEntity entity : pendingTasks) {
+        for (TaskEntity entity : solvableTasks) {
             TaskEntity solvedEntity = solvedMap.get(entity.getExternalId());
-
             if (solvedEntity != null
                     && solvedEntity.getAnswer() != null
                     && !solvedEntity.getAnswer().isBlank()) {
-
                 entity.setAnswer(solvedEntity.getAnswer());
                 entity.setSolutionHtml(solvedEntity.getSolutionHtml());
                 successCount++;
@@ -240,11 +238,11 @@ public class FipiPipelineServiceImpl implements FipiPipelineService {
             }
         }
 
-        taskRepository.saveAll(pendingTasks);
+        taskRepository.saveAll(solvableTasks);
         log.info("Обновлено {} задач: {} успешно, {} неудачно",
-                pendingTasks.size(), successCount, failCount);
+                solvableTasks.size(), successCount, failCount);
 
-        return pendingTasks;
+        return solvableTasks;
     }
 
     @Override

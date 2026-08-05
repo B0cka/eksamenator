@@ -31,6 +31,23 @@ public class TaskDtoMapper {
                 .build();
     }
 
+    public static FipiTaskDto toFipi(TaskEntity entity) {
+        return FipiTaskDto.builder()
+                .grade(entity.getGrade())
+                .subject(entity.getSubject())
+                .externalId(entity.getExternalId())
+                .formulation(entity.getFormulation())
+                .taskText(entity.getTaskText())
+                .questions(entity.getQuestions())
+                .answer(entity.getAnswer())
+                .taskType(entity.getTaskType())
+                .solutionHtml(entity.getSolutionHtml())
+                .source(entity.getSource())
+                .questionHtml(entity.getQuestionHtml())
+                .answerType(entity.getAnswerType())
+                .build();
+    }
+
     public static TaskEntity fromFipi(FipiTaskDto dto) {
 
         TaskEntity task = TaskEntity.builder()
