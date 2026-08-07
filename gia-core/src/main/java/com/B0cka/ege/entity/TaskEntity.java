@@ -3,6 +3,7 @@ package com.B0cka.ege.entity;
 import com.B0cka.common.dto.FipiAnswerType;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.Fetch;
 
 import java.util.ArrayList;
 import java.util.List;
