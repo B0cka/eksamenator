@@ -5,10 +5,12 @@ import com.B0cka.common.dto.FipiLoadRequestDto;
 import com.B0cka.common.dto.FipiTaskDto;
 import com.B0cka.ege.component.mapper.TaskDtoMapper;
 import com.B0cka.ege.config.FipiProjectsProperties;
-import com.B0cka.ege.dto.response.TaskStatsProjection;
+import com.B0cka.ege.dto.response.TaskTypeStats;
+import com.B0cka.ege.repository.TaskStatsProjection;
 import com.B0cka.ege.dto.response.TasksStats;
 import com.B0cka.ege.entity.TaskEntity;
 import com.B0cka.ege.repository.TaskRepository;
+import com.B0cka.ege.repository.TaskTypeStatsProjection;
 import com.B0cka.ege.service.FipiPipelineService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -17,12 +19,11 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
-
-import static com.B0cka.ege.component.mapper.TaskDtoMapper.fromFipi;
 
 @Service
 @Slf4j
@@ -200,38 +201,45 @@ public class FipiPipelineServiceImpl implements FipiPipelineService {
             return List.of();
         }
 
-        log.info("Отправка {} задач в солвер", solvableTasks.size());
+        // 🔥 Маппим в DTO перед отправкой (избегаем LazyInitializationException)
+        List<FipiTaskDto> dtosToSend = solvableTasks.stream()
+                .map(TaskDtoMapper::toFipi)
+                .toList();
 
-        List<TaskEntity> solved = webClient.post()
+        log.info("Отправка {} задач в солвер", dtosToSend.size());
+
+        // 🔥 Solver принимает и возвращает FipiTaskDto
+        List<FipiTaskDto> solvedDtos = webClient.post()
                 .uri(fipiSolverLink)
-                .bodyValue(solvableTasks)
+                .bodyValue(dtosToSend)
                 .retrieve()
-                .bodyToFlux(TaskEntity.class)
+                .bodyToFlux(FipiTaskDto.class)
                 .collectList()
                 .block();
-        if (solved == null || solved.isEmpty()) {
+
+        if (solvedDtos == null || solvedDtos.isEmpty()) {
             log.error("Солвер вернул пустой список");
             return List.of();
         }
 
-        Map<String, TaskEntity> solvedMap = solved.stream()
-                .filter(t -> t.getExternalId() != null)
-                .collect(Collectors.toMap(TaskEntity::getExternalId, t -> t, (a, b) -> a));
+        Map<String, FipiTaskDto> solvedMap = solvedDtos.stream()
+                .filter(dto -> dto.getExternalId() != null)
+                .collect(Collectors.toMap(FipiTaskDto::getExternalId, dto -> dto, (a, b) -> a));
 
         int successCount = 0;
         int failCount = 0;
 
         for (TaskEntity entity : solvableTasks) {
-            TaskEntity solvedEntity = solvedMap.get(entity.getExternalId());
-            if (solvedEntity != null
-                    && solvedEntity.getAnswer() != null
-                    && !solvedEntity.getAnswer().isBlank()) {
-                entity.setAnswer(solvedEntity.getAnswer());
-                entity.setSolutionHtml(solvedEntity.getSolutionHtml());
+            FipiTaskDto solvedDto = solvedMap.get(entity.getExternalId());
+            if (solvedDto != null
+                    && solvedDto.getAnswer() != null
+                    && !solvedDto.getAnswer().isBlank()) {
+                entity.setAnswer(solvedDto.getAnswer());
+                entity.setSolutionHtml(solvedDto.getSolutionHtml());
                 successCount++;
                 log.debug("{} → ответ: {}",
                         entity.getExternalId(),
-                        truncate(solvedEntity.getAnswer(), 50));
+                        truncate(solvedDto.getAnswer(), 50));
             } else {
                 failCount++;
                 log.warn("{} не решена", entity.getExternalId());
@@ -260,6 +268,77 @@ public class FipiPipelineServiceImpl implements FipiPipelineService {
                         .grade(grade != null ? grade : 0L)
                         .build())
                 .toList();
+    }
+
+    @Override
+    public List<TaskTypeStats> getTaskTypeStats(String subject, Long grade) {
+        log.info("📊 Получение статистики по типам (subject={}, grade={})", subject, grade);
+        List<TaskTypeStatsProjection> projections = taskRepository.getTaskTypeStats(subject, grade);
+
+        List<TaskTypeStats> result = projections.stream()
+                .map(p -> TaskTypeStats.builder()
+                        .type(p.getType())
+                        .totalCount(p.getTotalCount())
+                        .solvedCount(p.getSolvedCount())
+                        .unsolvedCount(p.getUnsolvedCount())
+                        .build())
+                .toList();
+
+        log.info("📊 Найдено {} типов задач", result.size());
+        return result;
+    }
+
+    @Override
+    public Map<String, Integer> solveAllUnsolvedTasks(int batchSize, String subject, Long grade) {
+        log.info("🚀 Массовое решение: batchSize={}, subject={}, grade={}", batchSize, subject, grade);
+
+        List<TaskTypeStats> stats = getTaskTypeStats(subject, grade);
+        Map<String, Integer> results = new HashMap<>();
+        int grandTotal = 0;
+
+        for (TaskTypeStats stat : stats) {
+            if (stat.getUnsolvedCount() == null || stat.getUnsolvedCount() == 0) {
+                log.info("⏭️  Тип {}: всё решено, пропускаем", stat.getType());
+                continue;
+            }
+
+            log.info("📝 Тип {}: {} нерешённых из {}",
+                    stat.getType(), stat.getUnsolvedCount(), stat.getTotalCount());
+
+            int processedForType = 0;
+            int emptyBatchesInRow = 0;
+
+            while (true) {
+                try {
+                    List<TaskEntity> solved = solveAndSaveFipiTasks(batchSize, stat.getType());
+
+                    if (solved.isEmpty()) {
+                        emptyBatchesInRow++;
+                        if (emptyBatchesInRow >= 3) {
+                            log.warn("⚠️ Тип {}: 3 пустых батча подряд, останавливаюсь", stat.getType());
+                            break;
+                        }
+                        continue;
+                    }
+
+                    emptyBatchesInRow = 0;
+                    processedForType += solved.size();
+                    grandTotal += solved.size();
+
+                    log.info("✅ Тип {}: +{} решено (итого по типу: {}, глобально: {})",
+                            stat.getType(), solved.size(), processedForType, grandTotal);
+
+                } catch (Exception e) {
+                    log.error("💥 Тип {}: ошибка при решении: {}", stat.getType(), e.getMessage(), e);
+                    break;
+                }
+            }
+
+            results.put(stat.getType(), processedForType);
+        }
+
+        log.info("🎉 Массовое решение завершено! Всего решено: {} задач", grandTotal);
+        return results;
     }
 
     private String truncate(String s, int maxLen) {

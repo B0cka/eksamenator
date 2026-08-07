@@ -1,4 +1,4 @@
-package com.B0cka.ege.dto.response;
+package com.B0cka.ege.repository;
 
 public interface TaskStatsProjection {
     String getType();

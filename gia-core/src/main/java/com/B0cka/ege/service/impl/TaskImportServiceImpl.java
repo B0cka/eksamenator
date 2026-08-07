@@ -23,7 +23,6 @@ public class TaskImportServiceImpl implements TaskImportService {
         log.info("Импорт {} заданий из JSON", tasks.size());
 
         List<TaskEntity> tasksToImport = tasks.stream()
-                .filter(t -> t.getAnswer() != null && t.getSolutionHtml() != null)
                 .peek(t -> t.setId(null))
                 .collect(Collectors.toList());
 

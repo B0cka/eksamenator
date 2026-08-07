@@ -58,7 +58,7 @@ public class FipiClientImpl implements FipiClient {
             // 3. Отправка запроса
             // Используем exchange для более гибкой обработки ответа
             ResponseEntity<List<AnswerCheckedDto>> response = fipiRestTemplate.exchange(
-                    VERIFICATION_URL,
+                    VERIFICATION_URL + "/rus",
                     org.springframework.http.HttpMethod.POST,
                     entity,
                     new ParameterizedTypeReference<List<AnswerCheckedDto>>() {}
