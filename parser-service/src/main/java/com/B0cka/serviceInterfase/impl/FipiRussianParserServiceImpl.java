@@ -13,6 +13,7 @@ import io.github.bonigarcia.wdm.WebDriverManager;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jsoup.Jsoup;
+import org.jsoup.nodes.DataNode;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 import org.jsoup.nodes.TextNode;
@@ -43,13 +44,16 @@ import java.util.regex.Pattern;
 /**
  * Парсер заданий по РУССКОМУ ЯЗЫКУ из открытого банка ФИПИ (ЕГЭ).
  *
- * Ключевые особенности русского парсера:
+ * Ключевые особенности русского парсера (по аналогии с математическим):
  *  1. Нет MathJax/LaTeX формул — только текст и картинки-иллюстрации.
- *  2. Есть общие тексты для чтения (block без id), которые относятся к нескольким заданиям.
+ *  2. Есть ОБЩИЕ ТЕКСТЫ для чтения (блоки без id), которые относятся к нескольким заданиям.
+ *     Эти тексты сохраняются в taskText у каждого связанного задания.
  *  3. Картинки ЗЕРКАЛИРУЮТСЯ через живую браузерную сессию (DDoS-Guard).
- *  4. По пиксельным размерам картинки делятся на FORMULA и FIGURE.
- *  5. Тип ответа — по форме checkform{externalId}.
- *  6. Сохраняется HTML контента для корректного отображения форматирования.
+ *  4. По пиксельным размерам картинки делятся на FORMULA (мелкие) и FIGURE (крупные иллюстрации).
+ *  5. Тип ответа определяется по форме checkform{externalId} внутри iframe.
+ *  6. Сохраняется contentHtml с полным форматированием для отображения на фронте.
+ *  7. formulation — плоский текст для ИИ, где картинки заменены на [РИС N].
+ *  8. sup/sub теги конвертируются в ^ и _ для читаемости в плоском тексте.
  */
 @Service
 @RequiredArgsConstructor
@@ -82,7 +86,7 @@ public class FipiRussianParserServiceImpl implements FipiRussianParserService {
 
     @Override
     public List<FipiTaskDto> loadTasks(FipiLoadRequestDto request) {
-        Map<String, FipiMathTaskDtoWrapper> result = new LinkedHashMap<>();
+        Map<String, FipiRussianTaskWrapper> result = new LinkedHashMap<>();
         Map<String, String> mirrorCache = new HashMap<>();
 
         String targetUrl = (request.getProjectUrl() == null || request.getProjectUrl().isBlank())
@@ -117,7 +121,7 @@ public class FipiRussianParserServiceImpl implements FipiRussianParserService {
                 currentPage++;
             }
 
-            // Накопленный общий текст (для заданий с несколькими вопросами)
+            // Накопленный общий текст для чтения (относится ко всем последующим заданиям直到 следующего текста)
             String pendingSharedText = null;
 
             int parsedPages = 0;
@@ -131,21 +135,25 @@ public class FipiRussianParserServiceImpl implements FipiRussianParserService {
                     break;
                 }
 
-                // Размеры картинок — пока страница ещё открыта
+                // Размеры картинок — пока страница ещё открыта (важно для классификации)
                 Map<String, long[]> imageDims = readImageDimensions(driver);
 
-                List<FipiMathTaskDtoWrapper> pageTasks = parsePageHtml(pageHtml, imageDims, request, pendingSharedText);
+                List<FipiRussianTaskWrapper> pageTasks = parsePageHtml(pageHtml, imageDims, request, pendingSharedText);
 
                 if (mirrorImages) {
                     mirrorPageImages(driver, pageTasks, mirrorCache);
                 }
 
-                for (FipiMathTaskDtoWrapper task : pageTasks) {
-                    // Обновляем pendingSharedText если это блок без id
-                    if (task.isSharedTextBlock()) {
-                        pendingSharedText = task.getSharedText();
+                for (FipiRussianTaskWrapper wrapper : pageTasks) {
+                    if (wrapper.isSharedTextBlock()) {
+                        // Обновляем текущий общий текст
+                        pendingSharedText = wrapper.getSharedText();
+                        log.info("FIPI-RUS: обновлён общий текст, длина={}", 
+                                pendingSharedText != null ? pendingSharedText.length() : 0);
                     } else {
-                        result.putIfAbsent(task.getExternalId(), task);
+                        // Прикрепляем актуальный общий текст к заданию
+                        wrapper.setSharedText(pendingSharedText);
+                        result.putIfAbsent(wrapper.getExternalId(), wrapper);
                     }
                 }
 
@@ -179,14 +187,13 @@ public class FipiRussianParserServiceImpl implements FipiRussianParserService {
         return buildResult(result);
     }
 
-    private List<FipiTaskDto> buildResult(Map<String, FipiMathTaskDtoWrapper> result) {
+    private List<FipiTaskDto> buildResult(Map<String, FipiRussianTaskWrapper> result) {
         return result.values().stream()
-                .filter(w -> !w.isSharedTextBlock())
-                .map(w -> {
-                    FipiTaskDto dto = mapper.toTaskDto(w.getTaskDto());
-                    // Прикрепляем общий текст если есть
-                    if (w.getSharedText() != null && !w.getSharedText().isBlank()) {
-                        dto.setTaskText(w.getSharedText());
+                .map(wrapper -> {
+                    FipiTaskDto dto = mapper.toTaskDto(wrapper.getTaskDto());
+                    // Прикрепляем общий текст для чтения (если есть)
+                    if (wrapper.getSharedText() != null && !wrapper.getSharedText().isBlank()) {
+                        dto.setTaskText(wrapper.getSharedText());
                     }
                     return dto;
                 })
@@ -296,12 +303,12 @@ public class FipiRussianParserServiceImpl implements FipiRussianParserService {
     //  Зеркалирование картинок
     // ─────────────────────────────────────────────
 
-    private void mirrorPageImages(WebDriver driver, List<FipiMathTaskDtoWrapper> tasks,
+    private void mirrorPageImages(WebDriver driver, List<FipiRussianTaskWrapper> tasks,
                                   Map<String, String> mirrorCache) {
         int ok = 0;
         int failed = 0;
 
-        for (FipiMathTaskDtoWrapper wrapper : tasks) {
+        for (FipiRussianTaskWrapper wrapper : tasks) {
             if (wrapper.isSharedTextBlock()) {
                 continue;
             }
@@ -333,8 +340,8 @@ public class FipiRussianParserServiceImpl implements FipiRussianParserService {
                 } else {
                     failed++;
                     if (image.getKind() == FipiImageKind.FIGURE) {
-                        log.error("FIPI-RUS: задание {} — КАРТИНКА не скачался ({}), " +
-                                "задание без него нечитабельно", task.getExternalId(), sourceUrl);
+                        log.error("FIPI-RUS: задание {} — КАРТИНКА не скачалась ({}), " +
+                                "задание без неё нечитабельно", task.getExternalId(), sourceUrl);
                     }
                 }
             }
@@ -463,9 +470,9 @@ public class FipiRussianParserServiceImpl implements FipiRussianParserService {
     //  Jsoup: разбор снятого HTML (офлайн, без браузера)
     // ─────────────────────────────────────────────
 
-    private List<FipiMathTaskDtoWrapper> parsePageHtml(String html, Map<String, long[]> imageDims,
+    private List<FipiRussianTaskWrapper> parsePageHtml(String html, Map<String, long[]> imageDims,
                                                        FipiLoadRequestDto request, String pendingSharedText) {
-        List<FipiMathTaskDtoWrapper> wrappers = new ArrayList<>();
+        List<FipiRussianTaskWrapper> wrappers = new ArrayList<>();
 
         Document doc = Jsoup.parse(html, FIPI_BASE_URL);
         Elements blocks = doc.select("div.qblock");
@@ -483,7 +490,7 @@ public class FipiRussianParserServiceImpl implements FipiRussianParserService {
                     currentSharedText = normalizeBlock(sharedText);
                     log.info("FIPI-RUS: захвачен общий текст, длина={}", currentSharedText.length());
                 }
-                wrappers.add(FipiMathTaskDtoWrapper.sharedText(currentSharedText));
+                wrappers.add(FipiRussianTaskWrapper.sharedText(currentSharedText));
                 continue;
             }
 
@@ -497,7 +504,7 @@ public class FipiRussianParserServiceImpl implements FipiRussianParserService {
             try {
                 FipiMathTaskDto dto = parseTaskBlock(doc, block, externalId, imageDims, request);
                 if (dto != null) {
-                    wrappers.add(FipiMathTaskDtoWrapper.task(dto, currentSharedText));
+                    wrappers.add(FipiRussianTaskWrapper.task(dto, currentSharedText));
                 }
             } catch (Exception e) {
                 log.error("FIPI-RUS: ошибка разбора блока {}: {}", externalId, e.getMessage(), e);
@@ -574,20 +581,25 @@ public class FipiRussianParserServiceImpl implements FipiRussianParserService {
 
         String contentHtml = htmlClone.html();
 
-        // ── Текстовая версия (для ИИ): передаем текст, выкидываем мусорный HTML ──
+        // ── Текстовая версия (для ИИ): передаем текст с сохранением структуры ──
         Element textClone = htmlClone.clone();
 
-        // Убираем теги форматирования, оставляя их содержимое
-        textClone.select("p, span, div, br, font").unwrap();
+        // Конвертируем sup/sub в ^ и _ для читаемости (как в математическом парсере)
+        textClone.select("sup").prepend("^");
+        textClone.select("sub").prepend("_");
 
-        // Заменяем картинки на маркеры
+        // Убираем теги форматирования, оставляя их содержимое
+        textClone.select("p, span, div, font").unwrap();
+        textClone.select("br").append("\n");
+
+        // Заменяем картинки на маркеры [РИС N]
         int imgNum = 0;
         for (Element img : textClone.select("img")) {
             imgNum++;
             img.replaceWith(new TextNode(" [РИС " + imgNum + "] "));
         }
 
-        // Собираем строку для ИИ и сжимаем пробелы
+        // Собираем строку для ИИ и нормализуем пробелы
         String formulation = textClone.html()
                 .replaceAll("&nbsp;", " ")
                 .replaceAll("\\s+", " ")
@@ -732,34 +744,42 @@ public class FipiRussianParserServiceImpl implements FipiRussianParserService {
     }
 
     /**
-     * Временная обёртка для передачи общего текста вместе с заданием.
-     * Будет удалена после рефакторинга DTO.
+     * Обёртка для передачи общего текста вместе с заданием.
+     * Аналогично FipiMathTaskDtoWrapper из математического парсера.
      */
-    private static class FipiMathTaskDtoWrapper {
+    private static class FipiRussianTaskWrapper {
         private final FipiMathTaskDto taskDto;
-        private final String sharedText;
+        private String sharedText;  // mutable для обновления при парсинге
         private final boolean isSharedTextBlock;
 
-        private FipiMathTaskDtoWrapper(FipiMathTaskDto taskDto, String sharedText, boolean isSharedTextBlock) {
+        private FipiRussianTaskWrapper(FipiMathTaskDto taskDto, String sharedText, boolean isSharedTextBlock) {
             this.taskDto = taskDto;
             this.sharedText = sharedText;
             this.isSharedTextBlock = isSharedTextBlock;
         }
 
-        static FipiMathTaskDtoWrapper sharedText(String text) {
-            return new FipiMathTaskDtoWrapper(null, text, true);
+        static FipiRussianTaskWrapper sharedText(String text) {
+            return new FipiRussianTaskWrapper(null, text, true);
         }
 
-        static FipiMathTaskDtoWrapper task(FipiMathTaskDto dto, String sharedText) {
-            return new FipiMathTaskDtoWrapper(dto, sharedText, false);
+        static FipiRussianTaskWrapper task(FipiMathTaskDto dto, String sharedText) {
+            return new FipiRussianTaskWrapper(dto, sharedText, false);
         }
 
         FipiMathTaskDto getTaskDto() {
             return taskDto;
         }
 
+        String getExternalId() {
+            return taskDto != null ? taskDto.getExternalId() : null;
+        }
+
         String getSharedText() {
             return sharedText;
+        }
+
+        void setSharedText(String sharedText) {
+            this.sharedText = sharedText;
         }
 
         boolean isSharedTextBlock() {
