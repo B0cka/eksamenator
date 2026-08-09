@@ -13,6 +13,7 @@ public class BatchMapper {
                 .formulation(taskDto.getFormulation())
                 .questions(taskDto.getQuestions())
                 .externalId(taskDto.getExternalId())
+                .subject(taskDto.getSubject())
                 .taskType(taskDto.getTaskType())
                 .build();
     }

@@ -11,6 +11,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 
 @RestController
 @RequestMapping("/api/admin")
@@ -47,5 +48,6 @@ public class AdminController {
         int imported = taskImportService.importTasksFromJson(tasks);
         return ResponseEntity.ok("Импортировано задач: " + imported);
     }
+
 
 }

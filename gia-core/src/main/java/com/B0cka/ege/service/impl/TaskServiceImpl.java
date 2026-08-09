@@ -31,10 +31,10 @@ import java.util.stream.Collectors;
 public class TaskServiceImpl implements TaskService {
 
     private final TaskRepository taskRepository;
-    private final SolvedTaskRepository solvedTaskRepository;
     private final UserProgressCache userCache;
     private final UserRepository userRepository;
     private final TaskIdCache taskIdCache;
+    private final TaskHistoryService taskHistoryService;
 
     @TrackEvent(
             value = AppEventType.TASK_BATCH_REQUEST,
@@ -77,7 +77,7 @@ public class TaskServiceImpl implements TaskService {
         List<Long> selectedIds = new ArrayList<>(availableIds.subList(0, limit));
 
         userCache.addSolvedToCache(userId, selectedIds, grade, subject);
-        saveHistoryAsync(userId, selectedIds,grade, subject);
+        taskHistoryService.saveIssuedTasksAsync(userId, selectedIds, grade, subject);
 
         List<TaskEntity> tasks = taskRepository.findAllById(selectedIds);
 
@@ -116,28 +116,6 @@ public class TaskServiceImpl implements TaskService {
         return tasks.stream()
                 .map(TaskDtoMapper::fromEntity)
                 .collect(Collectors.toList());
-    }
-
-    @Async
-    public void saveHistoryAsync(String userId, List<Long> taskIds, Long grade, String subject) {
-        try {
-            List<TaskEntity> tasks = taskRepository.findAllById(taskIds);
-
-            List<SolvedTaskEntity> entities = tasks.stream()
-                    .map(task -> SolvedTaskEntity.builder()
-                            .userId(userId)
-                            .taskId(task.getId())
-                            .externalId(task.getExternalId())
-                            .myself(false)
-                            .correct(null)
-                            .answeredAt(java.time.LocalDateTime.now())
-                            .build())
-                    .toList();
-
-            solvedTaskRepository.saveAll(entities);
-        } catch (Exception e) {
-            log.error("Ошибка при сохранении истории для юзера {}: {}", userId, e.getMessage(), e);
-        }
     }
 
     @TrackEvent(
