@@ -9,6 +9,7 @@ import com.B0cka.ege.ex.NotFoundException;
 import com.B0cka.ege.repository.SolvedTaskRepository;
 import com.B0cka.ege.repository.TaskRepository;
 import com.B0cka.ege.repository.UserRepository;
+import com.B0cka.ege.service.impl.TaskHistoryService;
 import com.B0cka.ege.service.impl.TaskServiceImpl;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -46,6 +47,8 @@ class TaskServiceImplTest {
     private UserRepository userRepository;
     @Mock
     private TaskIdCache taskIdCache;
+    @Mock
+    private TaskHistoryService taskHistoryService;
 
     @InjectMocks
     private TaskServiceImpl taskService;
@@ -298,49 +301,27 @@ class TaskServiceImplTest {
                 .hasMessageContaining("Такого задания нет");
     }
 
-    // ============= saveHistoryAsync =============
-
     @Test
-    @DisplayName("saveHistoryAsync: сохраняет SolvedTaskEntity с myself=false и correct=null")
-    void saveHistoryAsync_savesCorrectEntities() {
-        List<Long> taskIds = List.of(1L, 2L, 3L);
+    @DisplayName("BUG FIX: taskHistoryService вызывается через инжектированный бин (НЕ self-invocation)")
+    void generateUniqueVariant_callsTaskHistoryService_NOT_self() {
+        UserEntity user = UserEntity.builder().externalId(USER_ID).build();
+        when(userRepository.findByExternalId(USER_ID)).thenReturn(Optional.of(user));
+
+        Set<Long> allIds = Set.of(1L, 2L, 3L);
+        when(taskIdCache.getIdsByTypeAndGradeAndSubject(TYPE, GRADE, SUBJECT)).thenReturn(allIds);
+        when(userCache.getSolvedIds(USER_ID, GRADE, SUBJECT)).thenReturn(Collections.emptySet());
+
         TaskEntity t1 = buildTaskEntity(1L, "ext-1");
         TaskEntity t2 = buildTaskEntity(2L, "ext-2");
-        TaskEntity t3 = buildTaskEntity(3L, "ext-3");
-        when(taskRepository.findAllById(taskIds)).thenReturn(List.of(t1, t2, t3));
+        when(taskRepository.findAllById(anyList())).thenReturn(List.of(t1, t2));
 
-        // Вызываем напрямую (без @Async в unit-тесте)
-        taskService.saveHistoryAsync(USER_ID, taskIds, GRADE, SUBJECT);
+        // Act
+        taskService.generateUniqueVariantByGradeAndTypeAndSubject(GRADE, TYPE, 2, SUBJECT);
 
-        @SuppressWarnings("unchecked")
-        ArgumentCaptor<List<com.B0cka.ege.entity.SolvedTaskEntity>> captor =
-                ArgumentCaptor.forClass(List.class);
-        verify(solvedTaskRepository).saveAll(captor.capture());
-
-        List<com.B0cka.ege.entity.SolvedTaskEntity> saved = captor.getValue();
-        assertThat(saved).hasSize(3);
-        for (com.B0cka.ege.entity.SolvedTaskEntity entity : saved) {
-            assertThat(entity.getUserId()).isEqualTo(USER_ID);
-            assertThat(entity.isMyself()).isFalse(); // ← важно!
-            assertThat(entity.getCorrect()).isNull(); // ← важно!
-            assertThat(entity.getAnsweredAt()).isNotNull();
-        }
+        // Assert — КЛЮЧЕВАЯ ПРОВЕРКА
+        verify(taskHistoryService, times(1))
+                .saveIssuedTasksAsync(eq(USER_ID), anyList(), eq(GRADE), eq(SUBJECT));
     }
-
-    @Test
-    @DisplayName("saveHistoryAsync: при exception не падает, а логирует")
-    void saveHistoryAsync_exceptionHandled() {
-        List<Long> taskIds = List.of(1L);
-        when(taskRepository.findAllById(taskIds)).thenThrow(new RuntimeException("DB error"));
-
-        // Не должно выбрасывать исключение
-        assertThatCode(() -> taskService.saveHistoryAsync(USER_ID, taskIds, GRADE, SUBJECT))
-                .doesNotThrowAnyException();
-
-        verify(solvedTaskRepository, never()).saveAll(anyList());
-    }
-
-    // ============= Helpers =============
 
     private TaskEntity buildTaskEntity(Long id, String externalId) {
         return TaskEntity.builder()
