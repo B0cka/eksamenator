@@ -1,39 +1,53 @@
-# Compiled and build artifacts
-*.class
-*.o
-*.obj
-*.out
-build/
+```
+# Java/Maven build artifacts
 target/
+*.class
+*.jar
+*.war
+*.ear
 
-# Dependencies
-node_modules/
-venv/
-.venv/
+# Maven
+.mvn/
+mvn/
+mvnw
+mvnw.cmd
+
+# IDE files
+.idea/
+.vscode/
+*.iml
+*.ipr
+*.iws
+
+# Compiled Python files
 __pycache__/
-.mypy_cache/
-.pytest_cache/
-.gradle/
+*.pyc
+*.pyo
+*.pyd
 
-# Logs and temp files
-*.log
-*.tmp
-*.swp
+# Distribution / packaging
+.dist/
+.build/
+.eggs/
+*.egg-info/
+.installed.cfg
+*.egg
 
-# Environment
+# Environment variables
 .env
 .env.local
-*.env.*
+.env.*
+!.env.example
 
-# Editors
-.vscode/
-.idea/
+# Logs
+*.log
 
-# OS specific
+# OS generated files
 .DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
 Thumbs.db
-
-# Coverage
-coverage/
-htmlcov/
-.coverage
+```

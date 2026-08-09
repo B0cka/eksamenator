@@ -111,22 +111,27 @@ public class FipiRussianParserServiceImpl implements FipiRussianParserService {
             driver.get(targetUrl);
             wait.until(ExpectedConditions.presenceOfElementLocated(By.id("questions_container")));
 
+            // Мотаем до стартовой страницы
             int currentPage = 1;
-            while (currentPage < startPage) {
-                if (!goToPage(driver, currentPage + 1)) {
-                    log.warn("FIPI-RUS: не удалось домотать до страницы {}, остановились на {}",
-                            startPage, currentPage);
-                    return buildResult(result);
+            if (startPage > 1) {
+                log.info("FIPI-RUS: переход со страницы 1 на страницу {}", startPage);
+                while (currentPage < startPage) {
+                    if (!goToPage(driver, currentPage + 1)) {
+                        log.warn("FIPI-RUS: не удалось перейти на страницу {}, остановились на {}",
+                                currentPage + 1, currentPage);
+                        return buildResult(result);
+                    }
+                    currentPage++;
+                    log.debug("FIPI-RUS: успешно перешли на страницу {}", currentPage);
                 }
-                currentPage++;
             }
 
-            // Накопленный общий текст для чтения (относится ко всем последующим заданиям直到 следующего текста)
+            // Накопленный общий текст для чтения
             String pendingSharedText = null;
 
             int parsedPages = 0;
             while (parsedPages < maxPages) {
-                log.info("FIPI-RUS: страница {}", currentPage);
+                log.info("FIPI-RUS: обработка страницы {} (всего лимит {})", currentPage, maxPages);
                 long startTime = System.currentTimeMillis();
 
                 String pageHtml = grabQuestionsHtml(driver, wait);
@@ -522,12 +527,22 @@ public class FipiRussianParserServiceImpl implements FipiRussianParserService {
         // Убираем служебные элементы
         Element clone = cell.clone();
         clone.select("div.hint, script, style, noscript").remove();
+        
+        // Сохраняем структуру: абзацы, списки, переносы строк
+        clone.select("p").append("\n\n");
+        clone.select("br").append("\n");
+        clone.select("li").append("\n");
+        clone.select("div.left_margin").prepend("\n").append("\n");
+        
+        // Конвертируем sup/sub для читаемости
+        clone.select("sup").prepend("^");
+        clone.select("sub").prepend("_");
 
-        // Собираем текст с сохранением структуры
+        // Собираем текст, сохраняя переносы строк
         String text = clone.text()
                 .replaceAll("(?i)Прочитайте\\s+текст\\s+и\\s+выполните\\s+задания\\.?\\s*", "")
                 .replaceAll("(?i)Свернуть|Развернуть|Показать|Скрыть", "")
-                .replaceAll("\\s+", " ")
+                .replaceAll("\\n{3,}", "\n\n")  // Не больше 2 переносов подряд
                 .trim();
 
         return text.isBlank() ? null : text;
@@ -584,14 +599,19 @@ public class FipiRussianParserServiceImpl implements FipiRussianParserService {
         // ── Текстовая версия (для ИИ): передаем текст с сохранением структуры ──
         Element textClone = htmlClone.clone();
 
+        // Сохраняем структуру абзацев и переносов
+        textClone.select("p").append("\n\n");
+        textClone.select("br").append("\n");
+        textClone.select("li").append("\n");
+        textClone.select("div.left_margin").prepend("\n").append("\n");
+        
         // Конвертируем sup/sub в ^ и _ для читаемости (как в математическом парсере)
         textClone.select("sup").prepend("^");
         textClone.select("sub").prepend("_");
 
         // Убираем теги форматирования, оставляя их содержимое
-        textClone.select("p, span, div, font").unwrap();
-        textClone.select("br").append("\n");
-
+        textClone.select("span, font").unwrap();
+        
         // Заменяем картинки на маркеры [РИС N]
         int imgNum = 0;
         for (Element img : textClone.select("img")) {
@@ -599,10 +619,11 @@ public class FipiRussianParserServiceImpl implements FipiRussianParserService {
             img.replaceWith(new TextNode(" [РИС " + imgNum + "] "));
         }
 
-        // Собираем строку для ИИ и нормализуем пробелы
-        String formulation = textClone.html()
+        // Собираем строку для ИИ и нормализуем пробелы, но сохраняем переносы
+        String formulation = textClone.text()
                 .replaceAll("&nbsp;", " ")
-                .replaceAll("\\s+", " ")
+                .replaceAll("[ \\t]+", " ")
+                .replaceAll("\\n{3,}", "\n\n")
                 .trim();
 
         if (formulation.isBlank() && images.isEmpty()) {
