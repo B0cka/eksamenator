@@ -219,16 +219,29 @@ public class FipiAnswerCheckServiceImpl implements FipiAnswerCheckService {
         // ── 1. Открываем страницу ──
         driver.switchTo().defaultContent();
         
-        // Проверяем, на той ли мы странице
+        // Всегда переходим на нужную страницу для предмета
         String currentUrl = driver.getCurrentUrl();
-        if (currentUrl == null || !currentUrl.contains("proj=")) {
+        boolean needNavigate = true;
+        
+        if (currentUrl != null && currentUrl.contains("proj=")) {
+            // Извлекаем proj из текущего URL и сравниваем
+            if (fipiUrl != null && !fipiUrl.isEmpty()) {
+                String currentProj = extractProj(currentUrl);
+                String targetProj = extractProj(fipiUrl);
+                if (currentProj != null && currentProj.equals(targetProj)) {
+                    needNavigate = false;
+                }
+            }
+        }
+        
+        if (needNavigate) {
             log.info("📄 Переходим на страницу: {}", fipiUrl);
             driver.get(fipiUrl);
-            sleep(2000);
+            sleep(2500);
         } else {
-            log.info("📄 Уже на странице FIPI, обновляем для чистоты состояния");
+            log.info("📄 Уже на правильной странице, обновляем для чистоты состояния");
             driver.navigate().refresh();
-            sleep(1500);
+            sleep(2000);
         }
 
         // ── 2. Разворачиваем фильтры ──
@@ -266,7 +279,7 @@ public class FipiAnswerCheckServiceImpl implements FipiAnswerCheckService {
 
         log.info("🚀 Отправили запрос с qid={}", externalId);
 
-        sleep(2000);
+        sleep(2500);
 
         // ── 4. Переходим в iframe ──
         try {
@@ -285,10 +298,12 @@ public class FipiAnswerCheckServiceImpl implements FipiAnswerCheckService {
         String formId = "checkform" + externalId;
 
         try {
-            wait.until(ExpectedConditions.presenceOfElementLocated(By.id(blockId)));
+            // Увеличиваем таймаут ожидания задания
+            new WebDriverWait(driver, Duration.ofSeconds(20))
+                    .until(ExpectedConditions.presenceOfElementLocated(By.id(blockId)));
             log.info("✅ Загружено задание #{}", blockId);
         } catch (TimeoutException e) {
-            log.error("❌ Задание {} не загрузилось", externalId);
+            log.error("❌ Задание {} не загрузилось за 20 секунд", externalId);
             return false;
         }
 
@@ -522,6 +537,30 @@ public class FipiAnswerCheckServiceImpl implements FipiAnswerCheckService {
 
         log.warn("⚠️ Неоднозначный статус '{}' для {}", newStatus, externalId);
         return false;
+    }
+
+    /**
+     * Извлекает значение proj из URL
+     */
+    private String extractProj(String url) {
+        if (url == null || url.isEmpty()) {
+            return null;
+        }
+        try {
+            int projIndex = url.indexOf("proj=");
+            if (projIndex == -1) {
+                return null;
+            }
+            String afterProj = url.substring(projIndex + 5);
+            int endIndex = afterProj.indexOf('&');
+            if (endIndex == -1) {
+                return afterProj.trim();
+            }
+            return afterProj.substring(0, endIndex).trim();
+        } catch (Exception e) {
+            log.warn("⚠️ Не удалось извлечь proj из URL: {}", e.getMessage());
+            return null;
+        }
     }
 
     /**
