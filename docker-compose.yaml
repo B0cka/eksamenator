@@ -30,9 +30,9 @@ services:
       retries: 5
 
   mail:
-    build:
-      context: .
-      dockerfile: Dockerfile.mail
+#    build:
+#      context: .
+#      dockerfile: Dockerfile.mail
     image: b0cka/ege-mail-service:${MAIL_VERSION:-0.7}
     container_name: ege-mail-service
     restart: always
@@ -77,9 +77,9 @@ services:
 #      - "9999:9999"
 
   app:
-    build:
-      context: .
-      dockerfile: Dockerfile.backend
+#    build:
+#      context: .
+#      dockerfile: Dockerfile.backend
     image: b0cka/ege-backend-security:${BACKEND_VERSION:-0.21}
     container_name: ege-backend
     restart: always

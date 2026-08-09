@@ -13,8 +13,8 @@
         <module>common</module>
         <module>gia-core</module>
         <module>SMTP_Service</module>
-        <module>parser-service</module>
         <module>solver</module>
+        <module>parser-service</module>
 
     </modules>
 

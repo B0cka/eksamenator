@@ -88,13 +88,13 @@ public interface TaskRepository extends JpaRepository<TaskEntity, Long> {
             Pageable pageable);
 
     @Query("""
-SELECT t FROM TaskEntity t
-WHERE (t.answer IS NOT NULL AND t.answer <> '')
-AND (:subject IS NULL OR t.subject = :subject)
-AND (:grade IS NULL OR t.grade = :grade)
-AND (:source IS NULL OR t.source = :source)
-ORDER BY t.id
-""")
+    SELECT DISTINCT t FROM TaskEntity t
+    LEFT JOIN FETCH t.images
+    WHERE (:subject IS NULL OR t.subject = :subject)
+      AND (:grade IS NULL OR t.grade = :grade)
+      AND (:source IS NULL OR t.source = :source)
+      AND t.answer IS NOT NULL AND TRIM(t.answer) <> ''
+    """)
     Page<TaskEntity> findSolvedTasks(
             @Param("subject") String subject,
             @Param("grade") Long grade,
