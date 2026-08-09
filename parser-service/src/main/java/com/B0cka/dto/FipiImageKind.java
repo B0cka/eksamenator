@@ -1,4 +1,4 @@
-package com.B0cka.common.dto;
+package com.B0cka.dto;
 public enum FipiImageKind {
 
     /** Мелкая строчная картинка — формула внутри текста */

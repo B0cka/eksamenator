@@ -6,6 +6,6 @@ import com.B0cka.common.dto.AnswerCheckedDto;
 import java.util.List;
 
 public interface FipiAnswerCheckService {
-    List<AnswerCheckedDto> check(List<AnswerCheckDto> answerCheckDtos, String subject);
+    List<AnswerCheckedDto> check(List<AnswerCheckDto> answerCheckDtos);
 
 }

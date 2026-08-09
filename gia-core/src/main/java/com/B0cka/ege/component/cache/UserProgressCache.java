@@ -48,8 +48,8 @@ public class UserProgressCache {
     public void clearSolved(String userId, Long grade, String subject) {
         log.info("Сбрасываю кэш решённых задач для пользователя {}, grade={}, subject={}", userId, grade, subject);
 
-        solvedTaskRepository.deleteIssuedTasksByUserIdAndGradeAndSubject(userId, grade, subject);
         redisTemplate.delete(getUserKey(userId, grade, subject));
+        solvedTaskRepository.deleteIssuedTasksByUserIdAndGradeAndSubject(userId, grade, subject);
     }
 
     private String getUserKey(String userId, Long grade, String subject) {

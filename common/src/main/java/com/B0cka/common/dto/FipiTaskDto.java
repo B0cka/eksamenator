@@ -2,8 +2,6 @@ package com.B0cka.common.dto;
 
 import lombok.*;
 
-import java.util.List;
-
 @Getter
 @Setter
 @NoArgsConstructor
@@ -20,7 +18,4 @@ public class FipiTaskDto {
     private String taskType;
     private String solutionHtml;
     private String source;
-    private List<FipiImageDto> images;
-    private String questionHtml;
-    private FipiAnswerType answerType;
 }

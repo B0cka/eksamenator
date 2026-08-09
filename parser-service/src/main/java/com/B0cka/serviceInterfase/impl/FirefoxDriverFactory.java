@@ -2,7 +2,6 @@ package com.B0cka.serviceInterfase.impl;
 
 import io.github.bonigarcia.wdm.WebDriverManager;
 import lombok.extern.slf4j.Slf4j;
-import org.openqa.selenium.PageLoadStrategy;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.firefox.FirefoxDriver;
 import org.openqa.selenium.firefox.FirefoxOptions;
@@ -29,7 +28,6 @@ public class FirefoxDriverFactory {
             options.addArguments("-headless");
             options.addArguments("-width=1920");
             options.addArguments("-height=1080");
-            options.setPageLoadStrategy(PageLoadStrategy.EAGER);
         }
 
         options.addPreference("dom.webdriver.enabled", false);

@@ -1,7 +1,6 @@
 package com.B0cka.ege.repository;
 
 import com.B0cka.ege.entity.SolvedTaskEntity;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -27,7 +26,6 @@ public interface SolvedTaskRepository extends JpaRepository<SolvedTaskEntity, Lo
                                                           @Param("grade") Long grade,
                                                           @Param("subject") String subject);
 
-    @Transactional
     @Modifying
     @Query("""
         delete from SolvedTaskEntity s

@@ -104,7 +104,6 @@ services:
       SITE_PATH: ${SITE_PATH}
       FRONTEND_SITE_PATH: ${FRONTEND_SITE_PATH}
       PARSER_SERVICE_PATH: http://parser:8082
-      SPRINGDOC_SWAGGERUI_ENABLED: true
       PARSER_SERVICE_PATH_CONTROLLER_EGE: /parser/ege/rus/resh
       PARSER_SERVICE_PATH_CONTROLLER_OGE: /parser/oge/rus/resh
       FIPI_TASK_EGE_PARSER_LINK: http://parser:8082/parser/fipi/load
