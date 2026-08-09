@@ -25,8 +25,7 @@ public class FipiAnswerCheckServiceImpl implements FipiAnswerCheckService {
 
     private final FipiParserProperties fipiParserProperties;
 
-    private static final long DELAY_MS = 800;
-    private static final long PAGE_LOAD_DELAY_MS = 2000;
+    private static final long DELAY_MS = 500;
 
     private final FirefoxDriverFactory driverFactory;
 
@@ -53,8 +52,7 @@ public class FipiAnswerCheckServiceImpl implements FipiAnswerCheckService {
 
     private void startBrowser() {
         driver = driverFactory.create();
-        wait = new WebDriverWait(driver, Duration.ofSeconds(30));
-        
+        wait = new WebDriverWait(driver, Duration.ofSeconds(20));
         log.info("🌐 Firefox запущен");
     }
 
@@ -76,7 +74,6 @@ public class FipiAnswerCheckServiceImpl implements FipiAnswerCheckService {
         quitBrowser();
 
         try {
-            Thread.sleep(1000);
             startBrowser();
             log.info("✅ Браузер перезапущен");
             return true;
@@ -117,8 +114,7 @@ public class FipiAnswerCheckServiceImpl implements FipiAnswerCheckService {
                 results.add(result);
 
                 log.info(
-                        "✓ FIPI-{}: {} -> {}",
-                        subject.toUpperCase(),
+                        "✓ FIPI: {} -> {}",
                         dto.getExternalId(),
                         result.isRight() ? "ВЕРНО" : "НЕВЕРНО"
                 );
@@ -133,7 +129,7 @@ public class FipiAnswerCheckServiceImpl implements FipiAnswerCheckService {
     }
 
     private AnswerCheckedDto checkWithRetry(AnswerCheckDto dto, String subject) {
-        int maxAttempts = 3;
+        int maxAttempts = 2;
 
         for (int attempt = 1; attempt <= maxAttempts; attempt++) {
             try {
@@ -145,10 +141,6 @@ public class FipiAnswerCheckServiceImpl implements FipiAnswerCheckService {
                 }
 
                 String fipiUrl = fipiParserProperties.getLinks().get(subject);
-                if (fipiUrl == null || fipiUrl.isBlank()) {
-                    log.error("❌ URL для предмета {} не найден", subject);
-                    break;
-                }
 
                 boolean ok = doCheck(dto.getExternalId(), dto.getAnswer(), fipiUrl);
 
@@ -176,8 +168,7 @@ public class FipiAnswerCheckServiceImpl implements FipiAnswerCheckService {
                         dto.getExternalId(),
                         attempt,
                         maxAttempts,
-                        e.getMessage(),
-                        e
+                        e.getMessage()
                 );
 
                 if (attempt >= maxAttempts) {
@@ -203,29 +194,17 @@ public class FipiAnswerCheckServiceImpl implements FipiAnswerCheckService {
         // ── 1. Открываем страницу ──
         driver.switchTo().defaultContent();
         driver.get(fipiUrl);
-        
-        // Ждем загрузки страницы
-        sleep(1500);
 
         // ── 2. Разворачиваем фильтры ──
         try {
-            WebElement filtersToggle = wait.until(ExpectedConditions.elementToBeClickable(By.cssSelector(".filters-toggle, .filter-toggle, [onclick*='toggleFilters']")));
-            js.executeScript("arguments[0].click();", filtersToggle);
-            sleep(300);
-        } catch (Exception e) {
-            log.debug("Фильтры уже открыты или не найдены: {}", e.getMessage());
+            js.executeScript("if (typeof toggleFilters === 'function') toggleFilters();");
+        } catch (Exception ignored) {
         }
 
-        sleep(500);
+        sleep(300);
 
         // ── 3. Сабмитим filters_request с qid ──
-        WebElement filterForm;
-        try {
-            filterForm = wait.until(ExpectedConditions.presenceOfElementLocated(By.id("filters_request")));
-        } catch (TimeoutException e) {
-            log.error("❌ Форма filters_request не найдена");
-            return false;
-        }
+        wait.until(ExpectedConditions.presenceOfElementLocated(By.id("filters_request")));
 
         js.executeScript(
                 "var requestForm = document.getElementById('filters_request');" +
@@ -243,17 +222,12 @@ public class FipiAnswerCheckServiceImpl implements FipiAnswerCheckService {
 
         log.info("🚀 Отправили запрос с qid={}", externalId);
 
-        sleep(2500);
+        sleep(2000);
 
         // ── 4. Переходим в iframe ──
-        try {
-            wait.until(ExpectedConditions.frameToBeAvailableAndSwitchToIt(
-                    By.id("questions_container")
-            ));
-        } catch (TimeoutException e) {
-            log.error("❌ iframe questions_container не найден");
-            return false;
-        }
+        wait.until(ExpectedConditions.frameToBeAvailableAndSwitchToIt(
+                By.id("questions_container")
+        ));
 
         // ── 5. Ждём блок задания ──
         String blockId = "q" + externalId;
