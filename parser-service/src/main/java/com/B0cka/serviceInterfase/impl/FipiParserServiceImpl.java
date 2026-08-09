@@ -1,9 +1,10 @@
 package com.B0cka.serviceInterfase.impl;
 
+import com.B0cka.common.dto.FipiImageDto;
+import com.B0cka.common.dto.FipiImageKind;
 import com.B0cka.common.dto.FipiLoadRequestDto;
 import com.B0cka.common.dto.FipiTaskDto;
 import com.B0cka.serviceInterfase.FipiParserService;
-import io.github.bonigarcia.wdm.WebDriverManager;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.openqa.selenium.*;
@@ -46,7 +47,9 @@ public class FipiParserServiceImpl implements FipiParserService {
                 ? 3
                 : request.getMaxPages();
 
-        WebDriverManager.chromedriver().setup();
+        int startPage = (request.getStartPage() == null || request.getStartPage() < 1)
+                ? 1
+                : request.getStartPage();
 
         WebDriver driver = driverFactory.create();
         WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(20));
@@ -55,17 +58,26 @@ public class FipiParserServiceImpl implements FipiParserService {
             driver.get(targetUrl);
             wait.until(ExpectedConditions.presenceOfElementLocated(By.id("questions_container")));
 
+            // Мотаем до startPage
             int currentPage = 1;
-            boolean hasNextPage = true;
+            while (currentPage < startPage) {
+                if (!goToPage(driver, currentPage + 1, wait)) {
+                    log.warn("FIPI-RUS: не удалось домотать до страницы {}, остановились на {}",
+                            startPage, currentPage);
+                    return result;
+                }
+                currentPage++;
+            }
 
-            while (hasNextPage && currentPage <= maxPages) {
-                log.info("FIPI: страница {}", currentPage);
+            int parsedPages = 0;
+            while (parsedPages < maxPages) {
+                log.info("FIPI-RUS: страница {}", currentPage);
                 long startTime = System.currentTimeMillis();
 
                 switchToQuestionsContext(driver, wait);
 
                 List<WebElement> blocks = driver.findElements(By.className("qblock"));
-                log.info("FIPI: найдено блоков на странице {}: {}", currentPage, blocks.size());
+                log.info("FIPI-RUS: найдено блоков на странице {}: {}", currentPage, blocks.size());
 
                 String pendingSharedText = null;
 
@@ -88,7 +100,7 @@ public class FipiParserServiceImpl implements FipiParserService {
 
                                 if (!sharedText.isBlank()) {
                                     pendingSharedText = normalizeBlock(sharedText);
-                                    log.info("FIPI shared context captured, length={}",
+                                    log.info("FIPI-RUS shared context captured, length={}",
                                             pendingSharedText.length());
                                 }
                             }
@@ -99,7 +111,7 @@ public class FipiParserServiceImpl implements FipiParserService {
                         ParsedFipiTask parsed = parseFipiTask(block);
 
                         if (parsed.externalId() == null || parsed.externalId().isBlank()) {
-                            log.warn("FIPI SKIP (no externalId)");
+                            log.warn("FIPI-RUS SKIP (no externalId)");
                             continue;
                         }
 
@@ -117,7 +129,7 @@ public class FipiParserServiceImpl implements FipiParserService {
                             // formulation = то что в самом задании (без общего текста)
                             finalFormulation = parsed.formulation();
                             // НЕ сбрасываем pendingSharedText — следующие задания тоже используют тот же текст
-                            log.info("FIPI: задание с номером '{}', прикрепляем общий текст", hintText);
+                            log.info("FIPI-RUS: задание с номером '{}', прикрепляем общий текст", hintText);
 
                         } else if (pendingSharedText != null) {
                             // Старая логика для обычных блоков
@@ -128,6 +140,12 @@ public class FipiParserServiceImpl implements FipiParserService {
                             }
                             pendingSharedText = null;
                         }
+
+                        // Extract questionHtml before leaving iframe
+                        String questionHtml = block.getAttribute("outerHTML");
+
+                        // Extract images from this block
+                        List<FipiImageDto> images = extractImagesFromBlock(block, externalId);
 
                         FipiTaskDto dto = FipiTaskDto.builder()
                                 .grade(request.getGrade())
@@ -140,46 +158,37 @@ public class FipiParserServiceImpl implements FipiParserService {
                                 .taskType("FIPI")
                                 .solutionHtml(null)
                                 .source("FIPI")
+                                .questionHtml(questionHtml)
+                                .images(images)
                                 .build();
 
                         result.add(dto);
 
                     } catch (Exception e) {
-                        log.error("Ошибка при чтении блока FIPI HTML: {}", e.getMessage(), e);
+                        log.error("Ошибка при чтении блока FIPI-RUS HTML: {}", e.getMessage(), e);
                     }
                 }
 
                 long duration = (System.currentTimeMillis() - startTime) / 1000;
-                log.info("FIPI: страница {} обработана за {} сек.", currentPage, duration);
+                log.info("FIPI-RUS: страница {} обработана за {} сек.", currentPage, duration);
 
                 driver.switchTo().defaultContent();
 
-                int nextPage = currentPage + 1;
-                String xpath = "//li[contains(@class, 'button') and @p='" + nextPage + "']";
-                List<WebElement> buttons = driver.findElements(By.xpath(xpath));
-
-                if (buttons.isEmpty()) {
-                    log.info("FIPI: кнопка {} не найдена, парсинг завершён", nextPage);
-                    hasNextPage = false;
+                parsedPages++;
+                if (parsedPages >= maxPages) {
+                    log.info("FIPI-RUS: достигнут лимит страниц {}", maxPages);
                     break;
                 }
 
-                WebElement nextButton = buttons.get(0);
-                ((JavascriptExecutor) driver)
-                        .executeScript("arguments[0].scrollIntoView({block: 'center'});", nextButton);
-                ((JavascriptExecutor) driver)
-                        .executeScript("arguments[0].click();", nextButton);
-
-                Thread.sleep(2000);
+                if (!goToPage(driver, currentPage + 1, wait)) {
+                    log.info("FIPI-RUS: кнопка страницы {} не найдена, парсинг завершён", currentPage + 1);
+                    break;
+                }
                 currentPage++;
             }
 
-            if (currentPage > maxPages) {
-                log.info("FIPI: достигнут лимит страниц {}", maxPages);
-            }
-
         } catch (Exception e) {
-            log.error("Ошибка в процессе парсинга ФИПИ", e);
+            log.error("Ошибка в процессе парсинга ФИПИ-РУС", e);
         } finally {
             try {
                 driver.quit();
@@ -187,7 +196,7 @@ public class FipiParserServiceImpl implements FipiParserService {
             }
         }
 
-        log.info("FIPI: всего задач собрано {}", result.size());
+        log.info("FIPI-RUS: всего задач собрано {}", result.size());
         return result;
     }
 
