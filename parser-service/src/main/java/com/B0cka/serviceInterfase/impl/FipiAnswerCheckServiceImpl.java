@@ -52,8 +52,20 @@ public class FipiAnswerCheckServiceImpl implements FipiAnswerCheckService {
 
     private void startBrowser() {
         driver = driverFactory.create();
-        wait = new WebDriverWait(driver, Duration.ofSeconds(20));
+        wait = new WebDriverWait(driver, Duration.ofSeconds(30));
         log.info("🌐 Firefox запущен");
+        
+        // Переходим на страницу сразу после запуска для инициализации
+        String mathUrl = fipiParserProperties.getLinks().get("math");
+        if (mathUrl != null && !mathUrl.isEmpty()) {
+            try {
+                driver.get(mathUrl);
+                sleep(2000);
+                log.info("📄 Страница математики загружена для инициализации");
+            } catch (Exception e) {
+                log.warn("⚠️ Не удалось загрузить страницу при инициализации: {}", e.getMessage());
+            }
+        }
     }
 
     private void quitBrowser() {
@@ -76,6 +88,19 @@ public class FipiAnswerCheckServiceImpl implements FipiAnswerCheckService {
         try {
             startBrowser();
             log.info("✅ Браузер перезапущен");
+            
+            // После перезапуска также загружаем страницу
+            String mathUrl = fipiParserProperties.getLinks().get("math");
+            if (mathUrl != null && !mathUrl.isEmpty()) {
+                try {
+                    driver.get(mathUrl);
+                    sleep(2000);
+                    log.info("📄 Страница математики загружена после перезапуска");
+                } catch (Exception e) {
+                    log.warn("⚠️ Не удалось загрузить страницу после перезапуска: {}", e.getMessage());
+                }
+            }
+            
             return true;
         } catch (Exception e) {
             log.error("❌ Не удалось перезапустить браузер", e);
@@ -193,18 +218,37 @@ public class FipiAnswerCheckServiceImpl implements FipiAnswerCheckService {
 
         // ── 1. Открываем страницу ──
         driver.switchTo().defaultContent();
-        driver.get(fipiUrl);
+        
+        // Проверяем, на той ли мы странице
+        String currentUrl = driver.getCurrentUrl();
+        if (currentUrl == null || !currentUrl.contains("proj=")) {
+            log.info("📄 Переходим на страницу: {}", fipiUrl);
+            driver.get(fipiUrl);
+            sleep(2000);
+        } else {
+            log.info("📄 Уже на странице FIPI, обновляем для чистоты состояния");
+            driver.navigate().refresh();
+            sleep(1500);
+        }
 
         // ── 2. Разворачиваем фильтры ──
         try {
+            wait.until(ExpectedConditions.presenceOfElementLocated(By.id("filters_request")));
             js.executeScript("if (typeof toggleFilters === 'function') toggleFilters();");
-        } catch (Exception ignored) {
+        } catch (Exception e) {
+            log.warn("⚠️ Не удалось развернуть фильтры: {}", e.getMessage());
         }
 
-        sleep(300);
+        sleep(500);
 
         // ── 3. Сабмитим filters_request с qid ──
-        wait.until(ExpectedConditions.presenceOfElementLocated(By.id("filters_request")));
+        WebElement filtersForm;
+        try {
+            filtersForm = wait.until(ExpectedConditions.presenceOfElementLocated(By.id("filters_request")));
+        } catch (TimeoutException e) {
+            log.error("❌ Форма filters_request не найдена, возможно страница не загрузилась");
+            return false;
+        }
 
         js.executeScript(
                 "var requestForm = document.getElementById('filters_request');" +
@@ -225,9 +269,15 @@ public class FipiAnswerCheckServiceImpl implements FipiAnswerCheckService {
         sleep(2000);
 
         // ── 4. Переходим в iframe ──
-        wait.until(ExpectedConditions.frameToBeAvailableAndSwitchToIt(
-                By.id("questions_container")
-        ));
+        try {
+            wait.until(ExpectedConditions.frameToBeAvailableAndSwitchToIt(
+                    By.id("questions_container")
+            ));
+            log.info("✅ Переключились в iframe questions_container");
+        } catch (TimeoutException e) {
+            log.error("❌ iframe questions_container не найден");
+            return false;
+        }
 
         // ── 5. Ждём блок задания ──
         String blockId = "q" + externalId;
