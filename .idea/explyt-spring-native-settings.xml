@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="SpringNativeSettings">
+    <option name="linkedExternalProjectsSettings">
+      <NativeProjectSettings>
+        <option name="externalProjectPath" value="$PROJECT_DIR$/parser-service/src/main/java/com/B0cka/ParserServiceApplication.java" />
+        <option name="qualifiedMainClassName" value="com.B0cka.ParserServiceApplication" />
+        <option name="runConfigurationName" value="ParserServiceApplication" />
+      </NativeProjectSettings>
+    </option>
+  </component>
+</project>
