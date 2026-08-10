@@ -46,6 +46,8 @@ public interface TaskRepository extends JpaRepository<TaskEntity, Long> {
         String getSubject();
     }
 
+    Optional<TaskEntity> findByExternalIdAndGradeAndSubject(String externalId, Long grade, String subject);
+
     /**
      * Статистика по типам задач: сколько всего, сколько решено, сколько не решено.
      * Фильтрует по subject и grade (опционально).
@@ -120,7 +122,7 @@ public interface TaskRepository extends JpaRepository<TaskEntity, Long> {
         """)
     List<TaskIdExternalIdGradeAndSubject> findAllIdsExternalIdsGradesAndSubjects();
 
-    Optional<TaskEntity> findByExternalIdAndGradeAndSubject(String externalId, Long grade, String subject);
+    Optional<TaskEntity> findByExternalIdAndGradeAndSubjectAndSource(String externalId, Long grade, String subject, String source);
 
     interface TaskIdExternalIdGradeAndSubject {
         Long getId();

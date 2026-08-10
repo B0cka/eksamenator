@@ -6,9 +6,9 @@
 
     public interface TaskService {
 
-        List<TaskDto> generateUniqueVariantByGradeAndTypeAndSubject(Long grade, String type, int count, String subject);
+        List<TaskDto> generateUniqueVariantByGradeAndTypeAndSubject(Long grade, String type, int count, String subject, String source);
 
-        TaskDto getTaskByExternalIdAndGradeAndSubject(String taskId, Long grade, String subject);
+        TaskDto getTaskByExternalIdAndGradeAndSubject(String taskId, Long grade, String subject, String source);
 
-        List<TaskDto> pickTasksForVariant(Long grade, String type, int count, String subject);
+        List<TaskDto> pickTasksForVariant(Long grade, String type, int count, String subject, String source);
     }

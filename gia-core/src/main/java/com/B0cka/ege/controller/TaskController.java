@@ -19,28 +19,32 @@ public class TaskController {
     private final TaskService taskService;
 
     @PreAuthorize("hasRole('USER') or hasRole('CONUSER') or hasRole('GOD_MODE')")
-    @GetMapping("{grade}/tasks/{type}/{count}/{subject}")
+    @GetMapping("{grade}/tasks/{type}/{count}/{subject}/{source}")
     public List<TaskDto> getTasks(
             @PathVariable String type,
             @PathVariable int count,
             @PathVariable String subject,
-            @PathVariable String grade) {
+            @PathVariable String grade,
+            @PathVariable String source) {
 
         return switch (grade) {
-            case "ege" -> taskService.generateUniqueVariantByGradeAndTypeAndSubject(11L, type, count, subject);
-            case "oge" -> taskService.generateUniqueVariantByGradeAndTypeAndSubject(9L, type, count, subject);
+            case "ege" -> taskService.generateUniqueVariantByGradeAndTypeAndSubject(11L, type, count, subject, source);
+            case "oge" -> taskService.generateUniqueVariantByGradeAndTypeAndSubject(9L, type, count, subject, source);
             default -> throw new NotFoundException("Неизвестный grade = " + grade);
         };
 
     }
 
     @PreAuthorize("hasRole('USER') or hasRole('CONUSER') or hasRole('GOD_MODE')")
-    @GetMapping("{grade}/task/{taskId}/{subject}")
-    public TaskDto getTaskById(@PathVariable String taskId, @PathVariable String subject, @PathVariable String grade) {
+    @GetMapping("{grade}/task/{taskId}/{subject}/{source}")
+    public TaskDto getTaskById(@PathVariable String taskId,
+                               @PathVariable String subject,
+                               @PathVariable String grade,
+                               @PathVariable String source) {
 
         return switch (grade) {
-            case "ege" -> taskService.getTaskByExternalIdAndGradeAndSubject(taskId, 11L, subject);
-            case "oge" -> taskService.getTaskByExternalIdAndGradeAndSubject(taskId, 9L, subject);
+            case "ege" -> taskService.getTaskByExternalIdAndGradeAndSubject(taskId, 11L, subject, source);
+            case "oge" -> taskService.getTaskByExternalIdAndGradeAndSubject(taskId, 9L, subject, source);
             default -> throw new NotFoundException("Неизвестный grade = " + grade);
         };
 

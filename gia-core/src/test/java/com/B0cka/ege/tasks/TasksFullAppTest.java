@@ -3,7 +3,6 @@ package com.B0cka.ege.tasks;
 import com.B0cka.ege.component.cache.UserProgressCache;
 import com.B0cka.ege.component.security.JwtService;
 import com.B0cka.ege.dto.response.TaskDto;
-import com.B0cka.ege.dto.response.analytics.TaskDtoForAnal;
 import com.B0cka.ege.entity.*;
 import com.B0cka.ege.enums.AuthProvider;
 import com.B0cka.ege.repository.*;
@@ -30,32 +29,20 @@ import static org.assertj.core.api.Assertions.assertThat;
 @ImportTestcontainers({PostgresContainerHolder.class, RedisContainerHolder.class})
 public class TasksFullAppTest {
 
-    @Autowired
-    private WebTestClient webTestClient;
-
-    @Autowired
-    private JwtService jwtService;
-
-    @Autowired
-    private TaskRepository taskRepository;
-
-    @Autowired
-    private SolvedTaskRepository solvedTaskRepository;
-
-    @Autowired
-    private UserRepository userRepository;
-
-    @Autowired
-    private UserProgressCache userProgressCache;
+    @Autowired private WebTestClient webTestClient;
+    @Autowired private JwtService jwtService;
+    @Autowired private TaskRepository taskRepository;
+    @Autowired private SolvedTaskRepository solvedTaskRepository;
+    @Autowired private UserRepository userRepository;
+    @Autowired private UserProgressCache userProgressCache;
+    @Autowired private JdbcTemplate jdbcTemplate;
 
     private static final String USER_ID = "full-test-user";
     private static final Long GRADE = 11L;
     private static final String SUBJECT = "rus";
+    private static final String SOURCE = "TEST";   // ← добавлено
 
     private String token;
-
-    @Autowired
-    private JdbcTemplate jdbcTemplate;
 
     @BeforeEach
     void setUp() {
@@ -65,7 +52,6 @@ public class TasksFullAppTest {
     }
 
     private void cleanDatabase() {
-
         jdbcTemplate.execute("DELETE FROM variant_answers");
         jdbcTemplate.execute("DELETE FROM variant_submissions");
         jdbcTemplate.execute("DELETE FROM variant_tasks");
@@ -76,17 +62,16 @@ public class TasksFullAppTest {
         jdbcTemplate.execute("DELETE FROM users");
     }
 
-
     @Test
     @DisplayName("BUG FIX: все задачи выданы → clearSolved не падает и DELETE реально выполняется")
     void task_bug_fix() {
-
         assertThat(solvedTaskRepository
                 .findIssuedTaskIdsByUserIdAndGradeAndSubject(USER_ID, GRADE, SUBJECT))
                 .hasSize(5);
 
         webTestClient.get()
-                .uri("/ege/tasks/{type}/{count}/{subject}", "8", 1, SUBJECT)
+                .uri("/ege/tasks/{type}/{count}/{subject}/{source}",
+                        "8", 1, SUBJECT, SOURCE)   // ← +/{source}
                 .header("Authorization", "Bearer " + token)
                 .exchange()
                 .expectStatus().isOk()
@@ -103,8 +88,89 @@ public class TasksFullAppTest {
                 .hasSize(1);
     }
 
-    private void seed() {
+    @Test
+    @DisplayName("OGE: выдача задач для 9 класса")
+    void oge_tasks_endpoint() {
+        taskRepository.save(
+                TaskEntity.builder()
+                        .grade(9L)
+                        .subject(SUBJECT)
+                        .externalId("oge-ext-1")
+                        .formulation("ОГЭ Задание 1")
+                        .taskText("Текст")
+                        .answer("1")
+                        .taskType("5")
+                        .source("TEST")
+                        .build()
+        );
 
+        webTestClient.get()
+                .uri("/oge/tasks/{type}/{count}/{subject}/{source}",
+                        "5", 1, SUBJECT, SOURCE)   // ← +/{source}
+                .header("Authorization", "Bearer " + token)
+                .exchange()
+                .expectStatus().isOk()
+                .expectBodyList(TaskDto.class)
+                .value(list -> {
+                    assertThat(list).hasSize(1);
+                    assertThat(list.get(0).getType()).isEqualTo("5");
+                    assertThat(list.get(0).getGrade()).isEqualTo(9L);
+                });
+    }
+
+    @Test
+    @DisplayName("Получение конкретной задачи по externalId")
+    void get_task_by_id() {
+        taskRepository.save(
+                TaskEntity.builder()
+                        .grade(GRADE)
+                        .subject(SUBJECT)
+                        .externalId("specific-ext-id")
+                        .formulation("Конкретное задание")
+                        .taskText("Текст")
+                        .answer("42")
+                        .taskType("8")
+                        .source("TEST")
+                        .build()
+        );
+
+        webTestClient.get()
+                .uri("/ege/task/{taskId}/{subject}/{source}",
+                        "specific-ext-id", SUBJECT, SOURCE)   // ← +/{source}
+                .header("Authorization", "Bearer " + token)
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody(TaskDto.class)
+                .value(dto -> {
+                    assertThat(dto.getId()).isEqualTo("specific-ext-id");
+                    assertThat(dto.getWording()).isEqualTo("Конкретное задание");
+                });
+    }
+
+    @Test
+    @DisplayName("Запрос без токена → 401 Unauthorized")
+    void getTasks_withoutToken_returns401() {
+        webTestClient.get()
+                .uri("/ege/tasks/{type}/{count}/{subject}/{source}",
+                        "8", 1, SUBJECT, SOURCE)   // ← +/{source}
+                .exchange()
+                .expectStatus().isUnauthorized();
+    }
+
+    @Test
+    @DisplayName("Неизвестный grade (не ege и не oge) → 404 Not Found")
+    void getTasks_invalidGrade_returns404() {
+        webTestClient.get()
+                .uri("/unknown/tasks/{type}/{count}/{subject}/{source}",
+                        "8", 1, SUBJECT, SOURCE)   // ← +/{source}
+                .header("Authorization", "Bearer " + token)
+                .exchange()
+                .expectStatus().isNotFound();
+    }
+
+    // ==================== SEED ====================
+
+    private void seed() {
         userRepository.save(UserEntity.builder()
                 .externalId(USER_ID)
                 .username("testuser")
@@ -141,8 +207,6 @@ public class TasksFullAppTest {
                             .answeredAt(LocalDateTime.now())
                             .build()
             );
-
         }
     }
 }
-

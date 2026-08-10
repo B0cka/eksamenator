@@ -57,7 +57,8 @@ public class VariantServiceImpl implements VariantService {
                     request.getGrade(),
                     variantTaskRequestDto.getTaskType(),
                     variantTaskRequestDto.getCount(),
-                    request.getSubject()
+                    request.getSubject(),
+                    request.getSource()
             );
 
             for (TaskDto dto : generated) {
