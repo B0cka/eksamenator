@@ -6,7 +6,15 @@ import com.B0cka.serviceInterfase.FipiParserService;
 import io.github.bonigarcia.wdm.WebDriverManager;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.openqa.selenium.*;
+import org.jsoup.Jsoup;
+import org.jsoup.nodes.Document;
+import org.jsoup.nodes.Element;
+import org.jsoup.select.Elements;
+import org.openqa.selenium.By;
+import org.openqa.selenium.JavascriptExecutor;
+import org.openqa.selenium.TimeoutException;
+import org.openqa.selenium.WebDriver;
+import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.WebDriverWait;
 import org.springframework.beans.factory.annotation.Value;
@@ -15,7 +23,28 @@ import org.springframework.stereotype.Service;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Pattern;
 
+/**
+ * Парсер заданий по РУССКОМУ ЯЗЫКУ из открытого банка ФИПИ (ЕГЭ).
+ *
+ * Архитектура повторяет FipiMathParserServiceImpl:
+ *  1. Снимаем innerHTML iframe questions_container одной строкой на страницу
+ *  2. Парсим Jsoup'ом офлайн — работаем с Element'ами как с обычным DOM
+ *  3. Для каждого qblock:
+ *     - questionHtml — очищенный HTML с СОХРАНЕНИЕМ выделений
+ *       (b, strong, em, i, u, span.style и т.п.). Картинки → абсолютные src.
+ *     - formulation — плоский текст (мусорные теги выкинуты)
+ *     - questions — плоский текст вариантов/списка
+ *  4. Сквозная логика "общего текста": блок без id перед заданием с пометкой
+ *     "Задание №N" в hint — кладётся в taskText, не сбрасывается до следующего
+ *     "общего" блока. Критично для заданий 1-3, 20-27 (27 — сочинение),
+ *     где несколько заданий ссылаются на один и тот же текст.
+ *
+ * Главное отличие от старой версии: getText() → innerHTML,
+ * поэтому ВЫДЕЛЕННЫЕ слова в формулировках (типа задания 3 — "к выделенному
+ * слову подберите…") теперь сохраняются в HTML и фронт может их отрендерить.
+ */
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -24,16 +53,20 @@ public class FipiParserServiceImpl implements FipiParserService {
     private static final String DEFAULT_FIPI_URL =
             "https://ege.fipi.ru/bank/index.php?proj=AF0ED3F2557F8FFC4C06F80B6803FD26";
 
-    private static final java.util.regex.Pattern TASK_NUMBER_PATTERN =
-            java.util.regex.Pattern.compile(
-                    "Задание\\s*№\\s*\\d+",
-                    java.util.regex.Pattern.CASE_INSENSITIVE
-            );
+    private static final String FIPI_BASE_URL = "https://ege.fipi.ru/bank/";
+
+    private static final int DEFAULT_MAX_PAGES = 3;
+    private static final long RENDER_SETTLE_MS = 500;
+
+    private static final Pattern TASK_NUMBER_PATTERN = Pattern.compile(
+            "Задание\\s*№\\s*\\d+", Pattern.CASE_INSENSITIVE
+    );
 
     private final FirefoxDriverFactory driverFactory;
 
     @Value("${HEADLESS:true}")
-    boolean HEADLESS;
+    boolean headless;
+
     @Override
     public List<FipiTaskDto> loadTasks(FipiLoadRequestDto request) {
         List<FipiTaskDto> result = new ArrayList<>();
@@ -43,12 +76,17 @@ public class FipiParserServiceImpl implements FipiParserService {
                 : request.getProjectUrl();
 
         int maxPages = (request.getMaxPages() == null || request.getMaxPages() <= 0)
-                ? 3
+                ? DEFAULT_MAX_PAGES
                 : request.getMaxPages();
+
+        int startPage = (request.getStartPage() == null || request.getStartPage() < 1)
+                ? 1
+                : request.getStartPage();
 
         WebDriverManager.chromedriver().setup();
 
         WebDriver driver = driverFactory.create();
+        driver.manage().timeouts().scriptTimeout(Duration.ofSeconds(30));
         WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(20));
 
         try {
@@ -56,130 +94,48 @@ public class FipiParserServiceImpl implements FipiParserService {
             wait.until(ExpectedConditions.presenceOfElementLocated(By.id("questions_container")));
 
             int currentPage = 1;
-            boolean hasNextPage = true;
-
-            while (hasNextPage && currentPage <= maxPages) {
-                log.info("FIPI: страница {}", currentPage);
-                long startTime = System.currentTimeMillis();
-
-                switchToQuestionsContext(driver, wait);
-
-                List<WebElement> blocks = driver.findElements(By.className("qblock"));
-                log.info("FIPI: найдено блоков на странице {}: {}", currentPage, blocks.size());
-
-                String pendingSharedText = null;
-
-                for (WebElement block : blocks) {
-                    try {
-                        String rawId = block.getAttribute("id");
-                        String externalId = rawId != null && rawId.startsWith("q")
-                                ? rawId.substring(1)
-                                : rawId;
-
-                        // Блок без id — это текст для заданий
-                        if (externalId == null || externalId.isBlank()) {
-                            String sharedText = extractQuestionTextPreserveLines(block);
-
-                            if (sharedText != null && !sharedText.isBlank()
-                                    && !"[Текст пустой]".equals(sharedText)) {
-
-                                // Вырезаем "Прочитайте текст и выполните задания."
-                                sharedText = removeReadTextInstruction(sharedText);
-
-                                if (!sharedText.isBlank()) {
-                                    pendingSharedText = normalizeBlock(sharedText);
-                                    log.info("FIPI shared context captured, length={}",
-                                            pendingSharedText.length());
-                                }
-                            }
-                            continue;
-                        }
-
-                        // Блок с id — задание
-                        ParsedFipiTask parsed = parseFipiTask(block);
-
-                        if (parsed.externalId() == null || parsed.externalId().isBlank()) {
-                            log.warn("FIPI SKIP (no externalId)");
-                            continue;
-                        }
-
-                        String finalTaskText = parsed.taskText();
-                        String finalFormulation = parsed.formulation();
-
-                        // Если в hint есть "Задание №X" — берём pendingSharedText как taskText
-                        String hintText = getHintText(block);
-                        boolean isNumberedTask = hintText != null &&
-                                TASK_NUMBER_PATTERN.matcher(hintText).find();
-
-                        if (isNumberedTask && pendingSharedText != null) {
-                            // taskText = последний накопленный текст
-                            finalTaskText = pendingSharedText;
-                            // formulation = то что в самом задании (без общего текста)
-                            finalFormulation = parsed.formulation();
-                            // НЕ сбрасываем pendingSharedText — следующие задания тоже используют тот же текст
-                            log.info("FIPI: задание с номером '{}', прикрепляем общий текст", hintText);
-
-                        } else if (pendingSharedText != null) {
-                            // Старая логика для обычных блоков
-                            if (finalTaskText == null || finalTaskText.isBlank()) {
-                                finalTaskText = pendingSharedText;
-                            } else {
-                                finalTaskText = pendingSharedText + "\n\n" + finalTaskText;
-                            }
-                            pendingSharedText = null;
-                        }
-
-                        FipiTaskDto dto = FipiTaskDto.builder()
-                                .grade(request.getGrade())
-                                .subject(request.getSubject())
-                                .externalId(parsed.externalId())
-                                .formulation(finalFormulation == null ? "" : finalFormulation)
-                                .taskText(finalTaskText == null ? "" : finalTaskText)
-                                .questions(parsed.questions())
-                                .answer(null)
-                                .taskType("FIPI")
-                                .solutionHtml(null)
-                                .source("FIPI")
-                                .build();
-
-                        result.add(dto);
-
-                    } catch (Exception e) {
-                        log.error("Ошибка при чтении блока FIPI HTML: {}", e.getMessage(), e);
-                    }
+            while (currentPage < startPage) {
+                if (!goToPage(driver, currentPage + 1)) {
+                    log.warn("FIPI-RUS: не удалось домотать до страницы {}, остановились на {}",
+                            startPage, currentPage);
+                    return result;
                 }
-
-                long duration = (System.currentTimeMillis() - startTime) / 1000;
-                log.info("FIPI: страница {} обработана за {} сек.", currentPage, duration);
-
-                driver.switchTo().defaultContent();
-
-                int nextPage = currentPage + 1;
-                String xpath = "//li[contains(@class, 'button') and @p='" + nextPage + "']";
-                List<WebElement> buttons = driver.findElements(By.xpath(xpath));
-
-                if (buttons.isEmpty()) {
-                    log.info("FIPI: кнопка {} не найдена, парсинг завершён", nextPage);
-                    hasNextPage = false;
-                    break;
-                }
-
-                WebElement nextButton = buttons.get(0);
-                ((JavascriptExecutor) driver)
-                        .executeScript("arguments[0].scrollIntoView({block: 'center'});", nextButton);
-                ((JavascriptExecutor) driver)
-                        .executeScript("arguments[0].click();", nextButton);
-
-                Thread.sleep(2000);
                 currentPage++;
             }
 
-            if (currentPage > maxPages) {
-                log.info("FIPI: достигнут лимит страниц {}", maxPages);
+            int parsedPages = 0;
+            while (parsedPages < maxPages) {
+                log.info("FIPI-RUS: страница {}", currentPage);
+                long startTime = System.currentTimeMillis();
+
+                String pageHtml = grabQuestionsHtml(driver, wait);
+                if (pageHtml == null) {
+                    log.error("FIPI-RUS: не удалось снять HTML страницы {}, стоп", currentPage);
+                    break;
+                }
+
+                List<FipiTaskDto> pageTasks = parsePageHtml(pageHtml, request);
+                result.addAll(pageTasks);
+
+                long duration = (System.currentTimeMillis() - startTime) / 1000;
+                log.info("FIPI-RUS: страница {} — {} заданий за {} сек.",
+                        currentPage, pageTasks.size(), duration);
+
+                parsedPages++;
+                if (parsedPages >= maxPages) {
+                    log.info("FIPI-RUS: достигнут лимит страниц {}", maxPages);
+                    break;
+                }
+
+                if (!goToPage(driver, currentPage + 1)) {
+                    log.info("FIPI-RUS: кнопка страницы {} не найдена, парсинг завершён", currentPage + 1);
+                    break;
+                }
+                currentPage++;
             }
 
         } catch (Exception e) {
-            log.error("Ошибка в процессе парсинга ФИПИ", e);
+            log.error("FIPI-RUS: ошибка в процессе парсинга", e);
         } finally {
             try {
                 driver.quit();
@@ -187,274 +143,459 @@ public class FipiParserServiceImpl implements FipiParserService {
             }
         }
 
-        log.info("FIPI: всего задач собрано {}", result.size());
+        log.info("FIPI-RUS: всего задач собрано {}", result.size());
         return result;
     }
 
-    private FipiTaskDto buildTaskDto(FipiLoadRequestDto request, ParsedFipiTask parsed) {
-        return FipiTaskDto.builder()
-                .grade(request.getGrade())
-                .subject(request.getSubject())
-                .externalId(parsed.externalId())
-                .formulation(parsed.formulation())
-                .taskText(parsed.taskText())
-                .questions(parsed.questions())
-                .answer(null)
-                .taskType("FIPI")
-                .solutionHtml(null)
-                .source("FIPI")
-                .build();
+    // ─────────────────────────────────────────────
+    //  Selenium: съём HTML, пагинация
+    // ─────────────────────────────────────────────
+
+    private String grabQuestionsHtml(WebDriver driver, WebDriverWait wait) {
+        try {
+            wait.until(d -> readFirstQblockId(d) != null);
+        } catch (TimeoutException e) {
+            log.error("FIPI-RUS: блоки .qblock так и не появились");
+            return null;
+        }
+        sleep(RENDER_SETTLE_MS);
+
+        return (String) ((JavascriptExecutor) driver).executeScript(
+                "var fr = document.getElementById('questions_container');" +
+                        "var doc = (fr && fr.contentDocument) ? fr.contentDocument : document;" +
+                        "return doc.body ? doc.body.innerHTML : null;"
+        );
     }
 
-    private ParsedFipiTask parseFipiTask(WebElement block) {
-        String rawId = block.getAttribute("id");
-        String externalId = rawId != null && rawId.startsWith("q") ? rawId.substring(1) : rawId;
-
-        String hint = "";
+    private String readFirstQblockId(WebDriver driver) {
         try {
-            WebElement hintEl = block.findElement(By.cssSelector("div.hint"));
-            hint = cleanText(hintEl.getText());
-        } catch (NoSuchElementException ignored) {
+            Object id = ((JavascriptExecutor) driver).executeScript(
+                    "var fr = document.getElementById('questions_container');" +
+                            "var doc = (fr && fr.contentDocument) ? fr.contentDocument : document;" +
+                            "var q = doc.querySelector('div.qblock[id]');" +
+                            "return q ? q.id : null;"
+            );
+            return id == null ? null : id.toString();
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private boolean goToPage(WebDriver driver, int pageNum) {
+        driver.switchTo().defaultContent();
+
+        // FIPI иногда лениво рендерит пагинацию — ждём до 5 сек, что кнопка появится
+        List<WebElement> buttons;
+        try {
+            new WebDriverWait(driver, Duration.ofSeconds(5)).until(d -> {
+                List<WebElement> found = d.findElements(
+                        By.xpath("//li[contains(@class, 'button') and @p='" + pageNum + "']"));
+                return !found.isEmpty();
+            });
+            buttons = driver.findElements(
+                    By.xpath("//li[contains(@class, 'button') and @p='" + pageNum + "']"));
+        } catch (TimeoutException e) {
+            log.warn("FIPI-RUS: кнопка страницы {} не появилась за 5 сек", pageNum);
+            return false;
         }
 
-        // 1. Сначала задачи с distractors-table
-        ParsedFipiTask distractorTask = parseWithDistractorsTable(block, externalId, hint);
-        if (distractorTask != null) {
-            return distractorTask;
+        if (buttons.isEmpty()) {
+            return false;
         }
 
-        // 2. Потом matching-таблицы с двумя колонками
-        ParsedFipiTask matchingTask = parseWithMatchingColumns(block, externalId, hint);
-        if (matchingTask != null) {
-            return matchingTask;
+        String firstIdBefore = readFirstQblockId(driver);
+
+        WebElement nextButton = buttons.get(0);
+        JavascriptExecutor js = (JavascriptExecutor) driver;
+        js.executeScript("arguments[0].scrollIntoView({block: 'center'});", nextButton);
+        js.executeScript("arguments[0].click();", nextButton);
+
+        try {
+            new WebDriverWait(driver, Duration.ofSeconds(10)).until(d -> {
+                String id = readFirstQblockId(d);
+                return id != null && !id.equals(firstIdBefore);
+            });
+        } catch (TimeoutException e) {
+            log.warn("FIPI-RUS: контент не сменился за 10 сек после клика на страницу {}", pageNum);
+        }
+        return true;
+    }
+
+    // ─────────────────────────────────────────────
+    //  Jsoup: разбор снятого HTML
+    // ─────────────────────────────────────────────
+
+    private List<FipiTaskDto> parsePageHtml(String html, FipiLoadRequestDto request) {
+        List<FipiTaskDto> tasks = new ArrayList<>();
+
+        Document doc = Jsoup.parse(html, FIPI_BASE_URL);
+
+        Elements blocks = doc.select("div.qblock");
+        log.info("FIPI-RUS: найдено блоков: {}", blocks.size());
+
+        String pendingSharedText = null;          // plain — для taskText
+        String pendingSharedQuestionHtml = null;  // HTML с выделениями — для questionHtml
+
+        for (Element block : blocks) {
+            String rawId = block.id();
+
+            // ── Блок без id — общий текст (например, "Прочитайте текст…") ──
+            if (rawId == null || rawId.isBlank()) {
+                SharedContext ctx = extractSharedContext(block);
+                if (ctx != null) {
+                    pendingSharedText = ctx.text;
+                    pendingSharedQuestionHtml = ctx.html;
+                    log.info("FIPI-RUS shared context captured, length={}", pendingSharedText.length());
+                }
+                continue;
+            }
+
+            if (!rawId.startsWith("q") || rawId.length() < 2) {
+                continue;
+            }
+            String externalId = rawId.substring(1);
+
+            try {
+                ParsedRusTask parsed = parseTaskBlock(block);
+                if (parsed == null) {
+                    continue;
+                }
+
+                String hintText = getHintText(block);
+                boolean isNumberedTask = hintText != null &&
+                        TASK_NUMBER_PATTERN.matcher(hintText).find();
+
+                String finalTaskText = parsed.taskText;
+                String finalQuestionHtml = parsed.questionHtml;
+
+                if (isNumberedTask && pendingSharedText != null) {
+                    // taskText = ТОЛЬКО общий текст (как в старой логике)
+                    finalTaskText = pendingSharedText;
+                    // questionHtml = общий HTML + HTML самого задания
+                    if (pendingSharedQuestionHtml != null && !pendingSharedQuestionHtml.isBlank()) {
+                        finalQuestionHtml = pendingSharedQuestionHtml + "\n" + parsed.questionHtml;
+                    }
+                    // НЕ сбрасываем pendingShared* — следующие задания того же текста
+                    log.info("FIPI-RUS: задание с номером '{}', прикрепляем общий текст", hintText);
+
+                } else if (pendingSharedText != null) {
+                    // Старая логика: префиксуем общий текст
+                    if (finalTaskText == null || finalTaskText.isBlank()) {
+                        finalTaskText = pendingSharedText;
+                    } else {
+                        finalTaskText = pendingSharedText + "\n\n" + finalTaskText;
+                    }
+                    if (pendingSharedQuestionHtml != null && !pendingSharedQuestionHtml.isBlank()) {
+                        finalQuestionHtml = pendingSharedQuestionHtml + "\n" + parsed.questionHtml;
+                    }
+                    pendingSharedText = null;
+                    pendingSharedQuestionHtml = null;
+                }
+
+                FipiTaskDto dto = FipiTaskDto.builder()
+                        .grade(request.getGrade())
+                        .subject(request.getSubject())
+                        .externalId(externalId)
+                        .formulation(parsed.formulation == null ? "" : parsed.formulation)
+                        .taskText(finalTaskText == null ? "" : finalTaskText)
+                        .questions(parsed.questions == null ? "" : parsed.questions)
+                        .answer(null)
+                        .taskType("FIPI")
+                        .solutionHtml(null)
+                        .source("FIPI")
+                        .questionHtml(finalQuestionHtml)
+                        .build();
+
+                tasks.add(dto);
+
+            } catch (Exception e) {
+                log.error("FIPI-RUS: ошибка разбора блока {}: {}", externalId, e.getMessage(), e);
+            }
+        }
+        return tasks;
+    }
+
+    // ─────────────────────────────────────────────
+    //  Разбор отдельного qblock
+    // ─────────────────────────────────────────────
+
+    /**
+     * Главный разбор qblock'а. Возвращает ParsedRusTask со всеми полями.
+     *
+     * ВАЖНО: questionHtml — это очищенный HTML ВСЕГО блока (включая варианты
+     * ответов, matching-таблицы и т.д.), а не только cell_0. Так в HTML попадают
+     * distractors-table, которые физически лежат в td.cell_1. Выделения
+     * (b, strong, em, i, u) сохранены.
+     */
+    private ParsedRusTask parseTaskBlock(Element block) {
+        // ── HTML-версия: берём ВЕСЬ блок, чистим служебное ──
+        Element blockCleaned = block.clone();
+        cleanServiceNodes(blockCleaned);
+        absolutizeImages(blockCleaned);
+        String questionHtml = blockCleaned.html();
+
+        // cell_0 = вопрос (для formulation)
+        Element cell = block.selectFirst("td.cell_0");
+        if (cell == null) {
+            cell = block;
         }
 
-        // 3. Потом inner-table обычного вида
-        ParsedFipiTask innerTableTask = parseWithInnerQuestionTable(block, externalId, hint);
-        if (innerTableTask != null) {
-            return innerTableTask;
+        // ── 1. Distractors-table: ищем по ВСЕМУ блоку, не только в cell_0 ──
+        ParsedRusTask withDistractors = parseWithDistractorsTable(block, cell, questionHtml);
+        if (withDistractors != null) {
+            return withDistractors;
         }
 
-        // 4. Потом обычный text split
-        String fullText = extractQuestionTextPreserveLines(block);
+        // ── 2. Matching-таблица с двумя колонками (типы 8, 22) — ищем в cell_0 ──
+        ParsedRusTask withMatching = parseWithMatchingColumns(cell, questionHtml);
+        if (withMatching != null) {
+            return withMatching;
+        }
 
-        String formulation = normalizeBlock(fullText);
-        String taskText = "";
+        // ── 3. Inner-table обычного вида — ищем в cell_0 ──
+        ParsedRusTask withInner = parseWithInnerQuestionTable(cell, questionHtml);
+        if (withInner != null) {
+            return withInner;
+        }
+
+        // ── 4. Обычный текст ──
+        return parsePlainText(cell, questionHtml);
+    }
+
+    /**
+     * Distractors-table: варианты ответов в отдельных строках.
+     * ВАЖНО: ищем по всему блоку, потому что distractors-table лежит в td.cell_1,
+     * а не в td.cell_0. Возвращаем ПОЛНЫЙ HTML блока как questionHtml.
+     */
+    private ParsedRusTask parseWithDistractorsTable(Element block, Element cell, String questionHtml) {
+        Element distractorsTable = block.selectFirst("table.distractors-table");
+        if (distractorsTable == null) {
+            return null;
+        }
+
+        // formulation = текст cell_0 (вопрос)
+        Element cellForFormulation = cell.clone();
+        cellForFormulation.select("table.distractors-table").remove();
+        cleanServiceNodes(cellForFormulation);
+        absolutizeImages(cellForFormulation);
+        String formulation = normalizeBlock(extractPreserveLines(cellForFormulation));
+
+        // questions = содержимое distractors-table
+        StringBuilder questions = new StringBuilder();
+        Elements rows = distractorsTable.select("tr.active-distractor");
+        for (Element row : rows) {
+            String rowText = normalizeBlock(cleanText(row.text()));
+            if (!rowText.isBlank()) {
+                if (questions.length() > 0) questions.append("\n");
+                questions.append(rowText);
+            }
+        }
+
+        return new ParsedRusTask(
+                formulation,
+                formulation,
+                normalizeBlock(questions.toString()),
+                questionHtml  // полный HTML блока, включая distractors-table
+        );
+    }
+
+    /** Matching-таблица: слева блок А/Б/В, справа 1/2/3 */
+    private ParsedRusTask parseWithMatchingColumns(Element cell, String questionHtml) {
+        Elements innerTables = cell.select("table[cellpadding='3']");
+        if (innerTables.size() < 2) {
+            return null;
+        }
+
+        String left = normalizeBlock(cleanText(innerTables.get(0).text()));
+        String right = normalizeBlock(cleanText(innerTables.get(1).text()));
+        if (left.isBlank() || right.isBlank()) {
+            return null;
+        }
+
+        // matching-таблица: есть характерные заголовки
+        boolean isMatching =
+                right.toUpperCase().contains("ГРАММАТИЧЕСКИЕ") ||
+                        right.toUpperCase().contains("ПРЕДЛОЖЕНИЯ") ||
+                        left.toUpperCase().contains("ПРЕДЛОЖЕНИЯ");
+        if (!isMatching) {
+            return null;
+        }
+
+        // HTML: обрезаем inner-tables, оставляя всё остальное (включая форматирование)
+        Element cellForFormulation = cell.clone();
+        cellForFormulation.select("table[cellpadding='3']").remove();
+        cleanServiceNodes(cellForFormulation);
+        absolutizeImages(cellForFormulation);
+        String formulation = normalizeBlock(extractPreserveLines(cellForFormulation));
+
+        return new ParsedRusTask(
+                formulation,
+                left,
+                right,
+                questionHtml  // полный HTML блока, включая matching-таблицы
+        );
+    }
+
+    /** Inner-table: обычный список предложений */
+    private ParsedRusTask parseWithInnerQuestionTable(Element cell, String questionHtml) {
+        Element innerTable = cell.selectFirst("table[cellpadding='3']");
+        if (innerTable == null) {
+            return null;
+        }
+
+        String rawInner = normalizeBlock(cleanText(innerTable.text()));
+        if (rawInner.isBlank()) {
+            return null;
+        }
+
+        // matching-таблицу здесь не обрабатываем
+        boolean isMatchingTable =
+                rawInner.toUpperCase().contains("ГРАММАТИЧЕСКИЕ") &&
+                        rawInner.toUpperCase().contains("ПРЕДЛОЖЕНИЯ");
+        if (isMatchingTable) {
+            return null;
+        }
+
+        // formulation = текст до inner-table
+        Element cellForFormulation = cell.clone();
+        cellForFormulation.select("table[cellpadding='3']").remove();
+        cleanServiceNodes(cellForFormulation);
+        absolutizeImages(cellForFormulation);
+        String formulation = normalizeBlock(extractPreserveLines(cellForFormulation));
+
+        return new ParsedRusTask(
+                formulation,
+                "",
+                rawInner,
+                questionHtml  // полный HTML блока, включая inner table
+        );
+    }
+
+    /** Обычный текст без таблиц */
+    private ParsedRusTask parsePlainText(Element cell, String questionHtml) {
+        String fullText = extractPreserveLines(cell);
+        if (fullText.isBlank()) {
+            return null;
+        }
+
+        String formulation = fullText;
         String questions = "";
+        String taskText = fullText;
 
         List<String> lines = splitMeaningfulLines(fullText);
-
         if (!lines.isEmpty()) {
             StringBuilder left = new StringBuilder();
             StringBuilder right = new StringBuilder();
-
             boolean bodyStarted = false;
 
             for (String line : lines) {
                 if (!bodyStarted && looksLikeTaskBody(line)) {
                     bodyStarted = true;
                 }
-
                 if (bodyStarted) {
-                    if (!right.isEmpty()) right.append("\n");
+                    if (right.length() > 0) right.append("\n");
                     right.append(line);
                 } else {
-                    if (!left.isEmpty()) left.append("\n");
+                    if (left.length() > 0) left.append("\n");
                     left.append(line);
                 }
             }
 
-            if (!left.isEmpty() && !right.isEmpty()) {
+            if (left.length() > 0 && right.length() > 0) {
                 formulation = left.toString().trim();
                 questions = right.toString().trim();
             }
         }
 
-        return new ParsedFipiTask(
-                externalId,
-                hint,
+        return new ParsedRusTask(
                 normalizeBlock(formulation),
                 normalizeBlock(taskText),
-                normalizeBlock(questions)
+                normalizeBlock(questions),
+                questionHtml
         );
     }
 
-    /**
-     * Кейс с вариантами ответов в distractors-table
-     */
-    private ParsedFipiTask parseWithDistractorsTable(WebElement block, String externalId, String hint) {
-        try {
-            WebElement distractorsTable = block.findElement(By.cssSelector("table.distractors-table"));
+    // ─────────────────────────────────────────────
+    //  Общий текст (блок без id)
+    // ─────────────────────────────────────────────
 
-            String fullText = extractQuestionTextPreserveLines(block);
-
-            List<WebElement> rows = distractorsTable.findElements(By.cssSelector("tr.active-distractor"));
-            StringBuilder questions = new StringBuilder();
-
-            for (WebElement row : rows) {
-                String rowText = normalizeBlock(row.getText());
-                if (!rowText.isBlank()) {
-                    if (!questions.isEmpty()) questions.append("\n");
-                    questions.append(rowText);
-                }
-            }
-
-            String formulation = fullText;
-
-            if (!questions.isEmpty()) {
-                String firstQuestionLine = questions.toString().split("\n")[0];
-                int idx = fullText.indexOf(firstQuestionLine);
-                if (idx > 0) {
-                    formulation = fullText.substring(0, idx).trim();
-                }
-            }
-
-            return new ParsedFipiTask(
-                    externalId,
-                    hint,
-                    normalizeBlock(formulation),
-                    "",
-                    normalizeBlock(questions.toString())
-            );
-
-        } catch (NoSuchElementException e) {
+    private SharedContext extractSharedContext(Element block) {
+        Element c = block.clone();
+        cleanServiceNodes(c);
+        absolutizeImages(c);
+        String html = c.html();
+        String text = normalizeBlock(extractPreserveLines(c));
+        text = removeReadTextInstruction(text);
+        if (text.isBlank()) {
             return null;
+        }
+        return new SharedContext(text, html);
+    }
+
+    // ─────────────────────────────────────────────
+    //  Чистка и нормализация HTML
+    // ─────────────────────────────────────────────
+
+    /**
+     * Удаляет служебные теги, КОТОРЫЕ НЕ ДОЛЖНЫ ПОПАСТЬ В ВЫВОД.
+     * ВАЖНО: НЕ удаляем b/strong/em/i/u — это и есть то, ради чего всё затевалось.
+     * Удаляем форму ответа (checkform*) и её поля — это не для отображения.
+     */
+    private void cleanServiceNodes(Element root) {
+        root.select("div.hint, script, style, noscript, .left_margin, .minor, " +
+                ".actions, .answer_block, .answer-button, .task-status, " +
+                ".prob_answer, [id^=i], [id^=checkform]").remove();
+        root.select("button, input, select, textarea, form").remove();
+        for (Element el : root.select("[onclick]")) el.removeAttr("onclick");
+        for (Element el : root.select("[onmouseover]")) el.removeAttr("onmouseover");
+        for (Element el : root.select("[onmouseout]")) el.removeAttr("onmouseout");
+    }
+
+    private void absolutizeImages(Element root) {
+        for (Element img : root.select("img")) {
+            String abs = img.absUrl("src");
+            if (abs.isBlank()) abs = img.attr("src");
+            img.attr("src", abs);
         }
     }
 
-    /**
-     * Matching-таблица: слева блок А/Б/В, справа блок 1/2/3
-     */
-    private ParsedFipiTask parseWithMatchingColumns(WebElement block, String externalId, String hint) {
-        try {
-            WebElement outerCell = block.findElement(By.cssSelector("td.cell_0"));
-            String fullText = extractQuestionTextPreserveLines(block);
+    // ─────────────────────────────────────────────
+    //  Извлечение текста из Element
+    // ─────────────────────────────────────────────
 
-            List<WebElement> innerTables = outerCell.findElements(By.cssSelector("table[cellpadding='3']"));
-            if (innerTables.size() < 2) {
-                return null;
-            }
+    private String extractPreserveLines(Element el) {
+        Element c = el.clone();
 
-            String left = normalizeBlock(innerTables.get(0).getText());
-            String right = normalizeBlock(innerTables.get(1).getText());
+        c.select("p, li, div.left_margin").prepend("\\n");
+        c.select("br").append("\\n");
+        c.select("tr").prepend("\\n");
+        c.select("td, th").append(" | ");
 
-            if (left.isBlank() || right.isBlank()) {
-                return null;
-            }
+        c.select("sup").prepend("^");
+        c.select("sub").prepend("_");
 
-            String questions = right;
-            String taskText = left;
-            String formulation = fullText;
+        String text = c.text()
+                .replace("\\n", "\n")
+                .replace("Свернуть", "")
+                .replace("Развернуть", "")
+                .replace("Показать", "")
+                .replace("Скрыть", "");
 
-            List<String> leftLines = splitMeaningfulLines(left);
-            if (!leftLines.isEmpty()) {
-                String firstLeftLine = leftLines.get(0);
-                int idx = fullText.indexOf(firstLeftLine);
-                if (idx > 0) {
-                    formulation = fullText.substring(0, idx).trim();
-                }
-            }
+        text = text.replaceAll("\\s*\\|\\s*(?=\n|$)", "");
 
-            return new ParsedFipiTask(
-                    externalId,
-                    hint,
-                    normalizeBlock(formulation),
-                    normalizeBlock(taskText),
-                    normalizeBlock(questions)
-            );
-
-        } catch (NoSuchElementException e) {
-            return null;
-        }
+        return normalizeBlock(cleanText(text));
     }
 
-    /**
-     * Кейс inner-table с обычным списком предложений/вариантов
-     */
-    private ParsedFipiTask parseWithInnerQuestionTable(WebElement block, String externalId, String hint) {
-        try {
-            WebElement outerCell = block.findElement(By.cssSelector("td.cell_0"));
-            WebElement innerTable = outerCell.findElement(By.cssSelector("table[cellpadding='3']"));
-
-            String fullText = extractQuestionTextPreserveLines(block);
-            String rawInnerTableText = normalizeBlock(innerTable.getText());
-
-            if (rawInnerTableText.isBlank()) {
-                return null;
-            }
-
-            // matching-таблицу здесь не обрабатываем
-            boolean isMatchingTable =
-                    rawInnerTableText.contains("ГРАММАТИЧЕСКИЕ ОШИБКИ") &&
-                            rawInnerTableText.contains("ПРЕДЛОЖЕНИЯ");
-
-            if (isMatchingTable) {
-                return null;
-            }
-
-            String questionsText = rawInnerTableText;
-            String formulation = fullText;
-
-            List<String> qLines = splitMeaningfulLines(questionsText);
-            if (!qLines.isEmpty()) {
-                String firstQuestionLine = qLines.get(0);
-                int idx = fullText.indexOf(firstQuestionLine);
-
-                if (idx > 0) {
-                    formulation = fullText.substring(0, idx).trim();
-                } else {
-                    List<String> lines = splitMeaningfulLines(fullText);
-                    if (!lines.isEmpty()) {
-                        formulation = lines.get(0);
-                    }
-                }
-            }
-
-            return new ParsedFipiTask(
-                    externalId,
-                    hint,
-                    normalizeBlock(formulation),
-                    "",
-                    normalizeBlock(questionsText)
-            );
-
-        } catch (NoSuchElementException e) {
-            return null;
-        }
-    }
-
-    private String extractQuestionTextPreserveLines(WebElement block) {
-        try {
-            WebElement cell0 = block.findElement(By.className("cell_0"));
-            String text = cell0.getText();
-
-            if (text == null || text.isBlank()) {
-                return "[Текст пустой]";
-            }
-
-            text = text.replace("Свернуть", "")
-                    .replace("Развернуть", "")
-                    .replace("Показать", "")
-                    .replace("Скрыть", "")
-                    .replace("\r", "")
-                    .trim();
-
-            return text.isBlank() ? "[Текст пустой]" : text;
-        } catch (NoSuchElementException e) {
-            String text = block.getText();
-            if (text == null || text.isBlank()) {
-                return "[Текст пустой]";
-            }
-            return text.replace("\r", "").trim();
-        }
+    private String getHintText(Element block) {
+        Element hintEl = block.selectFirst("div.hint");
+        if (hintEl == null) return null;
+        return cleanText(hintEl.text());
     }
 
     private List<String> splitMeaningfulLines(String text) {
         List<String> result = new ArrayList<>();
         if (text == null || text.isBlank()) return result;
-
-        String[] rawLines = text.split("\n");
-        for (String raw : rawLines) {
+        for (String raw : text.split("\n")) {
             String line = normalizeBlock(raw);
             if (!line.isBlank()) {
                 result.add(line);
@@ -465,10 +606,8 @@ public class FipiParserServiceImpl implements FipiParserService {
 
     private boolean looksLikeTaskBody(String line) {
         if (line == null || line.isBlank()) return false;
-
         String trimmed = line.trim();
         String lower = trimmed.toLowerCase();
-
         if (lower.startsWith("на месте")
                 || lower.startsWith("в котором")
                 || lower.startsWith("в которых")
@@ -479,92 +618,57 @@ public class FipiParserServiceImpl implements FipiParserService {
                 || lower.startsWith("в тексте")) {
             return false;
         }
-
         if (trimmed.contains("(1)") || trimmed.contains("(2)") || trimmed.contains("(3)")) {
             return true;
         }
-
         boolean instructionLike =
-                lower.startsWith("расставьте") ||
-                        lower.startsWith("укажите") ||
-                        lower.startsWith("определите") ||
-                        lower.startsWith("отредактируйте") ||
-                        lower.startsWith("выпишите") ||
-                        lower.startsWith("найдите") ||
-                        lower.startsWith("раскройте") ||
-                        lower.startsWith("вставьте") ||
-                        lower.startsWith("выберите");
-
+                lower.startsWith("расставьте") || lower.startsWith("укажите")
+                        || lower.startsWith("определите") || lower.startsWith("отредактируйте")
+                        || lower.startsWith("выпишите") || lower.startsWith("найдите")
+                        || lower.startsWith("раскройте") || lower.startsWith("вставьте")
+                        || lower.startsWith("выберите");
         return !instructionLike;
     }
 
-    private void switchToQuestionsContext(WebDriver driver, WebDriverWait wait) {
-        driver.switchTo().defaultContent();
-        List<WebElement> frames = driver.findElements(By.id("questions_container"));
-        if (!frames.isEmpty()) {
-            driver.switchTo().frame(frames.get(0));
-            try {
-                wait.until(ExpectedConditions.presenceOfElementLocated(By.className("qblock")));
-            } catch (Exception ignored) {
-            }
-        } else {
-            log.warn("FIPI: фрейм questions_container не найден, ищем в корне...");
-        }
-    }
+    // ─────────────────────────────────────────────
+    //  Нормализация
+    // ─────────────────────────────────────────────
 
     private String normalizeBlock(String s) {
         if (s == null) return "";
-        String t = s
-                .replace("\u00AD", "")
-                .replace("\u00A0", " ")
-                .replace("\u200B", "")
-                .replace("\r", "")
-                .trim();
-
+        String t = s.replace("\u00AD", "").replace("\u00A0", " ").replace("\u200B", "")
+                .replace("\r", "").trim();
         t = t.replaceAll("[ \\t]+", " ");
         t = t.replaceAll(" *\n *", "\n");
         t = t.replaceAll("\n{3,}", "\n\n");
-
         return t.trim();
     }
 
     private String cleanText(String text) {
         if (text == null) return "";
-        return text
-                .replace("\u00AD", "")
-                .replace("\u00A0", " ")
-                .replace("\u200B", "")
-                .trim();
+        return text.replace("\u00AD", "").replace("\u00A0", " ").replace("\u200B", "").trim();
     }
 
-    private record ParsedFipiTask(
-            String externalId,
-            String hint,
-            String formulation,
-            String taskText,
-            String questions
-    ) {}
-
-
-    /**
-     * Вырезает "Прочитайте текст и выполните задания." из текста
-     */
     private String removeReadTextInstruction(String text) {
         if (text == null) return "";
-        return text
-                .replaceAll("(?i)Прочитайте\\s+текст\\s+и\\s+выполните\\s+задания\\.?\\s*", "")
+        return text.replaceAll("(?i)Прочитайте\\s+текст\\s+и\\s+выполните\\s+задания\\.?\\s*", "")
                 .trim();
     }
 
-    /**
-     * Достаём текст из div.hint блока
-     */
-    private String getHintText(WebElement block) {
-        try {
-            WebElement hintEl = block.findElement(By.cssSelector("div.hint"));
-            return cleanText(hintEl.getText());
-        } catch (NoSuchElementException e) {
-            return null;
-        }
+    private void sleep(long ms) {
+        try { Thread.sleep(ms); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
     }
+
+    // ─────────────────────────────────────────────
+    //  DTO-шки
+    // ─────────────────────────────────────────────
+
+    private record ParsedRusTask(
+            String formulation,
+            String taskText,
+            String questions,
+            String questionHtml
+    ) {}
+
+    private record SharedContext(String text, String html) {}
 }
