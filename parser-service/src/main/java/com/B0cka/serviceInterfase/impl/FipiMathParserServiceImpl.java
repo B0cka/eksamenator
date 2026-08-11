@@ -331,8 +331,21 @@ public class FipiMathParserServiceImpl implements FipiMathParserService {
     private boolean goToPage(WebDriver driver, int pageNum) {
         driver.switchTo().defaultContent();
 
-        List<WebElement> buttons = driver.findElements(
-                By.xpath("//li[contains(@class, 'button') and @p='" + pageNum + "']"));
+        // FIPI иногда лениво рендерит пагинацию — ждём до 5 сек, что кнопка появится
+        List<WebElement> buttons;
+        try {
+            new WebDriverWait(driver, Duration.ofSeconds(5)).until(d -> {
+                List<WebElement> found = d.findElements(
+                        By.xpath("//li[contains(@class, 'button') and @p='" + pageNum + "']"));
+                return !found.isEmpty();
+            });
+            buttons = driver.findElements(
+                    By.xpath("//li[contains(@class, 'button') and @p='" + pageNum + "']"));
+        } catch (TimeoutException e) {
+            log.warn("FIPI-RUS: кнопка страницы {} не появилась за 5 сек", pageNum);
+            return false;
+        }
+
         if (buttons.isEmpty()) {
             return false;
         }
@@ -350,10 +363,11 @@ public class FipiMathParserServiceImpl implements FipiMathParserService {
                 return id != null && !id.equals(firstIdBefore);
             });
         } catch (TimeoutException e) {
-            log.warn("FIPI-MATH: контент не сменился за 10 сек после клика на страницу {}", pageNum);
+            log.warn("FIPI-RUS: контент не сменился за 10 сек после клика на страницу {}", pageNum);
         }
         return true;
     }
+
 
     // ─────────────────────────────────────────────
     //  Зеркалирование картинок
