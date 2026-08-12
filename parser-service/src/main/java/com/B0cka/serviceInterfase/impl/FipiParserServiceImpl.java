@@ -1,5 +1,6 @@
 package com.B0cka.serviceInterfase.impl;
 
+import com.B0cka.common.dto.FipiAnswerType;
 import com.B0cka.common.dto.FipiLoadRequestDto;
 import com.B0cka.common.dto.FipiTaskDto;
 import com.B0cka.serviceInterfase.FipiParserService;
@@ -28,22 +29,28 @@ import java.util.regex.Pattern;
 /**
  * Парсер заданий по РУССКОМУ ЯЗЫКУ из открытого банка ФИПИ (ЕГЭ).
  *
- * Архитектура повторяет FipiMathParserServiceImpl:
+ * Архитектура повторяет FipiMathParserServiceImpl, но без мат. формул и картинок:
  *  1. Снимаем innerHTML iframe questions_container одной строкой на страницу
- *  2. Парсим Jsoup'ом офлайн — работаем с Element'ами как с обычным DOM
+ *     (DDoS-Guard: простой Jsoup.connect не сработает, нужна живая сессия).
+ *  2. Парсим Jsoup'ом офлайн — работаем с Element'ами как с обычным DOM.
  *  3. Для каждого qblock:
- *     - questionHtml — очищенный HTML с СОХРАНЕНИЕМ выделений
- *       (b, strong, em, i, u, span.style и т.п.). Картинки → абсолютные src.
- *     - formulation — плоский текст (мусорные теги выкинуты)
- *     - questions — плоский текст вариантов/списка
- *  4. Сквозная логика "общего текста": блок без id перед заданием с пометкой
+ *     - questionHtml — ОЧИЩЕННЫЙ HTML ВСЕГО блока (включая distractors-table,
+ *       matching-таблицы и т.д.) с СОХРАНЕНИЕМ выделений (b, strong, em, i, u,
+ *       span.style, font). Это главное поле для фронта.
+ *     - formulation — плоский текст вопроса (cell_0) с markdown-маркерами
+ *       выделений: **bold**, _italic_, __underline__.
+ *     - taskText — плоский текст общего контекста (для заданий 1-3, 20-27).
+ *       НЕ дублирует formulation. Заполняется только из shared-блока.
+ *     - questions — плоский текст вариантов/списка, с markdown-маркерами.
+ *  4. Сквозная логика "общего текста": блок БЕЗ id перед заданиями с пометкой
  *     "Задание №N" в hint — кладётся в taskText, не сбрасывается до следующего
- *     "общего" блока. Критично для заданий 1-3, 20-27 (27 — сочинение),
- *     где несколько заданий ссылаются на один и тот же текст.
- *
- * Главное отличие от старой версии: getText() → innerHTML,
- * поэтому ВЫДЕЛЕННЫЕ слова в формулировках (типа задания 3 — "к выделенному
- * слову подберите…") теперь сохраняются в HTML и фронт может их отрендерить.
+ *     "общего" блока. Критично для заданий 1-3, 20-27 (27 — сочинение), где
+ *     несколько заданий ссылаются на один и тот же текст.
+ *     ВАЖНО: и HTML, и плоская версия общего текста прикрепляются ко ВСЕМ
+ *     следующим пронумерованным заданиям — фронт видит и текст, и выделения.
+ *  5. Тип ответа (answerType) определяется по структуре формы checkform{externalId}
+ *     так же, как в math-парсере: SHORT_ANSWER / MULTI_CHOICE / MATCHING /
+ *     OPEN_ANSWER / UNKNOWN.
  */
 @Service
 @RequiredArgsConstructor
@@ -58,6 +65,8 @@ public class FipiParserServiceImpl implements FipiParserService {
     private static final int DEFAULT_MAX_PAGES = 3;
     private static final long RENDER_SETTLE_MS = 500;
 
+    /** Паттерн "Задание №N" в div.hint — признак того, что задание пронумерованное
+     *  и к нему нужно прикрепить общий текст от предыдущего shared-блока. */
     private static final Pattern TASK_NUMBER_PATTERN = Pattern.compile(
             "Задание\\s*№\\s*\\d+", Pattern.CASE_INSENSITIVE
     );
@@ -184,7 +193,6 @@ public class FipiParserServiceImpl implements FipiParserService {
     private boolean goToPage(WebDriver driver, int pageNum) {
         driver.switchTo().defaultContent();
 
-        // FIPI иногда лениво рендерит пагинацию — ждём до 5 сек, что кнопка появится
         List<WebElement> buttons;
         try {
             new WebDriverWait(driver, Duration.ofSeconds(5)).until(d -> {
@@ -233,8 +241,9 @@ public class FipiParserServiceImpl implements FipiParserService {
         Elements blocks = doc.select("div.qblock");
         log.info("FIPI-RUS: найдено блоков: {}", blocks.size());
 
-        String pendingSharedText = null;          // plain — для taskText
-        String pendingSharedQuestionHtml = null;  // HTML с выделениями — для questionHtml
+        // Сквозной "общий текст" для заданий 1-3, 20-27.
+        String pendingSharedText = null;
+        String pendingSharedQuestionHtml = null;
 
         for (Element block : blocks) {
             String rawId = block.id();
@@ -245,7 +254,9 @@ public class FipiParserServiceImpl implements FipiParserService {
                 if (ctx != null) {
                     pendingSharedText = ctx.text;
                     pendingSharedQuestionHtml = ctx.html;
-                    log.info("FIPI-RUS shared context captured, length={}", pendingSharedText.length());
+                    log.info("FIPI-RUS shared context captured, textLen={}, htmlLen={}",
+                            pendingSharedText.length(),
+                            pendingSharedQuestionHtml == null ? 0 : pendingSharedQuestionHtml.length());
                 }
                 continue;
             }
@@ -269,17 +280,15 @@ public class FipiParserServiceImpl implements FipiParserService {
                 String finalQuestionHtml = parsed.questionHtml;
 
                 if (isNumberedTask && pendingSharedText != null) {
-                    // taskText = ТОЛЬКО общий текст (как в старой логике)
+                    // Пронумерованное задание (1-3, 20-27) после shared-блока
                     finalTaskText = pendingSharedText;
-                    // questionHtml = общий HTML + HTML самого задания
                     if (pendingSharedQuestionHtml != null && !pendingSharedQuestionHtml.isBlank()) {
                         finalQuestionHtml = pendingSharedQuestionHtml + "\n" + parsed.questionHtml;
                     }
-                    // НЕ сбрасываем pendingShared* — следующие задания того же текста
                     log.info("FIPI-RUS: задание с номером '{}', прикрепляем общий текст", hintText);
 
                 } else if (pendingSharedText != null) {
-                    // Старая логика: префиксуем общий текст
+                    // Непронумерованное задание после shared-блока
                     if (finalTaskText == null || finalTaskText.isBlank()) {
                         finalTaskText = pendingSharedText;
                     } else {
@@ -292,6 +301,17 @@ public class FipiParserServiceImpl implements FipiParserService {
                     pendingSharedQuestionHtml = null;
                 }
 
+                FipiAnswerType answerType = detectAnswerType(doc, externalId, block);
+
+                // Fallback: если questionHtml пустой, собираем из плоского текста
+                if (finalQuestionHtml == null || finalQuestionHtml.isBlank()) {
+                    log.warn("FIPI-RUS: questionHtml пуст для externalId={}, делаем fallback", externalId);
+                    String fallbackText = (parsed.formulation != null && !parsed.formulation.isBlank())
+                            ? parsed.formulation
+                            : (finalTaskText != null ? finalTaskText : "");
+                    finalQuestionHtml = simpleHtmlFromPlain(fallbackText);
+                }
+
                 FipiTaskDto dto = FipiTaskDto.builder()
                         .grade(request.getGrade())
                         .subject(request.getSubject())
@@ -300,6 +320,7 @@ public class FipiParserServiceImpl implements FipiParserService {
                         .taskText(finalTaskText == null ? "" : finalTaskText)
                         .questions(parsed.questions == null ? "" : parsed.questions)
                         .answer(null)
+                        .answerType(answerType)
                         .taskType("FIPI")
                         .solutionHtml(null)
                         .source("FIPI")
@@ -319,20 +340,12 @@ public class FipiParserServiceImpl implements FipiParserService {
     //  Разбор отдельного qblock
     // ─────────────────────────────────────────────
 
-    /**
-     * Главный разбор qblock'а. Возвращает ParsedRusTask со всеми полями.
-     *
-     * ВАЖНО: questionHtml — это очищенный HTML ВСЕГО блока (включая варианты
-     * ответов, matching-таблицы и т.д.), а не только cell_0. Так в HTML попадают
-     * distractors-table, которые физически лежат в td.cell_1. Выделения
-     * (b, strong, em, i, u) сохранены.
-     */
     private ParsedRusTask parseTaskBlock(Element block) {
-        // ── HTML-версия: берём ВЕСЬ блок, чистим служебное ──
+        // ── HTML-версия: берём ВЕСЬ блок, чистим СЛУЖЕБНОЕ (минимум) ──
         Element blockCleaned = block.clone();
         cleanServiceNodes(blockCleaned);
         absolutizeImages(blockCleaned);
-        String questionHtml = blockCleaned.html();
+        String questionHtml = blockCleaned.html().trim();
 
         // cell_0 = вопрос (для formulation)
         Element cell = block.selectFirst("td.cell_0");
@@ -340,19 +353,19 @@ public class FipiParserServiceImpl implements FipiParserService {
             cell = block;
         }
 
-        // ── 1. Distractors-table: ищем по ВСЕМУ блоку, не только в cell_0 ──
+        // ── 1. Distractors-table ──
         ParsedRusTask withDistractors = parseWithDistractorsTable(block, cell, questionHtml);
         if (withDistractors != null) {
             return withDistractors;
         }
 
-        // ── 2. Matching-таблица с двумя колонками (типы 8, 22) — ищем в cell_0 ──
+        // ── 2. Matching-таблица с двумя колонками ──
         ParsedRusTask withMatching = parseWithMatchingColumns(cell, questionHtml);
         if (withMatching != null) {
             return withMatching;
         }
 
-        // ── 3. Inner-table обычного вида — ищем в cell_0 ──
+        // ── 3. Inner-table обычного вида ──
         ParsedRusTask withInner = parseWithInnerQuestionTable(cell, questionHtml);
         if (withInner != null) {
             return withInner;
@@ -364,8 +377,7 @@ public class FipiParserServiceImpl implements FipiParserService {
 
     /**
      * Distractors-table: варианты ответов в отдельных строках.
-     * ВАЖНО: ищем по всему блоку, потому что distractors-table лежит в td.cell_1,
-     * а не в td.cell_0. Возвращаем ПОЛНЫЙ HTML блока как questionHtml.
+     * taskText = "" (не дублируем formulation).
      */
     private ParsedRusTask parseWithDistractorsTable(Element block, Element cell, String questionHtml) {
         Element distractorsTable = block.selectFirst("table.distractors-table");
@@ -373,46 +385,55 @@ public class FipiParserServiceImpl implements FipiParserService {
             return null;
         }
 
-        // formulation = текст cell_0 (вопрос)
         Element cellForFormulation = cell.clone();
         cellForFormulation.select("table.distractors-table").remove();
         cleanServiceNodes(cellForFormulation);
         absolutizeImages(cellForFormulation);
-        String formulation = normalizeBlock(extractPreserveLines(cellForFormulation));
+        String formulation = normalizeBlock(extractPreserveLinesMd(cellForFormulation));
 
-        // questions = содержимое distractors-table
         StringBuilder questions = new StringBuilder();
         Elements rows = distractorsTable.select("tr.active-distractor");
         for (Element row : rows) {
-            String rowText = normalizeBlock(cleanText(row.text()));
+            Element rowClean = row.clone();
+            cleanServiceNodes(rowClean);
+            String rowText = normalizeBlock(extractPreserveLinesMd(rowClean));
             if (!rowText.isBlank()) {
                 if (questions.length() > 0) questions.append("\n");
                 questions.append(rowText);
             }
         }
 
+        if (questions.length() == 0) {
+            String altVariants = extractVariants(block);
+            if (!altVariants.isBlank()) {
+                questions.append(altVariants);
+            }
+        }
+
         return new ParsedRusTask(
                 formulation,
-                formulation,
+                "",                                    // taskText = "" (не дублируем formulation)
                 normalizeBlock(questions.toString()),
-                questionHtml  // полный HTML блока, включая distractors-table
+                questionHtml
         );
     }
 
-    /** Matching-таблица: слева блок А/Б/В, справа 1/2/3 */
+    /**
+     * Matching-таблица: слева блок А/Б/В, справа 1/2/3.
+     * taskText = "", обе колонки идут в questions.
+     */
     private ParsedRusTask parseWithMatchingColumns(Element cell, String questionHtml) {
         Elements innerTables = cell.select("table[cellpadding='3']");
         if (innerTables.size() < 2) {
             return null;
         }
 
-        String left = normalizeBlock(cleanText(innerTables.get(0).text()));
-        String right = normalizeBlock(cleanText(innerTables.get(1).text()));
+        String left = normalizeBlock(extractPreserveLinesMd(innerTables.get(0)));
+        String right = normalizeBlock(extractPreserveLinesMd(innerTables.get(1)));
         if (left.isBlank() || right.isBlank()) {
             return null;
         }
 
-        // matching-таблица: есть характерные заголовки
         boolean isMatching =
                 right.toUpperCase().contains("ГРАММАТИЧЕСКИЕ") ||
                         right.toUpperCase().contains("ПРЕДЛОЖЕНИЯ") ||
@@ -421,18 +442,19 @@ public class FipiParserServiceImpl implements FipiParserService {
             return null;
         }
 
-        // HTML: обрезаем inner-tables, оставляя всё остальное (включая форматирование)
         Element cellForFormulation = cell.clone();
         cellForFormulation.select("table[cellpadding='3']").remove();
         cleanServiceNodes(cellForFormulation);
         absolutizeImages(cellForFormulation);
-        String formulation = normalizeBlock(extractPreserveLines(cellForFormulation));
+        String formulation = normalizeBlock(extractPreserveLinesMd(cellForFormulation));
+
+        String matchingQuestions = left + "\n" + right;
 
         return new ParsedRusTask(
                 formulation,
-                left,
-                right,
-                questionHtml  // полный HTML блока, включая matching-таблицы
+                "",                                    // taskText = ""
+                normalizeBlock(matchingQuestions),
+                questionHtml
         );
     }
 
@@ -443,12 +465,11 @@ public class FipiParserServiceImpl implements FipiParserService {
             return null;
         }
 
-        String rawInner = normalizeBlock(cleanText(innerTable.text()));
+        String rawInner = normalizeBlock(extractPreserveLinesMd(innerTable));
         if (rawInner.isBlank()) {
             return null;
         }
 
-        // matching-таблицу здесь не обрабатываем
         boolean isMatchingTable =
                 rawInner.toUpperCase().contains("ГРАММАТИЧЕСКИЕ") &&
                         rawInner.toUpperCase().contains("ПРЕДЛОЖЕНИЯ");
@@ -456,31 +477,32 @@ public class FipiParserServiceImpl implements FipiParserService {
             return null;
         }
 
-        // formulation = текст до inner-table
         Element cellForFormulation = cell.clone();
         cellForFormulation.select("table[cellpadding='3']").remove();
         cleanServiceNodes(cellForFormulation);
         absolutizeImages(cellForFormulation);
-        String formulation = normalizeBlock(extractPreserveLines(cellForFormulation));
+        String formulation = normalizeBlock(extractPreserveLinesMd(cellForFormulation));
 
         return new ParsedRusTask(
                 formulation,
                 "",
                 rawInner,
-                questionHtml  // полный HTML блока, включая inner table
+                questionHtml
         );
     }
 
-    /** Обычный текст без таблиц */
+    /**
+     * Обычный текст без таблиц (задания 1-3, 20-27, открытые ответы).
+     * taskText = "" (общий текст приклеится позже из pendingSharedText).
+     */
     private ParsedRusTask parsePlainText(Element cell, String questionHtml) {
-        String fullText = extractPreserveLines(cell);
+        String fullText = extractPreserveLinesMd(cell);
         if (fullText.isBlank()) {
             return null;
         }
 
         String formulation = fullText;
         String questions = "";
-        String taskText = fullText;
 
         List<String> lines = splitMeaningfulLines(fullText);
         if (!lines.isEmpty()) {
@@ -509,42 +531,88 @@ public class FipiParserServiceImpl implements FipiParserService {
 
         return new ParsedRusTask(
                 normalizeBlock(formulation),
-                normalizeBlock(taskText),
+                "",                                    // taskText = "" (не дублируем formulation!)
                 normalizeBlock(questions),
                 questionHtml
         );
     }
 
     // ─────────────────────────────────────────────
-    //  Общий текст (блок без id)
+    //  Общий текст (блок без id) — для заданий 1-3, 20-27
     // ─────────────────────────────────────────────
 
     private SharedContext extractSharedContext(Element block) {
         Element c = block.clone();
         cleanServiceNodes(c);
         absolutizeImages(c);
-        String html = c.html();
-        String text = normalizeBlock(extractPreserveLines(c));
+        String html = c.html().trim();
+        String text = normalizeBlock(extractPreserveLinesMd(c));
         text = removeReadTextInstruction(text);
-        if (text.isBlank()) {
+        if (text.isBlank() && html.isBlank()) {
             return null;
         }
         return new SharedContext(text, html);
     }
 
     // ─────────────────────────────────────────────
+    //  Тип ответа
+    // ─────────────────────────────────────────────
+
+    private FipiAnswerType detectAnswerType(Document doc, String externalId, Element block) {
+        Element form = doc.getElementById("checkform" + externalId);
+        if (form == null) {
+            return FipiAnswerType.OPEN_ANSWER;
+        }
+
+        boolean hasVisibleInput = form.select("input[name=answer]").stream()
+                .anyMatch(el -> !"hidden".equalsIgnoreCase(el.attr("type")));
+        if (hasVisibleInput) {
+            return FipiAnswerType.SHORT_ANSWER;
+        }
+
+        if (!form.select("select[name^=ans]").isEmpty()) {
+            return FipiAnswerType.MATCHING;
+        }
+
+        if (!form.select("[onclick*=selectVariant]").isEmpty()
+                || !block.select("[onclick*=selectVariant]").isEmpty()) {
+            return FipiAnswerType.MULTI_CHOICE;
+        }
+
+        return FipiAnswerType.UNKNOWN;
+    }
+
+    private String extractVariants(Element block) {
+        Elements variantEls = block.select("[onclick*=selectVariant]");
+        if (variantEls.isEmpty()) {
+            return "";
+        }
+        StringBuilder sb = new StringBuilder();
+        int n = 0;
+        for (Element el : variantEls) {
+            Element c = el.clone();
+            cleanServiceNodes(c);
+            String text = normalizeBlock(extractPreserveLinesMd(c));
+            if (text.isBlank()) {
+                continue;
+            }
+            n++;
+            if (!sb.isEmpty()) {
+                sb.append("\n");
+            }
+            sb.append(n).append(") ").append(text);
+        }
+        return sb.toString();
+    }
+
+    // ─────────────────────────────────────────────
     //  Чистка и нормализация HTML
     // ─────────────────────────────────────────────
 
-    /**
-     * Удаляет служебные теги, КОТОРЫЕ НЕ ДОЛЖНЫ ПОПАСТЬ В ВЫВОД.
-     * ВАЖНО: НЕ удаляем b/strong/em/i/u — это и есть то, ради чего всё затевалось.
-     * Удаляем форму ответа (checkform*) и её поля — это не для отображения.
-     */
     private void cleanServiceNodes(Element root) {
-        root.select("div.hint, script, style, noscript, .left_margin, .minor, " +
-                ".actions, .answer_block, .answer-button, .task-status, " +
-                ".prob_answer, [id^=i], [id^=checkform]").remove();
+        root.select("div.hint, script, style, noscript").remove();
+        root.select(".actions, .answer_block, .answer-button, .task-status, .prob_answer").remove();
+        root.select("[id^=checkform]").remove();
         root.select("button, input, select, textarea, form").remove();
         for (Element el : root.select("[onclick]")) el.removeAttr("onclick");
         for (Element el : root.select("[onmouseover]")) el.removeAttr("onmouseover");
@@ -569,7 +637,8 @@ public class FipiParserServiceImpl implements FipiParserService {
         c.select("p, li, div.left_margin").prepend("\\n");
         c.select("br").append("\\n");
         c.select("tr").prepend("\\n");
-        c.select("td, th").append(" | ");
+        // Ячейки таблиц разделяем пробелом (вместо " | ")
+        c.select("td, th").append(" ");
 
         c.select("sup").prepend("^");
         c.select("sub").prepend("_");
@@ -581,9 +650,63 @@ public class FipiParserServiceImpl implements FipiParserService {
                 .replace("Показать", "")
                 .replace("Скрыть", "");
 
-        text = text.replaceAll("\\s*\\|\\s*(?=\n|$)", "");
+        // Дополнительная чистка труб (на случай, если остались)
+        text = destroyTablePipes(text);
 
         return normalizeBlock(cleanText(text));
+    }
+
+    /**
+     * Вычищает остатки "|" (труб) из плоского текста.
+     */
+    private String destroyTablePipes(String text) {
+        if (text == null) {
+            return "";
+        }
+        // Убираем pipe в конце строки
+        text = text.replaceAll("(?m)\\s*\\|\\s*$", "");
+        // Убираем pipe перед переносом строки
+        text = text.replaceAll("\\s*\\|\\s*(?=\\R|$)", "");
+        // Убираем pipe в начале строки
+        text = text.replaceAll("(?m)^\\s*\\|\\s*", "");
+        // Схлопываем повторяющиеся разделители
+        text = text.replaceAll("(?m)(?:\\s*\\|\\s*)+", " ");
+        return text;
+    }
+
+    /**
+     * То же, что extractPreserveLines, но ПРЕДВАРИТЕЛЬНО оборачивает выделения
+     * в markdown-маркеры: **bold**, _italic_, __underline__, ~~colored~~.
+     */
+    private String extractPreserveLinesMd(Element el) {
+        Element c = el.clone();
+
+        for (Element b : c.select("b, strong")) {
+            b.prependText("**");
+            b.appendText("**");
+        }
+        for (Element e : c.select("em, i")) {
+            e.prependText("_");
+            e.appendText("_");
+        }
+        for (Element u : c.select("u")) {
+            u.prependText("__");
+            u.appendText("__");
+        }
+        for (Element s : c.select("span[style]")) {
+            String style = s.attr("style").toLowerCase();
+            if (style.contains("color") || style.contains("background")
+                    || style.contains("font-weight") || style.contains("text-decoration")) {
+                s.prependText("~~");
+                s.appendText("~~");
+            }
+        }
+        for (Element f : c.select("font[color]")) {
+            f.prependText("~~");
+            f.appendText("~~");
+        }
+
+        return extractPreserveLines(c);
     }
 
     private String getHintText(Element block) {
@@ -604,10 +727,26 @@ public class FipiParserServiceImpl implements FipiParserService {
         return result;
     }
 
+    /**
+     * Определяет, является ли строка "телом" задания (материал для работы),
+     * а не инструкцией.
+     */
     private boolean looksLikeTaskBody(String line) {
         if (line == null || line.isBlank()) return false;
+
         String trimmed = line.trim();
-        String lower = trimmed.toLowerCase();
+
+        // Убираем markdown-маркеры для эвристики
+        String plain = trimmed
+                .replace("**", "")
+                .replace("__", "")
+                .replace("~~", "")
+                .replace("_", "")
+                .trim();
+
+        String lower = plain.toLowerCase();
+
+        // Это явно продолжение инструкции
         if (lower.startsWith("на месте")
                 || lower.startsWith("в котором")
                 || lower.startsWith("в которых")
@@ -618,15 +757,24 @@ public class FipiParserServiceImpl implements FipiParserService {
                 || lower.startsWith("в тексте")) {
             return false;
         }
-        if (trimmed.contains("(1)") || trimmed.contains("(2)") || trimmed.contains("(3)")) {
+
+        // Нумерация вида (1), (2), (3) — это тело задания
+        if (plain.contains("(1)") || plain.contains("(2)") || plain.contains("(3)")) {
             return true;
         }
+
+        // Пункты вида 1) ..., 2) ..., 1. ... или **1)** ...
+        if (plain.matches("^\\*?\\*?\\d+[)\\.].*")) {
+            return true;
+        }
+
         boolean instructionLike =
                 lower.startsWith("расставьте") || lower.startsWith("укажите")
                         || lower.startsWith("определите") || lower.startsWith("отредактируйте")
                         || lower.startsWith("выпишите") || lower.startsWith("найдите")
                         || lower.startsWith("раскройте") || lower.startsWith("вставьте")
                         || lower.startsWith("выберите");
+
         return !instructionLike;
     }
 
@@ -639,8 +787,30 @@ public class FipiParserServiceImpl implements FipiParserService {
         String t = s.replace("\u00AD", "").replace("\u00A0", " ").replace("\u200B", "")
                 .replace("\r", "").trim();
         t = t.replaceAll("[ \\t]+", " ");
+
+        // Добиваем остатки труб в начале и конце строк
+        t = t.replaceAll("(?m)^[\\s|]+", "");
+        t = t.replaceAll("(?m)[\\s|]+$", "");
+
         t = t.replaceAll(" *\n *", "\n");
         t = t.replaceAll("\n{3,}", "\n\n");
+
+        // ── Схлопываем дублирующиеся markdown-маркеры ──
+        // **** → ** (bold)
+        t = t.replaceAll("\\*{4,}", "**");
+        // ____ → __ (underline)
+        t = t.replaceAll("_{4,}", "__");
+
+        // ── НОВОЕ: убираем ** вокруг номеров пунктов в списках ──
+        // **1)** → 1), **2)** → 2), ... **12)** → 12)
+        t = t.replaceAll("(?m)^\\*\\*(\\d+\\))\\*\\*", "$1");
+        // То же самое, но не в начале строки (на случай если пункт внутри текста)
+        t = t.replaceAll("\\*\\*(\\d+\\))\\*\\*", "$1");
+
+        // **А)** → А), **Б)** → Б) — для matching-заданий
+        t = t.replaceAll("(?m)^\\*\\*([А-ЯЁA-Z]\\))\\*\\*", "$1");
+        t = t.replaceAll("\\*\\*([А-ЯЁA-Z]\\))\\*\\*", "$1");
+
         return t.trim();
     }
 
@@ -653,6 +823,31 @@ public class FipiParserServiceImpl implements FipiParserService {
         if (text == null) return "";
         return text.replaceAll("(?i)Прочитайте\\s+текст\\s+и\\s+выполните\\s+задания\\.?\\s*", "")
                 .trim();
+    }
+
+    /**
+     * Fallback: собирает простейший HTML из плоского текста,
+     * если questionHtml оказался пустым.
+     */
+    private String simpleHtmlFromPlain(String plain) {
+        if (plain == null || plain.isBlank()) {
+            return "";
+        }
+
+        String escaped = plain
+                .replace("&", "&amp;")
+                .replace("<", "&lt;")
+                .replace(">", "&gt;");
+
+        // Markdown-маркеры → HTML-теги
+        escaped = escaped.replaceAll("\\*\\*(.+?)\\*\\*", "<b>$1</b>");
+        escaped = escaped.replaceAll("__(.+?)__", "<u>$1</u>");
+        escaped = escaped.replaceAll("~~(.+?)~~", "<span style=\"background:yellow\">$1</span>");
+        escaped = escaped.replaceAll("(?<!\\w)_(.+?)_(?!\\w)", "<i>$1</i>");
+
+        escaped = escaped.replace("\n", "<br>\n");
+
+        return "<div>" + escaped + "</div>";
     }
 
     private void sleep(long ms) {
