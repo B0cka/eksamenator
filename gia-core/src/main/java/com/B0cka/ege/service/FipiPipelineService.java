@@ -14,12 +14,10 @@ public interface FipiPipelineService {
 
     List<TaskEntity> classifierAndSaveFipiTasks(int batchSize, String subject);
 
-    List<TaskEntity> solveAndSaveFipiTasks(int batchSize, String type);
+    List<TaskEntity> solveAndSaveFipiTasks(int batchSize, String type, String subject);
 
     List<TasksStats> statsOfTask(String source, String subject, Long grade);
 
     List<TaskTypeStats> getTaskTypeStats(String subject, Long grade);
-
-    Map<String, Integer> solveAllUnsolvedTasks(int batchSize, String subject, Long grade);
 
 }

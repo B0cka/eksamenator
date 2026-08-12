@@ -38,9 +38,9 @@ public class FipiController {
     }
 
     @PostMapping("/solve-type")
-    public ResponseEntity<String> runSolver(@RequestParam(defaultValue = "50") int batchSize, String type) {
+    public ResponseEntity<String> runSolver(@RequestParam(defaultValue = "50") int batchSize, String type, String subject) {
         CompletableFuture.runAsync(() ->
-                fipiPipelineService.solveAndSaveFipiTasks(batchSize, type)
+                fipiPipelineService.solveAndSaveFipiTasks(batchSize, type, subject)
         );
         return ResponseEntity.ok("Solver started in background. Check logs for progress.");
     }
@@ -58,25 +58,5 @@ public class FipiController {
         return ResponseEntity.ok(fipiPipelineService.getTaskTypeStats(subject, grade));
     }
 
-    @PostMapping("/solve-all")
-    public ResponseEntity<Map<String, String>> solveAllUnsolved(
-            @RequestParam(defaultValue = "50") int batchSize,
-            @RequestParam(required = false) String subject,
-            @RequestParam(required = false) Long grade
-    ) {
-        CompletableFuture.runAsync(() -> {
-            try {
-                fipiPipelineService.solveAllUnsolvedTasks(batchSize, subject, grade);
-            } catch (Exception e) {
-                log.error("💥 Пайплайн упал: {}", e.getMessage(), e);
-            }
-        });
-
-        return ResponseEntity.ok(Map.of(
-                "status", "started",
-                "message", "🚀 Массовое решение запущено в фоне. Следи за логами.",
-                "batchSize", String.valueOf(batchSize)
-        ));
-    }
 
 }

@@ -173,12 +173,12 @@ public class FipiPipelineServiceImpl implements FipiPipelineService {
     }
 
     @Override
-    public List<TaskEntity> solveAndSaveFipiTasks(int batchSize, String type) {
-        log.info("🔍 Поиск задач типа '{}' для решения (без ответа)", type);
+    public List<TaskEntity> solveAndSaveFipiTasks(int batchSize, String type, String subject) {
+        log.info("🔍 Поиск задач типа '{}' и предмета '{}' для решения (без ответа)", type, subject);
 
         List<TaskEntity> pendingTasks = taskRepository.findByTaskTypeAndAnswerIsNull(
-                type,
-                org.springframework.data.domain.PageRequest.of(0, batchSize)
+                type,subject,
+                PageRequest.of(0, batchSize)
         );
 
         if (pendingTasks.isEmpty()) {
@@ -288,58 +288,6 @@ public class FipiPipelineServiceImpl implements FipiPipelineService {
         return result;
     }
 
-    @Override
-    public Map<String, Integer> solveAllUnsolvedTasks(int batchSize, String subject, Long grade) {
-        log.info("🚀 Массовое решение: batchSize={}, subject={}, grade={}", batchSize, subject, grade);
-
-        List<TaskTypeStats> stats = getTaskTypeStats(subject, grade);
-        Map<String, Integer> results = new HashMap<>();
-        int grandTotal = 0;
-
-        for (TaskTypeStats stat : stats) {
-            if (stat.getUnsolvedCount() == null || stat.getUnsolvedCount() == 0) {
-                log.info("⏭️  Тип {}: всё решено, пропускаем", stat.getType());
-                continue;
-            }
-
-            log.info("📝 Тип {}: {} нерешённых из {}",
-                    stat.getType(), stat.getUnsolvedCount(), stat.getTotalCount());
-
-            int processedForType = 0;
-            int emptyBatchesInRow = 0;
-
-            while (true) {
-                try {
-                    List<TaskEntity> solved = solveAndSaveFipiTasks(batchSize, stat.getType());
-
-                    if (solved.isEmpty()) {
-                        emptyBatchesInRow++;
-                        if (emptyBatchesInRow >= 3) {
-                            log.warn("⚠️ Тип {}: 3 пустых батча подряд, останавливаюсь", stat.getType());
-                            break;
-                        }
-                        continue;
-                    }
-
-                    emptyBatchesInRow = 0;
-                    processedForType += solved.size();
-                    grandTotal += solved.size();
-
-                    log.info("✅ Тип {}: +{} решено (итого по типу: {}, глобально: {})",
-                            stat.getType(), solved.size(), processedForType, grandTotal);
-
-                } catch (Exception e) {
-                    log.error("💥 Тип {}: ошибка при решении: {}", stat.getType(), e.getMessage(), e);
-                    break;
-                }
-            }
-
-            results.put(stat.getType(), processedForType);
-        }
-
-        log.info("🎉 Массовое решение завершено! Всего решено: {} задач", grandTotal);
-        return results;
-    }
 
     private String truncate(String s, int maxLen) {
         if (s == null) return "null";

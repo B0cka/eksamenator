@@ -89,12 +89,14 @@ public interface TaskRepository extends JpaRepository<TaskEntity, Long> {
             Pageable pageable);
     @Query("""
     SELECT t FROM TaskEntity t
-    WHERE t.taskType = :taskType 
+    WHERE t.taskType = :taskType
     AND (t.answer IS NULL OR t.answer = '')
+    AND (t.subject = :subject)
     ORDER BY t.id
     """)
     List<TaskEntity> findByTaskTypeAndAnswerIsNull(
             @Param("taskType") String taskType,
+            @Param("subject") String subject,
             Pageable pageable);
 
     @Query("""

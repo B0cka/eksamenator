@@ -30,7 +30,7 @@ public class BatchTaskSolver implements TaskSolver {
             @Override
             public String buildPrompt(List<BatchDto> batch) {
 
-                return buildPromptComponent.buildSolverPrompt(batch);
+                return buildPromptComponent.solverRouter(batch);
             }
 
             @Override
