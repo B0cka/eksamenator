@@ -15,6 +15,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.reactive.AutoConfigureWebTestClient;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.context.ImportTestcontainers;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.reactive.server.WebTestClient;
 
@@ -36,11 +37,13 @@ public class TasksFullAppTest {
     @Autowired private UserRepository userRepository;
     @Autowired private UserProgressCache userProgressCache;
     @Autowired private JdbcTemplate jdbcTemplate;
+    @Autowired
+    private RedisTemplate<String, Long> redisTemplate;
 
     private static final String USER_ID = "full-test-user";
     private static final Long GRADE = 11L;
     private static final String SUBJECT = "rus";
-    private static final String SOURCE = "TEST";   // ← добавлено
+    private static final String SOURCE = "TEST";
 
     private String token;
 
@@ -60,6 +63,7 @@ public class TasksFullAppTest {
         jdbcTemplate.execute("DELETE FROM ege_tasks");
         jdbcTemplate.execute("DELETE FROM user_roles");
         jdbcTemplate.execute("DELETE FROM users");
+        redisTemplate.delete(redisTemplate.keys("ege:*"));
     }
 
     @Test
@@ -70,15 +74,15 @@ public class TasksFullAppTest {
                 .hasSize(5);
 
         webTestClient.get()
-                .uri("/ege/tasks/{type}/{count}/{subject}/{source}",
-                        "8", 1, SUBJECT, SOURCE)   // ← +/{source}
+                .uri("/ege/tasks/{type}/{count}/{subject}?source={source}",
+                        "8", 1, SUBJECT, SOURCE)
                 .header("Authorization", "Bearer " + token)
                 .exchange()
                 .expectStatus().isOk()
                 .expectBodyList(TaskDto.class)
                 .value(list -> {
                     assertThat(list).hasSize(1);
-                    assertThat(list.get(0).getType()).isEqualTo("8");
+                    assertThat(list.getFirst().getType()).isEqualTo("8");
                 });
 
         assertThat(solvedTaskRepository
@@ -105,8 +109,8 @@ public class TasksFullAppTest {
         );
 
         webTestClient.get()
-                .uri("/oge/tasks/{type}/{count}/{subject}/{source}",
-                        "5", 1, SUBJECT, SOURCE)   // ← +/{source}
+                .uri("/oge/tasks/{type}/{count}/{subject}?source={source}",
+                        "5", 1, SUBJECT, SOURCE)
                 .header("Authorization", "Bearer " + token)
                 .exchange()
                 .expectStatus().isOk()
@@ -135,8 +139,8 @@ public class TasksFullAppTest {
         );
 
         webTestClient.get()
-                .uri("/ege/task/{taskId}/{subject}/{source}",
-                        "specific-ext-id", SUBJECT, SOURCE)   // ← +/{source}
+                .uri("/ege/task/{taskId}/{subject}?source={source}",
+                        "specific-ext-id", SUBJECT, SOURCE)
                 .header("Authorization", "Bearer " + token)
                 .exchange()
                 .expectStatus().isOk()
@@ -151,8 +155,8 @@ public class TasksFullAppTest {
     @DisplayName("Запрос без токена → 401 Unauthorized")
     void getTasks_withoutToken_returns401() {
         webTestClient.get()
-                .uri("/ege/tasks/{type}/{count}/{subject}/{source}",
-                        "8", 1, SUBJECT, SOURCE)   // ← +/{source}
+                .uri("/ege/tasks/{type}/{count}/{subject}?source={source}",
+                        "8", 1, SUBJECT, SOURCE)
                 .exchange()
                 .expectStatus().isUnauthorized();
     }
@@ -161,14 +165,27 @@ public class TasksFullAppTest {
     @DisplayName("Неизвестный grade (не ege и не oge) → 404 Not Found")
     void getTasks_invalidGrade_returns404() {
         webTestClient.get()
-                .uri("/unknown/tasks/{type}/{count}/{subject}/{source}",
-                        "8", 1, SUBJECT, SOURCE)   // ← +/{source}
+                .uri("/unknown/tasks/{type}/{count}/{subject}?source={source}",
+                        "8", 1, SUBJECT, SOURCE)
                 .header("Authorization", "Bearer " + token)
                 .exchange()
                 .expectStatus().isNotFound();
     }
 
-    // ==================== SEED ====================
+    @Test
+    @DisplayName("Запрос без source → все источники")
+    void getTasks_withoutSource() {
+        webTestClient.get()
+                .uri("/ege/tasks/{type}/{count}/{subject}", "8", 1, SUBJECT)
+                .header("Authorization", "Bearer " + token)
+                .exchange()
+                .expectStatus().isOk()
+                .expectBodyList(TaskDto.class)
+                .value(list -> {
+                    assertThat(list).hasSize(1);
+                    assertThat(list.get(0).getType()).isEqualTo("8");
+                });
+    }
 
     private void seed() {
         userRepository.save(UserEntity.builder()

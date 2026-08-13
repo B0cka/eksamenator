@@ -1,10 +1,13 @@
 package com.B0cka.solver.dto;
 
+import com.B0cka.common.dto.FipiImageDto;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+
+import java.util.List;
 
 @Builder
 @Data
@@ -20,4 +23,5 @@ public class BatchDto {
     private String taskType;
     private String solutionHtml;
     private String subject;
+    private List<FipiImageDto> images;
 }

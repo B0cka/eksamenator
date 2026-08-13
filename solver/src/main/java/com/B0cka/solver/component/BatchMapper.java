@@ -4,6 +4,8 @@ import com.B0cka.common.dto.FipiTaskDto;
 import com.B0cka.solver.dto.BatchDto;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
+
 @Component
 public class BatchMapper {
 
@@ -11,6 +13,7 @@ public class BatchMapper {
         return BatchDto.builder()
                 .answer(taskDto.getAnswer())
                 .formulation(taskDto.getFormulation())
+                .images(taskDto.getImages().isEmpty() ? List.of() : taskDto.getImages())
                 .questions(taskDto.getQuestions())
                 .externalId(taskDto.getExternalId())
                 .subject(taskDto.getSubject())

@@ -79,6 +79,8 @@ public class FipiMathParserServiceImpl implements FipiMathParserService {
     private final FirefoxDriverFactory driverFactory;
     private final FipiTaskDtoMapper mapper;
 
+    private final ImageBackgroundFlattener backgroundFlattener;
+
     @Value("${HEADLESS:true}")
     boolean headless;
 
@@ -443,8 +445,9 @@ public class FipiMathParserServiceImpl implements FipiMathParserService {
                 return null;
             }
 
-            String fileName = buildFileName(sourceUrl, contentType);
-            return imageStorage.store(fileName, bytes, contentType);
+            ImageBackgroundFlattener.Result flat = backgroundFlattener.flatten(bytes, contentType);
+            String fileName = buildFileName(sourceUrl, flat.contentType()); // ext станет png автоматически
+            return imageStorage.store(fileName, flat.bytes(), flat.contentType());
 
         } catch (Exception e) {
             log.warn("FIPI-MATH: не удалось сохранить картинку {}: {}", sourceUrl, e.getMessage());
