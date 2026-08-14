@@ -1,8 +1,6 @@
 package com.B0cka.ege.service.impl;
 
-import com.B0cka.common.dto.FipiAnswerType;
-import com.B0cka.common.dto.FipiLoadRequestDto;
-import com.B0cka.common.dto.FipiTaskDto;
+import com.B0cka.common.dto.*;
 import com.B0cka.ege.component.mapper.TaskDtoMapper;
 import com.B0cka.ege.config.FipiProjectsProperties;
 import com.B0cka.ege.dto.response.TaskTypeStats;
@@ -17,6 +15,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.reactive.function.client.WebClient;
 
 import java.util.HashMap;
@@ -173,13 +172,13 @@ public class FipiPipelineServiceImpl implements FipiPipelineService {
     }
 
     @Override
+    @Transactional  // ← ОБЯЗАТЕЛЬНО
     public List<TaskEntity> solveAndSaveFipiTasks(int batchSize, String type, String subject) {
         log.info("🔍 Поиск задач типа '{}' и предмета '{}' для решения (без ответа)", type, subject);
 
-        List<TaskEntity> pendingTasks = taskRepository.findByTaskTypeAndAnswerIsNull(
-                type,subject,
-                PageRequest.of(0, batchSize)
-        );
+        // 🔥 Используем новый метод с JOIN FETCH
+        List<TaskEntity> pendingTasks = taskRepository.findUnsolvedByTypeAndSubjectWithImages(
+                type, subject, PageRequest.of(0, batchSize));
 
         if (pendingTasks.isEmpty()) {
             log.warn("Нет задач типа '{}' для решения", type);
@@ -201,56 +200,70 @@ public class FipiPipelineServiceImpl implements FipiPipelineService {
             return List.of();
         }
 
-        // 🔥 Маппим в DTO перед отправкой (избегаем LazyInitializationException)
         List<FipiTaskDto> dtosToSend = solvableTasks.stream()
                 .map(TaskDtoMapper::toFipi)
                 .toList();
 
         log.info("Отправка {} задач в солвер", dtosToSend.size());
 
-        // 🔥 Solver принимает и возвращает FipiTaskDto
-        List<FipiTaskDto> solvedDtos = webClient.post()
-                .uri(fipiSolverLink)
-                .bodyValue(dtosToSend)
-                .retrieve()
-                .bodyToFlux(FipiTaskDto.class)
-                .collectList()
-                .block();
+        try {
+            List<FipiTaskDto> solvedDtos = webClient.post()
+                    .uri(fipiSolverLink)
+                    .bodyValue(dtosToSend)
+                    .retrieve()
+                    .bodyToFlux(FipiTaskDto.class)
+                    .collectList()
+                    .block();
 
-        if (solvedDtos == null || solvedDtos.isEmpty()) {
-            log.error("Солвер вернул пустой список");
-            return List.of();
-        }
-
-        Map<String, FipiTaskDto> solvedMap = solvedDtos.stream()
-                .filter(dto -> dto.getExternalId() != null)
-                .collect(Collectors.toMap(FipiTaskDto::getExternalId, dto -> dto, (a, b) -> a));
-
-        int successCount = 0;
-        int failCount = 0;
-
-        for (TaskEntity entity : solvableTasks) {
-            FipiTaskDto solvedDto = solvedMap.get(entity.getExternalId());
-            if (solvedDto != null
-                    && solvedDto.getAnswer() != null
-                    && !solvedDto.getAnswer().isBlank()) {
-                entity.setAnswer(solvedDto.getAnswer());
-                entity.setSolutionHtml(solvedDto.getSolutionHtml());
-                successCount++;
-                log.debug("{} → ответ: {}",
-                        entity.getExternalId(),
-                        truncate(solvedDto.getAnswer(), 50));
-            } else {
-                failCount++;
-                log.warn("{} не решена", entity.getExternalId());
+            if (solvedDtos == null || solvedDtos.isEmpty()) {
+                log.error("Солвер вернул пустой список");
+                return List.of();
             }
+
+            log.info("Получено {} задач от солвера", solvedDtos.size());
+
+            Map<String, FipiTaskDto> solvedMap = solvedDtos.stream()
+                    .filter(dto -> dto.getExternalId() != null)
+                    .collect(Collectors.toMap(FipiTaskDto::getExternalId, dto -> dto, (a, b) -> a));
+
+            int successCount = 0;
+            int failCount = 0;
+
+            for (TaskEntity entity : solvableTasks) {
+                FipiTaskDto solvedDto = solvedMap.get(entity.getExternalId());
+                if (solvedDto != null) {
+                    if (solvedDto.getFormulation() != null && !solvedDto.getFormulation().isBlank()) {
+                        entity.setFormulation(solvedDto.getFormulation());
+                    }
+                    if (solvedDto.getQuestionHtml() != null && !solvedDto.getQuestionHtml().isBlank()) {
+                        entity.setQuestionHtml(solvedDto.getQuestionHtml());
+                    }
+
+                    if (solvedDto.getAnswer() != null && !solvedDto.getAnswer().isBlank()) {
+                        entity.setAnswer(solvedDto.getAnswer());
+                        entity.setSolutionHtml(solvedDto.getSolutionHtml());
+
+                        // 🔥 Теперь работает: коллекция инициализирована через JOIN FETCH
+                        // и сессия открыта благодаря @Transactional
+                        entity.getImages().removeIf(img -> img.getKind() == FipiImageKind.FORMULA);
+
+                        successCount++;
+                    } else {
+                        failCount++;
+                    }
+                }
+            }
+
+            taskRepository.saveAll(solvableTasks);
+            log.info("Обновлено {} задач: {} успешно, {} неудачно",
+                    solvableTasks.size(), successCount, failCount);
+
+            return solvableTasks;
+
+        } catch (Exception e) {
+            log.error("Ошибка в solveAndSaveFipiTasks", e);
+            throw e;  // чтобы @Transactional откатил транзакцию
         }
-
-        taskRepository.saveAll(solvableTasks);
-        log.info("Обновлено {} задач: {} успешно, {} неудачно",
-                solvableTasks.size(), successCount, failCount);
-
-        return solvableTasks;
     }
 
     @Override

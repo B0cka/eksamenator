@@ -14,6 +14,18 @@
     <dependencies>
 
         <dependency>
+            <groupId>net.sourceforge.tess4j</groupId>
+            <artifactId>tess4j</artifactId>
+            <version>5.11.0</version>
+        </dependency>
+
+        <dependency>
+            <groupId>org.jsoup</groupId>
+            <artifactId>jsoup</artifactId>
+            <version>1.21.2</version>
+        </dependency>
+
+        <dependency>
             <groupId>com.B0cka</groupId>
             <artifactId>common</artifactId>
             <version>${project.version}</version>

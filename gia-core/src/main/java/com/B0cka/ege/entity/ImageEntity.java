@@ -1,6 +1,7 @@
 package com.B0cka.ege.entity;
 
 import com.B0cka.common.dto.FipiImageKind;
+import com.fasterxml.jackson.annotation.JsonBackReference;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -9,7 +10,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 @Entity
-@Table(name = "task_images") // Назовем таблицу чуть понятнее
+@Table(name = "task_images")
 @Getter
 @Setter
 @NoArgsConstructor
@@ -33,5 +34,6 @@ public class ImageEntity {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "task_id")
+    @JsonBackReference
     private TaskEntity task;
 }

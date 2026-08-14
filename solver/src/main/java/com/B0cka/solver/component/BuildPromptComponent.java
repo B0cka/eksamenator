@@ -1532,6 +1532,8 @@ public class BuildPromptComponent {
             2. После решения выведи строго JSON массив объектов в блоке ```json ... ```.
                Формат объекта: {"externalId": "id", "taskType": "тип", "answer": "ответ", "solutionHtml": "полное оформленное решение с формулами"}
             
+            3. Используй русские кавычки-ёлочки «» вместо двойных кавычек "" в solutionHtml.
+            
             ЗАДАНИЯ:
             %s
             """.formatted(taskType, formulation, typeSpecificRules, tasksJson);

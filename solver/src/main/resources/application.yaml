@@ -23,3 +23,9 @@ solver:
     backoff-multiplier: 2.0
     max-delay-ms: 60000
     fallback-on-error: true
+
+  images:
+    dir: fipi-images
+  ocr:
+    datapath: /usr/share/tessdata
+    lang: eng

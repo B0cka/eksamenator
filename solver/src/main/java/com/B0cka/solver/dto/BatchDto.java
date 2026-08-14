@@ -22,6 +22,7 @@ public class BatchDto {
     private String answer;
     private String taskType;
     private String solutionHtml;
+    private String questionHtml;
     private String subject;
     private List<FipiImageDto> images;
 }

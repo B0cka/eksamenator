@@ -28,7 +28,14 @@ public class TaskImportServiceImpl implements TaskImportService {
 
         List<TaskEntity> tasksToImport = tasks.stream()
                 .peek(t -> t.setId(null))
-                // 🔥 Нормализация questions прямо при импорте
+                .peek(t -> {
+                    if (t.getImages() != null) {
+                        for (var img : t.getImages()) {
+                            img.setId(null);
+                            img.setTask(t);
+                        }
+                    }
+                })
                 .peek(t -> t.setQuestions(
                         questionsNormalizer.normalize(t.getQuestions(), t.getTaskType(), t.getSubject())
                 ))

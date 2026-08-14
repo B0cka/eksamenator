@@ -38,7 +38,8 @@ public class FipiController {
     }
 
     @PostMapping("/solve-type")
-    public ResponseEntity<String> runSolver(@RequestParam(defaultValue = "50") int batchSize, String type, String subject) {
+    public ResponseEntity<String> runSolver(@RequestParam(defaultValue = "50") int batchSize, @RequestParam String type, @RequestParam(defaultValue = "math") String subject) {
+        log.info(subject);
         CompletableFuture.runAsync(() ->
                 fipiPipelineService.solveAndSaveFipiTasks(batchSize, type, subject)
         );

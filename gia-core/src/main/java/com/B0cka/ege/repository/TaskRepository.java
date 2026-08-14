@@ -3,6 +3,7 @@ package com.B0cka.ege.repository;
 import com.B0cka.ege.entity.TaskEntity;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -48,6 +49,19 @@ public interface TaskRepository extends JpaRepository<TaskEntity, Long> {
 
     Optional<TaskEntity> findByExternalIdAndGradeAndSubject(String externalId, Long grade, String subject);
 
+    @EntityGraph(attributePaths = {"images"})
+    @Query("""
+        SELECT t FROM TaskEntity t 
+        WHERE t.taskType = :taskType 
+        AND t.subject = :subject 
+        AND (t.answer IS NULL OR t.answer = '')
+    """)
+    List<TaskEntity> findUnsolvedByTypeAndSubjectWithImages(
+            @Param("taskType") String taskType,
+            @Param("subject") String subject,
+            Pageable pageable
+    );
+
     /**
      * Статистика по типам задач: сколько всего, сколько решено, сколько не решено.
      * Фильтрует по subject и grade (опционально).
@@ -80,7 +94,7 @@ public interface TaskRepository extends JpaRepository<TaskEntity, Long> {
     WHERE (:subject IS NULL OR t.subject = :subject)
       AND (:grade IS NULL OR t.grade = :grade)
       AND (:source IS NULL OR t.source = :source)
-      AND t.answer IS NOT NULL AND TRIM(t.answer) <> ''
+      AND t.taskType IS NOT NULL AND TRIM(t.taskType) <> ''
     """)
     Page<TaskEntity> findSolvedTasks(
             @Param("subject") String subject,
