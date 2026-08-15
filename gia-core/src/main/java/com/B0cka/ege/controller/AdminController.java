@@ -1,9 +1,11 @@
 package com.B0cka.ege.controller;
 
+import com.B0cka.common.dto.ImageTransferDto;
 import com.B0cka.ege.dto.request.LoadLinkDto;
 
 import com.B0cka.ege.entity.TaskEntity;
 import com.B0cka.ege.service.AdminServiceLink;
+import com.B0cka.ege.service.ImageExportService;
 import com.B0cka.ege.service.TaskExportService;
 import com.B0cka.ege.service.TaskImportService;
 import lombok.RequiredArgsConstructor;
@@ -21,6 +23,7 @@ public class AdminController {
     private final AdminServiceLink adminServiceLink;
     private final TaskExportService taskExportService;
     private final TaskImportService taskImportService;
+    private final ImageExportService imageExportService;
 
     @PostMapping("/load-reshu")
     public ResponseEntity<String> loadReshuEge(@RequestBody LoadLinkDto dto) {
@@ -49,5 +52,18 @@ public class AdminController {
         return ResponseEntity.ok("Импортировано задач: " + imported);
     }
 
+    @GetMapping("/export/images")
+    public ResponseEntity<List<ImageTransferDto>> exportImages(
+            @RequestParam(defaultValue = "1000") int batchSize,
+            @RequestParam(required = false) String subject,
+            @RequestParam(required = false) Long grade,
+            @RequestParam(required = false) String source
+    ){
+
+        List<ImageTransferDto> images =  imageExportService.exportImages(batchSize, subject, grade, source);
+
+        return ResponseEntity.ok(images);
+
+    }
 
 }

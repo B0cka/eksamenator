@@ -11,6 +11,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.nio.file.Paths;
 import java.util.List;
 
 @Service
@@ -38,6 +39,7 @@ public class TaskExportServiceImpl implements TaskExportService {
         entities.forEach(entity -> {
             entityManager.detach(entity);
             entity.setId(null);
+            entity.getImages().forEach(i -> i.setUrl(Paths.get(i.getUrl()).getFileName().toString()));
         });
 
         return entities;
