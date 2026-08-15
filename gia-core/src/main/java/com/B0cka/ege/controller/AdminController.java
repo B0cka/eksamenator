@@ -4,10 +4,7 @@ import com.B0cka.common.dto.ImageTransferDto;
 import com.B0cka.ege.dto.request.LoadLinkDto;
 
 import com.B0cka.ege.entity.TaskEntity;
-import com.B0cka.ege.service.AdminServiceLink;
-import com.B0cka.ege.service.ImageExportService;
-import com.B0cka.ege.service.TaskExportService;
-import com.B0cka.ege.service.TaskImportService;
+import com.B0cka.ege.service.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -24,6 +21,7 @@ public class AdminController {
     private final TaskExportService taskExportService;
     private final TaskImportService taskImportService;
     private final ImageExportService imageExportService;
+    private final ImageImportService imageImportService;
 
     @PostMapping("/load-reshu")
     public ResponseEntity<String> loadReshuEge(@RequestBody LoadLinkDto dto) {
@@ -54,16 +52,19 @@ public class AdminController {
 
     @GetMapping("/export/images")
     public ResponseEntity<List<ImageTransferDto>> exportImages(
-            @RequestParam(defaultValue = "1000") int batchSize,
-            @RequestParam(required = false) String subject,
-            @RequestParam(required = false) Long grade,
-            @RequestParam(required = false) String source
-    ){
-
-        List<ImageTransferDto> images =  imageExportService.exportImages(batchSize, subject, grade, source);
-
+            @RequestParam(defaultValue = "1000") int batchSize
+    ) {
+        List<ImageTransferDto> images = imageExportService.exportImages(batchSize);
         return ResponseEntity.ok(images);
 
+    }
+
+    @PostMapping("/import/images")
+    public ResponseEntity<String> importImagesFromJson(
+            @RequestBody List<ImageTransferDto> images
+    ){
+        int imported = imageImportService.importImagesFromJson(images);
+        return ResponseEntity.ok("Импортировано фотографий: " + imported);
     }
 
 }
