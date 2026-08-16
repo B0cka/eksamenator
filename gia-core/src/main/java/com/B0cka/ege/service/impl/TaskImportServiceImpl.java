@@ -1,5 +1,6 @@
 package com.B0cka.ege.service.impl;
 
+import com.B0cka.ege.component.cache.TaskIdCache;
 import com.B0cka.ege.component.normalizer.QuestionsNormalizer;
 import com.B0cka.ege.entity.TaskEntity;
 import com.B0cka.ege.repository.TaskRepository;
@@ -18,6 +19,7 @@ public class TaskImportServiceImpl implements TaskImportService {
 
     private final TaskRepository taskRepository;
     private final QuestionsNormalizer questionsNormalizer;
+    private final TaskIdCache cache;
 
     @Override
     public int importTasksFromJson(List<TaskEntity> tasks) {
@@ -48,6 +50,7 @@ public class TaskImportServiceImpl implements TaskImportService {
 
         taskRepository.saveAll(tasksToImport);
         log.info("✅ Импортировано {} задач (с нормализацией questions)", tasksToImport.size());
+        cache.reg();
         return tasksToImport.size();
     }
 }
