@@ -14,24 +14,22 @@ import software.amazon.awssdk.http.urlconnection.UrlConnectionHttpClient;
 @Configuration
 public class S3StorageService {
 
-    @Value("${silo.public-url}")
-    private String publicUrl;
+    @Value("${silo.server-url}")
+    private String serverUrl;
     @Value("${silo.access-key}")
     private String accessKey;
     @Value("${silo.secret-key}")
     private String secretKey;
 
-// Добавить импорт
 
     @Bean
     public S3Client s3Client() {
         return S3Client.builder()
-                .endpointOverride(URI.create(publicUrl))
+                .endpointOverride(URI.create(serverUrl))
                 .region(Region.US_EAST_1)
                 .credentialsProvider(StaticCredentialsProvider.create(
                         AwsBasicCredentials.create(accessKey, secretKey)
                 ))
-                // ЯВНО УКАЗЫВАЕМ ВСТРОЕННЫЙ КЛИЕНТ:
                 .httpClientBuilder(UrlConnectionHttpClient.builder())
                 .serviceConfiguration(S3Configuration.builder()
                         .pathStyleAccessEnabled(true)

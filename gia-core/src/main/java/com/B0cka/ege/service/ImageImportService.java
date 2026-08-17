@@ -8,4 +8,6 @@ public interface ImageImportService {
 
     int importImagesFromJson(List<ImageTransferDto> images);
 
+    String getPublicUrl(String fileName);
+
 }
