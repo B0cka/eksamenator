@@ -26,8 +26,8 @@ public class TaskDtoMapper {
                 .solutionHtml(entity.getSolutionHtml())
                 .source(entity.getSource())
                 .answerType(entity.getAnswerType())
-                // .questionHtml(entity.getQuestionHtml())
-                // .images(entity.getImages().stream().map(...).toList())
+//                .questionHtml(entity.getQuestionHtml())
+//                .images(fromEntity(entity.getImages()))
                 .build();
     }
 
@@ -87,4 +87,16 @@ public class TaskDtoMapper {
                         .build())
                 .toList();
     }
+
+//    public static List<FipiImageDto> fromEntity(List<ImageEntity> entities){
+//
+//        return entities.stream()
+//                .map(i -> FipiImageDto.builder()
+//                        .kind(i.getKind())
+//                        .position(i.getPosition())
+//                        .url(i.getUrl())
+//                        .build())
+//                .toList();
+//
+//    }
 }

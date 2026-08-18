@@ -2,7 +2,10 @@
 package com.B0cka.ege.dto.response;
 
 import com.B0cka.common.dto.FipiAnswerType;
+import com.B0cka.common.dto.FipiImageDto;
 import lombok.*;
+
+import java.util.List;
 
 @Getter
 @Setter
@@ -22,4 +25,6 @@ public class TaskDto {
     private String solutionHtml;
     private String source;
     private FipiAnswerType answerType;
+//    private String questionHtml;
+//    private List<FipiImageDto> images;
 }
