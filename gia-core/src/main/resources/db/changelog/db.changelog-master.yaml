@@ -615,4 +615,64 @@ databaseChangeLog:
                   constraints:
                     nullable: true
 
-
+  - changeSet:
+      id: create-payment-checkout-attempt
+      author: your-name
+      changes:
+        - createTable:
+            tableName: payment_checkout_attempt
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  defaultValueComputed: gen_random_uuid()
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: user_external_id
+                  type: varchar(64)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: plan_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+              - column:
+                  name: public_idempotency_key
+                  type: varchar(128)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: service_idempotency_key
+                  type: varchar(128)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: payment_id
+                  type: uuid
+              - column:
+                  name: created_at
+                  type: timestamp
+                  defaultValueComputed: now()
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: timestamp
+                  defaultValueComputed: now()
+                  constraints:
+                    nullable: false
+        - addUniqueConstraint:
+            tableName: payment_checkout_attempt
+            columnNames: user_external_id, public_idempotency_key
+            constraintName: payment_checkout_public_unique
+        - addUniqueConstraint:
+            tableName: payment_checkout_attempt
+            columnNames: service_idempotency_key
+            constraintName: payment_checkout_service_key_unique
+        - addCheckConstraint:
+            tableName: payment_checkout_attempt
+            constraintName: payment_checkout_plan_positive
+            constraintExpression: plan_id > 0

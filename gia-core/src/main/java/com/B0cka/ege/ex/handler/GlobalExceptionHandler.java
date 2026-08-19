@@ -1,8 +1,10 @@
 package com.B0cka.ege.ex.handler;
 
+import com.B0cka.ege.dto.error.PaymentError;
 import com.B0cka.ege.dto.response.ErrorResponse;
 import com.B0cka.ege.ex.ExistEmailException;
 import com.B0cka.ege.ex.NotFoundException;
+import com.B0cka.ege.ex.PaymentServiceException;
 import com.B0cka.ege.ex.UnauthorizedException;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
@@ -155,6 +157,23 @@ public class GlobalExceptionHandler {
                         request.getRequestURI()
                 ));
     }
+
+
+    @ExceptionHandler(PaymentServiceException.class)
+    public ResponseEntity<PaymentError> handlePaymentException(PaymentServiceException ex) {
+        PaymentError errorBody = new PaymentError(
+                ex.getMessage(),
+                ex.paymentId()
+        );
+
+        return ResponseEntity
+                .status(ex.status())
+                .body(errorBody);
+    }
+
+
+
+
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleGeneric(
