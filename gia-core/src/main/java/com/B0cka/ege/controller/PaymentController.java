@@ -26,7 +26,7 @@ public class PaymentController {
     ) {
 
         return paymentService.createPayment(
-                (UUID) authentication.getPrincipal(),
+                UUID.fromString((String) authentication.getPrincipal()),
                 request.planId(),
                 publicIdempotencyKey);
 
@@ -39,7 +39,7 @@ public class PaymentController {
     ) {
 
         return paymentService.getPayment(
-                (UUID) authentication.getPrincipal(),
+                UUID.fromString((String) authentication.getPrincipal()),
                 paymentId
         );
 
