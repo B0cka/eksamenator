@@ -1,4 +1,3 @@
-// service/paymentService/impl/PaymentServiceImpl.java
 package com.B0cka.ege.service.paymentService.impl;
 
 import com.B0cka.ege.dto.response.response.PaymentResponse;
