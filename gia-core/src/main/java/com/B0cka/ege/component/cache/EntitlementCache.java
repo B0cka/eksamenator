@@ -6,6 +6,7 @@ import com.B0cka.ege.repository.EntitlementRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
@@ -17,7 +18,7 @@ import java.util.concurrent.TimeUnit;
 @Slf4j
 public class EntitlementCache {
 
-    private final RedisTemplate<String, String> redisTemplate;
+    private final StringRedisTemplate redisTemplate;
     private final EntitlementRepository repository;
 
     private static final String KEY_PREFIX = "payment:role:";
