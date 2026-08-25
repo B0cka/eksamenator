@@ -70,7 +70,6 @@ public class PaymentCallbackProcessor {
                 event.paidAt());
 
 
-
     }
 
     private byte[] sha256(byte[] data) {

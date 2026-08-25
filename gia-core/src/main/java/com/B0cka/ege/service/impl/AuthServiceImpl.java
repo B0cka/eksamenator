@@ -157,7 +157,7 @@ public class AuthServiceImpl implements AuthService {
             }
         }
 
-        String newAccess = jwtService.generateToken(user.getExternalId(), user.getRoles());
+        String newAccess = jwtService.generateToken(user.getExternalId(), roles);
 
         return AuthResponseDtoWithDetails.builder()
                 .userId(user.getExternalId())
