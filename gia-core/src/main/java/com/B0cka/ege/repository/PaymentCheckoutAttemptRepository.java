@@ -1,4 +1,4 @@
-// repository/PaymentCheckoutAttemptRepository.java
+
 package com.B0cka.ege.repository;
 
 import com.B0cka.ege.entity.PaymentCheckoutAttempt;

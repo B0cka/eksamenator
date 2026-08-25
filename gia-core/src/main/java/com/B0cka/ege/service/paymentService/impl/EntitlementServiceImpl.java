@@ -3,6 +3,7 @@ package com.B0cka.ege.service.paymentService.impl;
 import com.B0cka.ege.component.cache.EntitlementCache;
 import com.B0cka.ege.entity.EntitlementEntity;
 import com.B0cka.ege.entity.UserEntity;
+import com.B0cka.ege.enums.PaymentRoleEnum;
 import com.B0cka.ege.repository.EntitlementRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -56,7 +57,9 @@ public class EntitlementServiceImpl {
                 paymentId
         );
 
-        cache.setPaymentRole(user.getExternalId(), planCode);
+        String role = PaymentRoleEnum.ROLE_SWAGA_PAYMENT.name();
+
+        cache.setPaymentRole(user.getExternalId(), role);
 
         log.info("Entitlement granted: user={}, plan={}, expires={}",
                 user.getExternalId(), planCode, expiresAt);

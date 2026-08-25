@@ -162,7 +162,7 @@ public class AuthServiceImpl implements AuthService {
         return AuthResponseDtoWithDetails.builder()
                 .userId(user.getExternalId())
                 .username(user.getUsername())
-                .roles(user.getRoles())
+                .roles(roles)
                 .accessToken(newAccess)
                 .refreshToken(newRefresh)
                 .build();
@@ -293,13 +293,20 @@ public class AuthServiceImpl implements AuthService {
 
     private AuthResponseDtoWithDetails buildAuthResponse(UserEntity user, String rawPassword) {
 
-        String access = jwtService.generateToken(user.getExternalId(), user.getRoles());
+        List<String> roles = new ArrayList<>(user.getRoles());
+        String paymentRole = entitlementCache.getPaymentRole(user.getExternalId());
+
+        if (paymentRole != null && !roles.contains(paymentRole)) {
+            roles.add(paymentRole);
+        }
+
         String refresh = refreshTokenService.createRefreshToken(user.getExternalId());
+        String access = jwtService.generateToken(user.getExternalId(), roles);
 
         return AuthResponseDtoWithDetails.builder()
                 .userId(user.getExternalId())
                 .accessToken(access)
-                .roles(user.getRoles())
+                .roles(roles)
                 .refreshToken(refresh)
                 .username(user.getUsername())
                 .password(rawPassword)

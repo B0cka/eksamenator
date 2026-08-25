@@ -1,5 +1,6 @@
 package com.B0cka.ege.service.paymentService.impl;
 
+import com.B0cka.ege.dto.error.PaymentError;
 import com.B0cka.ege.entity.PaymentCheckoutAttempt;
 import com.B0cka.ege.ex.PaymentServiceException;
 import com.B0cka.ege.repository.PaymentCheckoutAttemptRepository;
@@ -30,7 +31,7 @@ public class CheckoutAttempts {
             if (attempt.getPlanId() != planId) {
                 throw new PaymentServiceException(
                         409,
-                        new com.B0cka.ege.dto.error.PaymentError(
+                        new PaymentError(
                                 "Idempotency key conflict: different plan_id",
                                 attempt.getPaymentId()
                         )

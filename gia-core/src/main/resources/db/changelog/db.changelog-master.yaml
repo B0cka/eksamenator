@@ -672,10 +672,10 @@ databaseChangeLog:
             tableName: payment_checkout_attempt
             columnNames: service_idempotency_key
             constraintName: payment_checkout_service_key_unique
-        - addCheckConstraint:
-            tableName: payment_checkout_attempt
-            constraintName: payment_checkout_plan_positive
-            constraintExpression: plan_id > 0
+        - sql:
+            sql: |
+              ALTER TABLE payment_checkout_attempt
+              ADD CONSTRAINT payment_checkout_plan_positive CHECK (plan_id > 0);
 
   - changeSet:
       id: create-payment-callback-inbox
@@ -740,11 +740,51 @@ databaseChangeLog:
             tableName: payment_callback_inbox
             columnNames: payment_id, event_type
             constraintName: payment_callback_inbox_payment_event_unique
-        - addCheckConstraint:
-            tableName: payment_callback_inbox
-            constraintName: payment_callback_inbox_duration_positive
-            constraintExpression: duration_days > 0
-        - addCheckConstraint:
-            tableName: payment_callback_inbox
-            constraintName: payment_callback_inbox_plan_positive
-            constraintExpression: plan_id > 0
+        - sql:
+            sql: |
+              ALTER TABLE payment_callback_inbox
+              ADD CONSTRAINT payment_callback_inbox_duration_positive CHECK (duration_days > 0);
+        - sql:
+            sql: |
+              ALTER TABLE payment_callback_inbox
+              ADD CONSTRAINT payment_callback_inbox_plan_positive CHECK (plan_id > 0);
+
+  - changeSet:
+      id: create-entitlements-table
+      author: b0cka
+      changes:
+        - createTable:
+            tableName: entitlements
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: user_external_id
+                  type: varchar(64)
+                  constraints:
+                    nullable: false
+                    unique: true
+              - column:
+                  name: plan_code
+                  type: varchar(64)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: expires_at
+                  type: timestamptz
+                  constraints:
+                    nullable: false
+              - column:
+                  name: source_payment_id
+                  type: uuid
+                  constraints:
+                    unique: true
+              - column:
+                  name: created_at
+                  type: timestamptz
+                  defaultValueComputed: now()

@@ -1,6 +1,7 @@
 package com.B0cka.ege.component.cache;
 
 import com.B0cka.ege.entity.EntitlementEntity;
+import com.B0cka.ege.enums.PaymentRoleEnum;
 import com.B0cka.ege.repository.EntitlementRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -29,12 +30,7 @@ public class EntitlementCache {
 
         if (cached != null) {
             if (NONE_MARKER.equals(cached)) return null;
-            try {
-                return cached;
-            } catch (IllegalArgumentException e) {
-                log.warn("Unknown cached role '{}' for {}, falling back to DB",
-                        cached, externalId);
-            }
+            return cached;
         }
 
         Optional<EntitlementEntity> existing =
@@ -46,7 +42,8 @@ public class EntitlementCache {
             return null;
         }
 
-        String role = existing.get().getPlanCode();
+        String role = PaymentRoleEnum.ROLE_SWAGA_PAYMENT.name();
+
         redisTemplate.opsForValue().set(key, role,
                 CACHE_TTL_HOURS, TimeUnit.HOURS);
         return role;
@@ -57,10 +54,9 @@ public class EntitlementCache {
         log.info("EntitlementCache evicted for externalId={}", externalId);
     }
 
-    public void setPaymentRole(String externalId, String planCode){
+    public void setPaymentRole(String externalId, String role) {
         String key = buildKey(externalId);
-        redisTemplate.opsForValue().set(key, planCode,
-                CACHE_TTL_HOURS, TimeUnit.HOURS);
+        redisTemplate.opsForValue().set(key, role, CACHE_TTL_HOURS, TimeUnit.HOURS);
     }
 
     private String buildKey(String externalId) {

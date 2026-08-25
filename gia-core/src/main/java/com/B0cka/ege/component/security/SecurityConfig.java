@@ -1,5 +1,6 @@
 package com.B0cka.ege.component.security;
 
+import com.B0cka.ege.config.PaymentIntegrationProperties;
 import com.B0cka.ege.ex.handler.CustomAccessDeniedHandler;
 import com.B0cka.ege.ex.handler.CustomAuthenticationEntryPoint;
 import lombok.RequiredArgsConstructor;
@@ -34,22 +35,18 @@ public class SecurityConfig {
     private final CustomAccessDeniedHandler customAccessDeniedHandler;
     private final CustomAuthenticationEntryPoint customAuthenticationEntryPoint;
 
-    @Value("${payment.callback.secret}")
-    private String callbackSecret;
-
-    @Value("${payment.callback.max-age:5m}")
-    private Duration callbackMaxAge;
-
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
 
     @Bean
-    public PaymentCallbackHmacFilter paymentCallbackHmacFilter() {
+    PaymentCallbackHmacFilter paymentCallbackHmacFilter(
+            PaymentIntegrationProperties properties
+    ) {
         return new PaymentCallbackHmacFilter(
-                callbackSecret,
-                callbackMaxAge,
+                properties.callback().secret(),
+                properties.callback().maxAge(),
                 Clock.systemUTC()
         );
     }
@@ -80,6 +77,9 @@ public class SecurityConfig {
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .requestCache(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(auth -> auth
+                        .requestMatchers(new AntPathRequestMatcher(
+                                "/actuator/health/readiness", HttpMethod.GET.name()
+                        )).permitAll()
                         .anyRequest().hasAuthority("INTERNAL_PAYMENT")
                 )
                 .addFilterBefore(paymentCallbackFilter, AuthorizationFilter.class)
@@ -87,6 +87,7 @@ public class SecurityConfig {
     }
 
     @Bean
+    @Order(1)
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
                 .csrf(csrf -> csrf.disable())
@@ -98,7 +99,8 @@ public class SecurityConfig {
                                 "/api/auth/**",
                                 "/v3/api-docs/**",
                                 "/swagger-ui/**",
-                                "/swagger-ui.html"
+                                "/swagger-ui.html",
+                                "/actuator/health/readiness"
                         ).permitAll()
                         .anyRequest().authenticated()
                 )

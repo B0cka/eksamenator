@@ -107,7 +107,7 @@ public class ImageImportServiceImpl implements ImageImportService {
                     .bucket(bucket)
                     .policy(policy)
                     .build());
-            log.info("✅ Bucket '{}' set to public read", bucket);
+            log.info("Bucket '{}' set to public read", bucket);
         } catch (Exception e) {
             log.error("❌ Failed to initialize bucket '{}': {}", bucket, e.getMessage());
         }

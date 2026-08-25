@@ -10,14 +10,16 @@ import java.time.Instant;
 import java.util.UUID;
 
 @Entity
-@Table(name = "entitlements")
+@Table(name = "entitlements", uniqueConstraints = {
+        @UniqueConstraint(name = "uq_entitlements_user", columnNames = "user_external_id")
+})
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
 public class EntitlementEntity {
     @Id
-    @GeneratedValue
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     @Column(name = "user_external_id", nullable = false)
