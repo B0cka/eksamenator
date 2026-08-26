@@ -18,6 +18,7 @@ class PaymentClientConfiguration {
         var settings = properties.service();
         var javaHttpClient = HttpClient.newBuilder()
                 .connectTimeout(settings.connectTimeout())
+                .version(HttpClient.Version.HTTP_1_1)
                 .followRedirects(HttpClient.Redirect.NEVER)
                 .build();
 

@@ -18,6 +18,8 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.web.server.ResponseStatusException;
+
 import java.time.LocalDateTime;
 import java.util.stream.Collectors;
 
@@ -72,6 +74,21 @@ public class GlobalExceptionHandler {
                         "Недостаточно прав для доступа",
                         request.getRequestURI()
                 ));
+    }
+
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<ErrorResponse> handleResponseStatusException(
+            ResponseStatusException ex, HttpServletRequest request) {
+
+        ErrorResponse error = new ErrorResponse(
+                LocalDateTime.now(),
+                ex.getStatusCode().value(),
+                ex.getStatusCode().toString(),
+                ex.getReason() != null ? ex.getReason() : "Bad Request",
+                request.getRequestURI()
+        );
+
+        return new ResponseEntity<>(error, ex.getStatusCode());
     }
 
     @ExceptionHandler(DataAccessException.class)
@@ -160,19 +177,20 @@ public class GlobalExceptionHandler {
 
 
     @ExceptionHandler(PaymentServiceException.class)
-    public ResponseEntity<PaymentError> handlePaymentException(PaymentServiceException ex) {
-        PaymentError errorBody = new PaymentError(
-                ex.getMessage(),
-                ex.paymentId()
-        );
+    public ResponseEntity<PaymentError> handlePaymentServiceException(PaymentServiceException ex) {
+        int downstreamStatus = ex.status();
 
-        return ResponseEntity
-                .status(ex.status())
-                .body(errorBody);
+        if (downstreamStatus == 409) {
+            return ResponseEntity.status(409).body(ex.getError());
+        }
+
+        if (downstreamStatus == 503) {
+            return ResponseEntity.status(503).body(ex.getError());
+        }
+
+        PaymentError safeError = new PaymentError("payment service error", ex.paymentId());
+        return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(safeError); // 502
     }
-
-
-
 
 
     @ExceptionHandler(Exception.class)

@@ -9,11 +9,21 @@ public final class PaymentServiceException extends RuntimeException {
     private final PaymentError error;
 
     public PaymentServiceException(int status, PaymentError error) {
-        super("payment-service returned HTTP " + status + ": " + error.error());
+
+        super("payment-service returned HTTP " + status + ": " + (error != null ? error.error() : "unknown error"));
         this.status = status;
         this.error = error;
     }
 
-    public int status() { return status; }
-    public UUID paymentId() { return error.paymentId(); }
+    public int status() {
+        return status;
+    }
+
+    public UUID paymentId() {
+        return error != null ? error.paymentId() : null;
+    }
+
+    public PaymentError getError() {
+        return error;
+    }
 }
