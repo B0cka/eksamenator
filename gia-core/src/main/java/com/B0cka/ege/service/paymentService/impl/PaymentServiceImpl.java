@@ -30,6 +30,10 @@ public class PaymentServiceImpl implements PaymentService {
 
         try {
 
+            if (attempt.getPaymentId() != null) {
+                return paymentClient.getPayment(attempt.getPaymentId(), UUID.randomUUID().toString());
+            }
+
             PaymentResponse response = paymentClient.createPayment(
                     uid,
                     planId,
@@ -55,7 +59,8 @@ public class PaymentServiceImpl implements PaymentService {
         return paymentClient.getPayment(paymentId, requestId);
     }
 
-    private void requireOwnedPayment(UUID uid, UUID paymentId) {
+    @Override
+    public void requireOwnedPayment(UUID uid, UUID paymentId) {
         Optional<PaymentCheckoutAttempt> attempt = attemptRepository
                 .findByUserExternalIdAndPaymentId(uid.toString(), paymentId);
 

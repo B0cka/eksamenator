@@ -81,12 +81,18 @@ class PaymentCheckoutIntegrationTest {
         }
     }
 
-    @LocalServerPort private int port;
-    @Autowired private WebTestClient webClient;
-    @Autowired private JwtService jwtService;
-    @Autowired private UserRepository userRepository;
-    @Autowired private PaymentCheckoutAttemptRepository attemptRepository;
-    @Autowired private JdbcTemplate jdbcTemplate;
+    @LocalServerPort
+    private int port;
+    @Autowired
+    private WebTestClient webClient;
+    @Autowired
+    private JwtService jwtService;
+    @Autowired
+    private UserRepository userRepository;
+    @Autowired
+    private PaymentCheckoutAttemptRepository attemptRepository;
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
 
     private UserEntity user;
     private String accessToken;
@@ -159,18 +165,24 @@ class PaymentCheckoutIntegrationTest {
     // ──────────────────────────────────────────────────────────────
 
     @Test
-    @DisplayName("Повтор с тем же public key → тот же paymentId")
+    @DisplayName("Повтор с тем же public key -> тот же paymentId")
     void createPayment_idempotent() {
         UUID paymentId = UUID.randomUUID();
+
         paymentMock.stubFor(post("/payments")
                 .willReturn(okJson("""
                         {"id":"%s","status":"pending",
-                         "confirmation_url":"https://yoomoney.ru/checkout/x"}
+                        "confirmation_url":"https://yoomoney.ru/checkout/x"}
+                        """.formatted(paymentId))));
+
+        paymentMock.stubFor(get("/payments/" + paymentId)
+                .willReturn(okJson("""
+                        {"id":"%s","status":"pending",
+                        "confirmation_url":"https://yoomoney.ru/checkout/x"}
                         """.formatted(paymentId))));
 
         String publicKey = UUID.randomUUID().toString();
 
-        // первый вызов
         webClient.post()
                 .uri("/api/payments")
                 .header("Authorization", "Bearer " + accessToken)
@@ -179,7 +191,7 @@ class PaymentCheckoutIntegrationTest {
                 .exchange()
                 .expectStatus().isOk();
 
-        // повтор — тот же public key
+        // повтор -> тот же public key
         webClient.post()
                 .uri("/api/payments")
                 .header("Authorization", "Bearer " + accessToken)
@@ -193,8 +205,11 @@ class PaymentCheckoutIntegrationTest {
         // один attempt, один paymentId
         assertThat(attemptRepository.count()).isEqualTo(1);
 
-        // WireMock получил ровно один запрос
+        // WireMock получил ровно один POST запрос!
         paymentMock.verify(1, postRequestedFor(urlEqualTo("/payments")));
+
+        // (Опционально) Можно также проверить, что был ровно один GET запрос
+        paymentMock.verify(1, getRequestedFor(urlEqualTo("/payments/" + paymentId)));
     }
 
     // ──────────────────────────────────────────────────────────────

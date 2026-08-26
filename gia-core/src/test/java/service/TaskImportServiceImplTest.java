@@ -57,7 +57,7 @@ public class TaskImportServiceImplTest {
     }
 
     @Test
-    @DisplayName("🎯 Реальный кейс: MathML не сломан, картинка заменена на S3 URL")
+    @DisplayName("Реальный кейс: MathML не сломан, картинка заменена на S3 URL")
     void import_real_fipi_task_with_mathml_and_figure() {
         int result = taskService.importTasksFromJson(realTasks);
 
@@ -89,7 +89,7 @@ public class TaskImportServiceImplTest {
     }
 
     @Test
-    @DisplayName("🎯 Задача без картинок — не падает, не трогает HTML")
+    @DisplayName("Задача без картинок — не падает, не трогает HTML")
     void import_real_fipi_task_without_images() {
         taskService.importTasksFromJson(realTasks);
 
@@ -109,7 +109,7 @@ public class TaskImportServiceImplTest {
         verify(imageImportService, never()).getPublicUrl(argThat(arg -> !arg.equals("fipi_c9803c9140d4077a92a8.png")));
     }
     @Test
-    @DisplayName("🎯 id всех задач и картинок сброшены в null перед сохранением")
+    @DisplayName("id всех задач и картинок сброшены в null перед сохранением")
     void all_ids_are_nulled_before_save() {
 
         taskService.importTasksFromJson(realTasks);
@@ -130,7 +130,7 @@ public class TaskImportServiceImplTest {
     }
 
     @Test
-    @DisplayName("🎯 questionsNormalizer вызван для каждой задачи с правильными параметрами")
+    @DisplayName("questionsNormalizer вызван для каждой задачи с правильными параметрами")
     void questions_normalizer_called_with_correct_params() {
 
         taskService.importTasksFromJson(realTasks);
@@ -147,7 +147,7 @@ public class TaskImportServiceImplTest {
     }
 
     @Test
-    @DisplayName("🎯 Пустой и null списки не ломают импорт")
+    @DisplayName("Пустой и null списки не ломают импорт")
     void null_and_empty_lists_handled_gracefully() {
         assertThat(taskService.importTasksFromJson(null)).isZero();
         assertThat(taskService.importTasksFromJson(List.of())).isZero();

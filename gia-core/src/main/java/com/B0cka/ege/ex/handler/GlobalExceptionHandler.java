@@ -184,12 +184,16 @@ public class GlobalExceptionHandler {
             return ResponseEntity.status(409).body(ex.getError());
         }
 
+        if (downstreamStatus == 404) {
+            return ResponseEntity.status(404).body(ex.getError());
+        }
+
         if (downstreamStatus == 503) {
             return ResponseEntity.status(503).body(ex.getError());
         }
 
         PaymentError safeError = new PaymentError("payment service error", ex.paymentId());
-        return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(safeError); // 502
+        return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(safeError);
     }
 
 

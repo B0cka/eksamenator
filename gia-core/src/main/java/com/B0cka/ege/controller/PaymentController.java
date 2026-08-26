@@ -37,12 +37,8 @@ public class PaymentController {
             Authentication authentication,
             @PathVariable UUID paymentId
     ) {
-
-        return paymentService.getPayment(
-                UUID.fromString((String) authentication.getPrincipal()),
-                paymentId
-        );
-
+        UUID uid = UUID.fromString((String) authentication.getPrincipal());
+        return paymentService.getPayment(uid, paymentId);
     }
 
 

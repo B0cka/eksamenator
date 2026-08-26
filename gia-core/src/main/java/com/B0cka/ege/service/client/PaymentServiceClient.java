@@ -55,6 +55,7 @@ public final class PaymentServiceClient {
                 .toEntity(PaymentResponse.class));
     }
 
+
     private PaymentResponse requireBody(ResponseEntity<PaymentResponse> response) {
         if (response.getBody() == null) {
             throw new PaymentServiceException(
