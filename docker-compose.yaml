@@ -7,8 +7,6 @@ services:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     restart: unless-stopped
-    ports:
-      - "${POSTGRES_PORT:-5433}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -21,8 +19,6 @@ services:
     image: redis:alpine
     container_name: ege-redis
     restart: unless-stopped
-    ports:
-      - "${REDIS_PORT:-6379}:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 10s
@@ -46,41 +42,17 @@ services:
       retries: 3
 
   parser:
-#    build:
-#      context: .
-#      dockerfile: Dockerfile.parser
     image: b0cka/ege-parser-service:${PARSER_VERSION:-0.3}
     container_name: ege-parser-service
     restart: always
     environment:
       HEADLESS: ${HEADLESS:-true}
       application.COOK.name: ${PARSER_COOKIES}
-    # Firefox нужен для Selenium (см. FirefoxDriverFactory)
-    # Chrome больше НЕ нужен — убираем из Dockerfile
-
-#  solver:
-#    build:
-#      context: .
-#      dockerfile: Dockerfile.solver
-#    image: b0cka/ege-solver:${SOLVER_VERSION:-0.1}
-#    container_name: ege-solver
-#    restart: always
-#    environment:
-#      SOLVER_AI_PROVIDER: ${SOLVER_AI_PROVIDER:-openai-compat}
-#      SOLVER_AI_BASE_URL: ${SOLVER_AI_BASE_URL}
-#      SOLVER_AI_MODEL: ${SOLVER_AI_MODEL}
-#      SOLVER_AI_API_KEY: ${SOLVER_AI_API_KEY}
-#      FIPI_CLIENT_BASE_URL: http://parser:8082
-#    depends_on:
-#      - parser
-#    ports:
-#      - "9999:9999"
-
   app:
     build:
       context: .
       dockerfile: Dockerfile.backend
-    image: b0cka/ege-backend-security:${BACKEND_VERSION:-0.21}
+    image: b0cka/ege-backend-security:${BACKEND_VERSION:-0.27}
     container_name: ege-backend
     restart: always
     depends_on:
@@ -104,6 +76,9 @@ services:
       SITE_PATH: ${SITE_PATH}
       FRONTEND_SITE_PATH: ${FRONTEND_SITE_PATH}
       PARSER_SERVICE_PATH: http://parser:8082
+      MANAGEMENT_ENDPOINT_HEALTH_PROBES_ENABLED: "true"
+      MANAGEMENT_HEALTH_READINESSSTATE_ENABLED: "true"
+      MANAGEMENT_ENDPOINT_HEALTH_SHOW_DETAILS: never
       SPRINGDOC_SWAGGERUI_ENABLED: true
       PARSER_SERVICE_PATH_CONTROLLER_EGE: /parser/ege/rus/resh
       PARSER_SERVICE_PATH_CONTROLLER_OGE: /parser/oge/rus/resh
@@ -121,12 +96,23 @@ services:
       VK_FRONTEND_ERROR_URL: ${VK_FRONTEND_ERROR_URL}
       VK_SERVICETOKEN: ${VK_SERVICETOKEN}
       VK_IP: ${VK_IP}
-      PAYMENT_SERVICE_URL:
-      PAYMENT_INTERNAL_TOKEN:
-      PAYMENT_CONNECT_TIMEOUT:
-      PAYMENT_READ_TIMEOUT:
-      PAYMENT_CALLBACK_SECRET:
-      PAYMENT_CALLBACK_MAX_AGE:
+      PAYMENT_SERVICE_URL: ${PAYMENT_SERVICE_URL:-http://payment:8083}
+      PAYMENT_INTERNAL_TOKEN: ${PAYMENT_INTERNAL_TOKEN}
+      PAYMENT_CONNECT_TIMEOUT: ${PAYMENT_CONNECT_TIMEOUT:-2s}
+      PAYMENT_READ_TIMEOUT: ${PAYMENT_READ_TIMEOUT:-15s}
+      PAYMENT_CALLBACK_SECRET: ${PAYMENT_CALLBACK_SECRET}
+      PAYMENT_CALLBACK_MAX_AGE: ${PAYMENT_CALLBACK_MAX_AGE:-5m}
+      SILO_SERVERURL: http://silo:9000
+      SILO_PUBLICURL: ${SILO_PUBLIC_URL:-http://localhost:9000}
+      SILO_ACCESSKEY: ${SILO_ACCESS_KEY}
+      SILO_SECRETKEY: ${SILO_SECRET_KEY}
+      SILO_BUCKETNAME: swaga-images
+    healthcheck:
+      test: [ "CMD", "wget", "-qO-", "http://127.0.0.1:8080/actuator/health/readiness" ]
+      start_period: 30s
+      interval: 10s
+      timeout: 3s
+      retries: 18
     ports:
       - "8080:8080"
 
