@@ -117,7 +117,7 @@ services:
       timeout: 3s
       retries: 18
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
 
   payment:
     image: nnbor/eks-payment-module:0.2.0-test
@@ -151,8 +151,9 @@ services:
       BACKEND_PAYMENT_CALLBACK_URL: http://app:8080/api/internal/payments/callback
       BACKEND_PAYMENT_CALLBACK_SECRET: ${PAYMENT_CALLBACK_SECRET}
       PAYMENT_RECEIPT_MODE: disabled
-    expose:
-      - "8083"
+
+    ports:
+      - "127.0.0.1:8083:8083"
     healthcheck:
       test: [ "CMD", "wget", "-qO-", "http://127.0.0.1:8083/ready" ]
       start_period: 15s
