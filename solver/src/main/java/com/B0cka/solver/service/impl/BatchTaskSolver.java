@@ -25,7 +25,6 @@ import java.nio.file.Paths;
 import java.util.*;
 import java.util.stream.Collectors;
 
-
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -34,24 +33,27 @@ public class BatchTaskSolver implements TaskSolver {
     private final BuildPromptComponent buildPromptComponent;
     private final FipiClient fipiClient;
     private final AiBatchProcessor aiBatchProcessor;
+    private final ImageTranscriber imageTranscriber;
 
     @Value("${solver.images.dir:fipi-images}")
     private String imagesDir;
-    private final ImageTranscriber imageTranscriber;
 
     @Override
     public List<FipiTaskDto> solveBatch(List<FipiTaskDto> tasks) {
-        List<FipiTaskDto> prepared = tasks.stream().map(this::inlineFormulas).toList();
+        // 1. Расшифровываем формулы (только FORMULA, FIGURE игнорируем)
+        List<FipiTaskDto> prepared = tasks.stream()
+                .map(this::inlineFormulas)
+                .toList();
+
+        // 2. Решаем через AI-батч-процессор
         return aiBatchProcessor.process(prepared, new AiProcessingStrategy() {
             @Override
             public String buildPrompt(List<BatchDto> batch) {
-
                 return buildPromptComponent.solverRouter(batch);
             }
 
             @Override
             public void postProcess(List<FipiTaskDto> tasks, List<BatchDto> aiResponse) {
-
                 for (BatchDto aiDto : aiResponse) {
                     tasks.stream()
                             .filter(t -> t.getExternalId().equals(aiDto.getExternalId()))
@@ -67,13 +69,11 @@ public class BatchTaskSolver implements TaskSolver {
                 }
 
                 List<BatchDto> verified = fipiClient.verificationOfAnswers(aiResponse);
-
                 Set<String> validIds = verified.stream()
                         .map(BatchDto::getExternalId)
                         .collect(Collectors.toSet());
 
                 aiResponse.removeIf(dto -> !validIds.contains(dto.getExternalId()));
-
                 log.info("Post-process: filtered down to {} valid answers", aiResponse.size());
             }
 
@@ -81,51 +81,70 @@ public class BatchTaskSolver implements TaskSolver {
             public void mergeResult(FipiTaskDto original, BatchDto aiResponse) {
                 original.setAnswer(aiResponse.getAnswer());
                 original.setSolutionHtml(aiResponse.getSolutionHtml());
-                original.setFormulation(aiResponse.getFormulation());      // ← добавить
+                original.setFormulation(aiResponse.getFormulation());
                 original.setQuestionHtml(aiResponse.getQuestionHtml());
             }
         });
     }
 
-
+    /**
+     * Расшифровывает изображения формул (только FORMULA) через Ollama VL
+     * и вставляет результат в текст задания.
+     *
+     * FIGURE полностью игнорируется — это только для фронта.
+     */
     private FipiTaskDto inlineFormulas(FipiTaskDto task) {
         String formulation = task.getFormulation();
         String questionHtml = task.getQuestionHtml();
 
-        if ((formulation == null || !formulation.contains("[РИС"))
-                && (questionHtml == null || !questionHtml.contains("<img"))) {
+        boolean hasFormulaMarkers =
+                (formulation != null && formulation.contains("[РИС")) ||
+                        (questionHtml != null && questionHtml.contains("<img"));
+
+        if (!hasFormulaMarkers || task.getImages() == null) {
             return task;
         }
 
-        if (task.getImages() == null) return task;
-
-        // Парсим HTML для замены <img> тегов
+        // Парсим HTML для замены <img>
         Document doc = questionHtml != null ? Jsoup.parseBodyFragment(questionHtml) : null;
         Elements imgElements = doc != null ? doc.body().select("img") : new Elements();
 
         for (FipiImageDto img : task.getImages()) {
-            if (img.getKind() != FipiImageKind.FORMULA) continue;
-
-            Path file = Paths.get(imagesDir).resolve(fileName(img.getUrl()));
-            if (!Files.exists(file)) {
-                log.warn("Картинка не найдена на диске: {}", file);
+            // FIGURE полностью пропускаем — только фронт
+            if (img.getKind() != FipiImageKind.FORMULA) {
                 continue;
             }
 
-            String text = imageTranscriber.transcribe(file);
-            if (text != null) {
-                // Мутация formulation
-                if (formulation != null) {
-                    formulation = formulation.replace("[РИС " + img.getPosition() + "]", text);
-                }
+            Path file = Paths.get(imagesDir).resolve(fileName(img.getUrl()));
+            if (!Files.exists(file)) {
+                log.warn("Formula image not found: {}", file);
+                continue;
+            }
 
-                // Мутация questionHtml — заменяем N-й <img> на <span>
-                int idx = img.getPosition() - 1; // position starts from 1
+            // Расшифровываем через Ollama VL
+            String latex = imageTranscriber.transcribe(file);
+            if (latex == null || latex.isBlank()) {
+                log.warn("Failed to transcribe formula: {}", file);
+                continue;
+            }
+
+            log.info("Formula transcribed for task {}: [РИС {}] -> '{}'",
+                    task.getExternalId(), img.getPosition(), truncate(latex, 80));
+
+            // Вставляем в formulation (плоский текст для модели)
+            if (formulation != null) {
+                formulation = formulation.replace(
+                        "[РИС " + img.getPosition() + "]",
+                        "$" + latex + "$"
+                );
+            }
+
+            // Вставляем в questionHtml (заменяем <img> на <span>)
+            if (doc != null) {
+                int idx = img.getPosition() - 1;
                 if (idx >= 0 && idx < imgElements.size()) {
                     Element imgEl = imgElements.get(idx);
-                    imgEl.replaceWith(new org.jsoup.nodes.Element("span")
-                            .addClass("ocr-formula")
-                            .text(text));
+                    imgEl.replaceWith(new org.jsoup.nodes.TextNode("$" + latex + "$"));
                 }
             }
         }
@@ -135,7 +154,6 @@ public class BatchTaskSolver implements TaskSolver {
             task.setQuestionHtml(doc.body().html());
         }
 
-        log.info("FORMULATION - {}", formulation);
         return task;
     }
 
@@ -145,4 +163,8 @@ public class BatchTaskSolver implements TaskSolver {
         return i >= 0 ? url.substring(i + 1) : url;
     }
 
+    private String truncate(String s, int maxLen) {
+        if (s == null) return "null";
+        return s.length() <= maxLen ? s : s.substring(0, maxLen) + "...";
+    }
 }
