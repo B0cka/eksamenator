@@ -94,7 +94,7 @@ public interface TaskRepository extends JpaRepository<TaskEntity, Long> {
     WHERE (:subject IS NULL OR t.subject = :subject)
       AND (:grade IS NULL OR t.grade = :grade)
       AND (:source IS NULL OR t.source = :source)
-      AND t.answer IS NOT NULL AND TRIM(t.answer) <> ''
+      AND (t.answer IS NOT NULL AND TRIM(t.answer) <> '' OR t.answerType = UNKNOWN OR t.answerType = OPEN_ANSWER)
     """)
     Page<TaskEntity> findSolvedTasks(
             @Param("subject") String subject,

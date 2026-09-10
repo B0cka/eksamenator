@@ -25,6 +25,6 @@ public class TaskDto {
     private String solutionHtml;
     private String source;
     private FipiAnswerType answerType;
-//    private String questionHtml;
-//    private List<FipiImageDto> images;
+    private String questionHtml;
+    private List<FipiImageDto> images;
 }

@@ -10,6 +10,9 @@ import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Configuration;
 import software.amazon.awssdk.http.urlconnection.UrlConnectionHttpClient;
+import software.amazon.awssdk.services.s3.model.CreateBucketRequest;
+import software.amazon.awssdk.services.s3.model.HeadBucketRequest;
+import software.amazon.awssdk.services.s3.model.NoSuchBucketException;
 
 @Configuration
 public class S3StorageService {
@@ -20,11 +23,12 @@ public class S3StorageService {
     private String accessKey;
     @Value("${silo.secret-key}")
     private String secretKey;
-
+    @Value("${silo.bucket-name}")
+    private String bucketName;
 
     @Bean
     public S3Client s3Client() {
-        return S3Client.builder()
+        S3Client s3Client = S3Client.builder()
                 .endpointOverride(URI.create(serverUrl))
                 .region(Region.US_EAST_1)
                 .credentialsProvider(StaticCredentialsProvider.create(
@@ -35,6 +39,20 @@ public class S3StorageService {
                         .pathStyleAccessEnabled(true)
                         .build())
                 .build();
+
+        if (bucketName != null && !bucketName.isBlank()) {
+            try {
+                s3Client.headBucket(HeadBucketRequest.builder().bucket(bucketName).build());
+                System.out.println("[S3] Бакет '" + bucketName + "' уже существует.");
+            } catch (NoSuchBucketException e) {
+                s3Client.createBucket(CreateBucketRequest.builder().bucket(bucketName).build());
+                System.out.println("[S3] Бакет '" + bucketName + "' успешно создан автоматически.");
+            } catch (Exception e) {
+                e.printStackTrace();
+                throw new IllegalStateException("Ошибка при проверке/создании S3 бакета", e);
+            }
+        }
+        return s3Client;
     }
 
 }

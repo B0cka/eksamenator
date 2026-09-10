@@ -92,16 +92,16 @@ public class ImageImportServiceImpl implements ImageImportService {
                 log.info("✅ Bucket '{}' created", bucket);
             }
             String policy = """
-            {
-                "Version": "2012-10-17",
-                "Statement": [{
-                    "Effect": "Allow",
-                    "Principal": "*",
-                    "Action": ["s3:GetObject"],
-                    "Resource": ["arn:aws:s3:::%s/*"]
-                }]
-            }
-            """.formatted(bucket);
+                    {
+                        "Version": "2012-10-17",
+                        "Statement": [{
+                            "Effect": "Allow",
+                            "Principal": "*",
+                            "Action": ["s3:GetObject"],
+                            "Resource": ["arn:aws:s3:::%s/*"]
+                        }]
+                    }
+                    """.formatted(bucket);
 
             s3Client.putBucketPolicy(PutBucketPolicyRequest.builder()
                     .bucket(bucket)
