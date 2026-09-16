@@ -59,7 +59,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.backend
-    image: b0cka/ege-backend-security:${BACKEND_VERSION:-0.28}
+    image: b0cka/ege-backend-security:${BACKEND_VERSION:-0.30}
     container_name: ege-backend
     restart: always
     depends_on:
