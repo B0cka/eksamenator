@@ -11,13 +11,18 @@ import org.springframework.stereotype.Repository;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 @Repository
 public interface TaskRepository extends JpaRepository<TaskEntity, Long> {
 
+    @EntityGraph(attributePaths = {"images"})
+    List<TaskEntity> findAllById(Iterable<Long> ids);
+
     @Query("SELECT t.id as id, t.taskType as taskType, t.grade as grade, t.subject as subject FROM TaskEntity t")
     List<TaskIdTypeAndGradeAndSubject> findAllIdsAndTypesAndGradesAndSubject();
 
+    @EntityGraph(attributePaths = {"images"})
     List<TaskEntity> findAllByExternalIdIn(List<String> externalIds);
 
     @Query(value = """
@@ -47,6 +52,7 @@ public interface TaskRepository extends JpaRepository<TaskEntity, Long> {
         String getSubject();
     }
 
+    @EntityGraph(attributePaths = {"images"})
     Optional<TaskEntity> findByExternalIdAndGradeAndSubject(String externalId, Long grade, String subject);
 
     @EntityGraph(attributePaths = {"images"})
@@ -125,6 +131,7 @@ public interface TaskRepository extends JpaRepository<TaskEntity, Long> {
 
     List<TaskEntity> findByExternalIdIn(List<String> externalIds);
 
+    @EntityGraph(attributePaths = {"images"})
     @Query("""
             select t.id
             from TaskEntity t
@@ -138,6 +145,7 @@ public interface TaskRepository extends JpaRepository<TaskEntity, Long> {
         """)
     List<TaskIdExternalIdGradeAndSubject> findAllIdsExternalIdsGradesAndSubjects();
 
+    @EntityGraph(attributePaths = {"images"})
     Optional<TaskEntity> findByExternalIdAndGradeAndSubjectAndSource(String externalId, Long grade, String subject, String source);
 
     interface TaskIdExternalIdGradeAndSubject {

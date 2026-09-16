@@ -51,8 +51,7 @@ public class S3StorageService {
                 e.printStackTrace();
                 throw new IllegalStateException("Ошибка при проверке/создании S3 бакета", e);
             }
-        }
-        return s3Client;
+        }        return s3Client;
     }
 
 }

@@ -2,6 +2,7 @@ package com.B0cka.ege.service.impl;
 
 import com.B0cka.ege.component.cache.TaskIdCache;
 import com.B0cka.ege.component.normalizer.QuestionsNormalizer;
+import com.B0cka.ege.entity.ImageEntity;
 import com.B0cka.ege.entity.TaskEntity;
 import com.B0cka.ege.repository.TaskRepository;
 import com.B0cka.ege.service.ImageImportService;
@@ -9,9 +10,12 @@ import com.B0cka.ege.service.TaskImportService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.file.Paths;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -32,42 +36,98 @@ public class TaskImportServiceImpl implements TaskImportService {
     );
 
     @Override
+    @Transactional
     public int importTasksFromJson(List<TaskEntity> tasks) {
         if (tasks == null || tasks.isEmpty()) {
             log.warn("Пустой список задач для импорта");
             return 0;
         }
 
-        List<TaskEntity> tasksToImport = tasks.stream()
-                .peek(t -> t.setId(null))
-                .peek(t -> {
-                    if (t.getImages() != null) {
-                        for (var img : t.getImages()) {
-                            img.setId(null);
-                            img.setTask(t);
+        List<String> externalIds = tasks.stream()
+                .map(TaskEntity::getExternalId)
+                .filter(id -> id != null && !id.isBlank())
+                .toList();
 
-                            String fileName = Paths.get(img.getUrl()).getFileName().toString();
-                            img.setUrl(imageImportService.getPublicUrl(fileName));
-                        }
-                    }
+        Map<String, TaskEntity> existingMap = taskRepository.findAllByExternalIdIn(externalIds)
+                .stream()
+                .collect(Collectors.toMap(TaskEntity::getExternalId, t -> t));
 
-                    t.setQuestionHtml(replaceImageUrls(t.getQuestionHtml()));
-                    t.setSolutionHtml(replaceImageUrls(t.getSolutionHtml()));
-                })
-                .peek(t -> t.setQuestions(
-                        questionsNormalizer.normalize(t.getQuestions(), t.getTaskType(), t.getSubject())
-                ))
-                .collect(Collectors.toList());
+        List<TaskEntity> toSave = new ArrayList<>();
+        int updatedCount = 0;
+        int insertedCount = 0;
 
-        if (tasksToImport.isEmpty()) {
-            log.warn("Нет задач для импорта");
+        for (TaskEntity incoming : tasks) {
+            if (incoming.getExternalId() == null || incoming.getExternalId().isBlank()) {
+                continue;
+            }
+
+            TaskEntity existing = existingMap.get(incoming.getExternalId());
+            TaskEntity target;
+            boolean isUpdate = existing != null;
+
+            List<ImageEntity> incomingImages = incoming.getImages() != null
+                    ? new ArrayList<>(incoming.getImages())
+                    : new ArrayList<>();
+
+            if (isUpdate) {
+                target = existing;
+                target.setGrade(incoming.getGrade());
+                target.setSubject(incoming.getSubject());
+                target.setTaskType(incoming.getTaskType());
+                target.setSource(incoming.getSource());
+                target.setAnswerType(incoming.getAnswerType());
+                target.setFormulation(incoming.getFormulation());
+                target.setTaskText(incoming.getTaskText());
+                target.setAnswer(incoming.getAnswer());
+
+                target.getImages().clear();
+                updatedCount++;
+            } else {
+                target = incoming;
+                target.setId(null);
+                if (target.getImages() == null) {
+                    target.setImages(new ArrayList<>());
+                } else {
+                    target.getImages().clear();
+                }
+                insertedCount++;
+            }
+
+            target.setQuestions(questionsNormalizer.normalize(
+                    incoming.getQuestions(),
+                    target.getTaskType(),
+                    target.getSubject()
+            ));
+            target.setQuestionHtml(replaceImageUrls(incoming.getQuestionHtml()));
+            target.setSolutionHtml(replaceImageUrls(incoming.getSolutionHtml()));
+
+            for (var img : incomingImages) {
+                String fileName = Paths.get(img.getUrl()).getFileName().toString();
+                String newUrl = imageImportService.getPublicUrl(fileName);
+
+                ImageEntity newImg = ImageEntity.builder()
+                        .kind(img.getKind())
+                        .position(img.getPosition())
+                        .url(newUrl)
+                        .task(target)
+                        .build();
+                target.getImages().add(newImg);
+            }
+
+            toSave.add(target);
+        }
+
+        if (toSave.isEmpty()) {
+            log.warn("Нет валидных задач для импорта");
             return 0;
         }
 
-        taskRepository.saveAll(tasksToImport);
-        log.info("✅ Импортировано {} задач (с нормализацией questions и обновлением URL картинок)", tasksToImport.size());
+        taskRepository.saveAll(toSave);
+        log.info("✅ Импорт завершен: {} обновлено, {} добавлено (всего {})", updatedCount, insertedCount, toSave.size());
+
         cache.reg();
-        return tasksToImport.size();
+
+        return toSave.size();
     }
 
     private String replaceImageUrls(String html) {

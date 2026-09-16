@@ -140,7 +140,7 @@ public class TaskImportServiceImplTest {
     }
 
     @Test
-    @DisplayName("🎯 После импорта вызывается cache.reg() для обновления кэша ID")
+    @DisplayName("После импорта вызывается cache.reg() для обновления кэша ID")
     void cache_is_regenerated_after_import() {
         taskService.importTasksFromJson(realTasks);
         verify(taskIdCache).reg();

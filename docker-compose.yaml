@@ -59,7 +59,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.backend
-    image: b0cka/ege-backend-security:${BACKEND_VERSION:-0.27}
+    image: b0cka/ege-backend-security:${BACKEND_VERSION:-0.28}
     container_name: ege-backend
     restart: always
     depends_on:
@@ -157,6 +157,7 @@ services:
       BACKEND_PAYMENT_CALLBACK_URL: http://app:8080/api/internal/payments/callback
       BACKEND_PAYMENT_CALLBACK_SECRET: ${PAYMENT_CALLBACK_SECRET}
       PAYMENT_RECEIPT_MODE: disabled
+
 
     ports:
       - "127.0.0.1:8083:8083"
