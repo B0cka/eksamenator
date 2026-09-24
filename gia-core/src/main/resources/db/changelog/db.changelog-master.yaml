@@ -788,3 +788,42 @@ databaseChangeLog:
                   name: created_at
                   type: timestamptz
                   defaultValueComputed: now()
+
+  - changeSet:
+      id: flow-v0-data
+      author: codex
+      changes:
+        - addColumn:
+            tableName: solved_tasks
+            columns:
+              - column:
+                  name: mode
+                  type: varchar(8)
+                  defaultValue: BANK
+                  constraints:
+                    nullable: false
+              - column:
+                  name: recommendation_reason
+                  type: varchar(16)
+        - sql:
+            sql: |
+              ALTER TABLE solved_tasks
+              ADD CONSTRAINT ck_solved_tasks_mode CHECK (mode IN ('BANK', 'FLOW'));
+        - addColumn:
+            tableName: app_events
+            columns:
+              - column:
+                  name: properties
+                  type: TEXT
+      rollback:
+        - dropColumn:
+            tableName: app_events
+            columnName: properties
+        - sql:
+            sql: ALTER TABLE solved_tasks DROP CONSTRAINT ck_solved_tasks_mode;
+        - dropColumn:
+            tableName: solved_tasks
+            columnName: recommendation_reason
+        - dropColumn:
+            tableName: solved_tasks
+            columnName: mode

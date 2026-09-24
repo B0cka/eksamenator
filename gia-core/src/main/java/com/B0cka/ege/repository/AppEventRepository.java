@@ -10,12 +10,15 @@ import java.util.List;
 
 public interface AppEventRepository extends JpaRepository<AppEventEntity, Long> {
 
+    boolean existsByUserIdAndEventTypeAndCreatedAtGreaterThanEqualAndCreatedAtLessThan(
+            String userId, String eventType, LocalDateTime from, LocalDateTime to);
+
     @Query("""
         select e
         from AppEventEntity e
         where e.createdAt >= :fromTime
-          and (:grade is null or e.grade = :grade)
-          and (:subject is null or e.subject = :subject)
+        and (:grade is null or e.grade = :grade)
+        and (:subject is null or e.subject = :subject)
         order by e.createdAt desc
     """)
     List<AppEventEntity> findEvents(

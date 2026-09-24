@@ -25,16 +25,28 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
-    networks: [backend]
 
   mail:
-    image: b0cka/ege-mail-service:${MAIL_VERSION:-0.7}
+    build:
+      context: .
+      dockerfile: Dockerfile.mail
+    image: b0cka/ege-mail-service:${MAIL_VERSION:-0.9}
     container_name: ege-mail-service
     restart: always
     environment:
       MAIL_USERNAME: ${MAIL_USERNAME}
       MAIL_PASSWORD: ${MAIL_PASSWORD}
-    networks: [backend]
+      MAIL_FROM: ${MAIL_FROM:-noreply@eksamenator.ru}
+      SPRING_MAIL_HOST: ${MAIL_HOST}
+      SPRING_MAIL_PORT: ${MAIL_PORT:-1127}
+      SPRING_MAIL_PROTOCOL: ${MAIL_PROTOCOL:-smtps}
+      TZ: Europe/Moscow
+    networks: [ backend, edge ]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8081/actuator/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
 
   parser:
     image: b0cka/ege-parser-service:${PARSER_VERSION:-0.3}
@@ -49,21 +61,22 @@ services:
     image: docker.io/pgsty/silo:latest
     container_name: silo
     ports:
-      - "9000:9000"
-      - "9001:9001"
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
     environment:
       - MINIO_ROOT_USER=${SILO_ROOT_USER:-minioadmin}
       - MINIO_ROOT_PASSWORD=${SILO_ROOT_PASSWORD:-minioadmin}
     volumes:
       - ./data:/data
     command: server /data --console-address ":9001"
-    networks: [backend]
+    restart: unless-stopped
+    networks: [backend, edge]
 
   # ==========================================
   # 4. PAYMENT SERVICE (Go)
   # ==========================================
   payment:
-    image: nnbor/eks-payment-module:0.2.0-test # Или ваш локальный образ
+    image: nnbor/eks-payment-module:0.2.0-test
     container_name: ege-payment
     restart: unless-stopped
     init: true
@@ -106,7 +119,7 @@ services:
   # ==========================================
   app:
     build: { context: ., dockerfile: Dockerfile.backend }
-    image: b0cka/ege-backend-security:${BACKEND_VERSION:-0.28}
+    image: b0cka/ege-backend-security:${BACKEND_VERSION:-0.31}
     container_name: ege-backend
     restart: always
     depends_on:
@@ -140,7 +153,7 @@ services:
       BOOTSTRAP_GOD_MODE_ENABLED: "true"
 
       SILO_SERVER_URL: http://silo:9000
-      SILO_PUBLIC_URL: ${SILO_PUBLIC_URL:-http://localhost:9000}
+      SILO_PUBLIC_URL: ${SILO_PUBLIC_URL:-https://api.eksamenator.ru}
       SILO_ACCESS_KEY: ${SILO_ACCESS_KEY:-minioadmin}
       SILO_SECRET_KEY: ${SILO_SECRET_KEY:-minioadmin}
       SILO_BUCKET_NAME: swaga-images

@@ -3,12 +3,15 @@ package com.B0cka.ege.controller;
 import com.B0cka.ege.dto.response.TaskDto;
 import com.B0cka.ege.ex.NotFoundException;
 import com.B0cka.ege.service.TaskService;
+import com.B0cka.ege.service.flow.FlowNextResult;
+import io.swagger.v3.oas.annotations.Parameter;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.CacheControl;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -18,6 +21,34 @@ import java.util.List;
 public class TaskController {
 
     private final TaskService taskService;
+
+    /**
+     * One request issues one Flow task. subject is required; source is optional and strict.
+     * TASK, DAILY_COMPLETED and NO_TASKS_AVAILABLE are normal HTTP 200 responses.
+     */
+    @PreAuthorize("hasRole('USER') or hasRole('CONUSER') or hasRole('GOD_MODE')")
+    @PostMapping("/{grade}/tasks/flow/next")
+    public ResponseEntity<FlowNextResult> nextFlowTask(
+            @PathVariable("grade") String grade,
+            @Parameter(required = true, description = "Предмет, например rus")
+            @RequestParam(value = "subject", required = false) String subject,
+            @RequestParam(value = "source", required = false) String source) {
+
+        Long numericGrade = switch (grade) {
+            case "ege" -> 11L;
+            case "oge" -> 9L;
+            default -> throw new NotFoundException("Неизвестный grade = " + grade);
+        };
+
+        // Use the existing ResponseStatusException handler for both absent and blank values.
+        if (subject == null || subject.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Параметр subject обязателен");
+        }
+
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(taskService.nextFlowTask(numericGrade, subject, source));
+    }
 
     @PreAuthorize("hasRole('USER') or hasRole('CONUSER') or hasRole('GOD_MODE')")
     @GetMapping("{grade}/tasks/{type}/{count}/{subject}")

@@ -4,6 +4,7 @@ import com.B0cka.service.MailService;
 import jakarta.mail.internet.MimeMessage;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
@@ -16,6 +17,9 @@ import java.nio.charset.StandardCharsets;
 public class MailServiceImpl implements MailService {
 
     private final JavaMailSender mailSender;
+
+    @Value("${mail.from:noreply@eksamenator.ru}")
+    private String from;
 
     @Override
     public void sendSimpleMessage(String to, String subject, String link) {
@@ -35,7 +39,7 @@ public class MailServiceImpl implements MailService {
             helper.setTo(to);
             helper.setSubject(subject);
             helper.setText(html, true);
-            helper.setFrom("noreply@eksamenator.ru");
+            helper.setFrom(from);
 
             mailSender.send(message);
 

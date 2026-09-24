@@ -8,6 +8,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -40,4 +41,8 @@ public interface PaymentCallbackInboxRepository
 
     Optional<PaymentCallbackInboxEntity> findByPaymentIdAndEventType(
             UUID paymentId, String eventType);
+
+    List<PaymentCallbackInboxEntity> findByEventTypeAndPaymentIdIn(
+            String eventType, java.util.Collection<UUID> paymentIds);
+
 }

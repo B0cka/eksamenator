@@ -1,18 +1,35 @@
 server:
   port: 8081
 
+mail:
+  from: ${MAIL_FROM:noreply@eksamenator.ru}
+
 spring:
   mail:
-    host: smtp.spaceweb.ru
-    port: 465
-    username: noreply@eksamenator.ru
-    password: 93hUwSH1mlrtOu
-    protocol: smtps        # <-- ВАЖНО: явно указываем smtps
+    host: ${SPRING_MAIL_HOST:smtp.mail.selcloud.ru}
+    port: ${SPRING_MAIL_PORT:1127}          # 1127 = implicit TLS (SSL)
+    username: ${MAIL_USERNAME}
+    password: ${MAIL_PASSWORD}
+    protocol: ${SPRING_MAIL_PROTOCOL:smtps} # для 1127 именно smtps
     properties:
       mail:
-        debug: true        # <-- Включит логи
-        smtps:             # <-- Настройки именно для smtps
+        debug: ${MAIL_DEBUG:false}
+        smtps:                # свойства для protocol=smtps
           auth: true
           ssl:
             enable: true
             trust: "*"
+          connectiontimeout: 10000
+          timeout: 10000
+          writetimeout: 10000
+
+
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never

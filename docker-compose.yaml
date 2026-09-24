@@ -35,12 +35,21 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.mail
-    image: b0cka/ege-mail-service:${MAIL_VERSION:-0.7}
+    image: b0cka/ege-mail-service:${MAIL_VERSION:-0.9}
     container_name: ege-mail-service
     restart: always
     environment:
       MAIL_USERNAME: ${MAIL_USERNAME}
       MAIL_PASSWORD: ${MAIL_PASSWORD}
+      MAIL_FROM: ${MAIL_FROM:-noreply@eksamenator.ru}
+      SPRING_MAIL_HOST: ${MAIL_HOST}
+      SPRING_MAIL_PORT: ${MAIL_PORT:-1127}
+      SPRING_MAIL_PROTOCOL: ${MAIL_PROTOCOL:-smtps}
+      TZ: Europe/Moscow
+    networks: [ backend, edge ]
+    dns:
+      - 8.8.8.8
+      - 1.1.1.1
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:8081/actuator/health || exit 1"]
       interval: 30s

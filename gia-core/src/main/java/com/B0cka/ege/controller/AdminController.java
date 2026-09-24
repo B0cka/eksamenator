@@ -7,6 +7,7 @@ import com.B0cka.ege.entity.TaskEntity;
 import com.B0cka.ege.service.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -23,6 +24,7 @@ public class AdminController {
     private final ImageExportService imageExportService;
     private final ImageImportService imageImportService;
 
+    @PreAuthorize("hasRole('GOD_MODE')")
     @PostMapping("/load-reshu")
     public ResponseEntity<String> loadReshuEge(@RequestBody LoadLinkDto dto) {
 
@@ -31,6 +33,7 @@ public class AdminController {
         return ResponseEntity.ok("Задачи приняты! Парсинг запущен в фоне");
     }
 
+    @PreAuthorize("hasRole('GOD_MODE')")
     @GetMapping("/export/tasks")
     public ResponseEntity<List<TaskEntity>> exportTasks(
             @RequestParam(defaultValue = "1000") int batchSize,
@@ -42,6 +45,7 @@ public class AdminController {
         return ResponseEntity.ok(tasks);
     }
 
+    @PreAuthorize("hasRole('GOD_MODE')")
     @PostMapping("/import/tasks/json")
     public ResponseEntity<String> importTasksFromJson(
             @RequestBody List<TaskEntity> tasks
@@ -50,6 +54,7 @@ public class AdminController {
         return ResponseEntity.ok("Импортировано задач: " + imported);
     }
 
+    @PreAuthorize("hasRole('GOD_MODE')")
     @GetMapping("/export/images")
     public ResponseEntity<List<ImageTransferDto>> exportImages(
             @RequestParam(defaultValue = "1000") int batchSize
@@ -59,6 +64,7 @@ public class AdminController {
 
     }
 
+    @PreAuthorize("hasRole('GOD_MODE')")
     @PostMapping("/import/images")
     public ResponseEntity<String> importImagesFromJson(
             @RequestBody List<ImageTransferDto> images
