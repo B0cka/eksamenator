@@ -30,7 +30,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.mail
-    image: b0cka/ege-mail-service:${MAIL_VERSION:-0.9}
+    image: b0cka/ege-mail-service:${MAIL_VERSION:-0.10}
     container_name: ege-mail-service
     restart: always
     environment:
@@ -38,8 +38,8 @@ services:
       MAIL_PASSWORD: ${MAIL_PASSWORD}
       MAIL_FROM: ${MAIL_FROM:-noreply@eksamenator.ru}
       SPRING_MAIL_HOST: ${MAIL_HOST}
-      SPRING_MAIL_PORT: ${MAIL_PORT:-1127}
-      SPRING_MAIL_PROTOCOL: ${MAIL_PROTOCOL:-smtps}
+      SPRING_MAIL_PORT: ${MAIL_PORT:-1126}
+      SPRING_MAIL_PROTOCOL: ${MAIL_PROTOCOL:-smtp}
       TZ: Europe/Moscow
     networks: [ backend, edge ]
     healthcheck:

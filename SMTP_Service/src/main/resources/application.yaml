@@ -7,23 +7,22 @@ mail:
 spring:
   mail:
     host: ${SPRING_MAIL_HOST:smtp.mail.selcloud.ru}
-    port: ${SPRING_MAIL_PORT:1127}          # 1127 = implicit TLS (SSL)
+    port: ${SPRING_MAIL_PORT:1126}
     username: ${MAIL_USERNAME}
     password: ${MAIL_PASSWORD}
-    protocol: ${SPRING_MAIL_PROTOCOL:smtps} # для 1127 именно smtps
+    protocol: ${SPRING_MAIL_PROTOCOL:smtp}
     properties:
       mail:
         debug: ${MAIL_DEBUG:false}
-        smtps:                # свойства для protocol=smtps
+        smtp:
           auth: true
-          ssl:
+          starttls:
             enable: true
+          ssl:
             trust: "*"
           connectiontimeout: 10000
           timeout: 10000
           writetimeout: 10000
-
-
 
 management:
   endpoints:

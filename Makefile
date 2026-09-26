@@ -1,6 +1,6 @@
 # ===== Версии (меняй тут) =====
 VERSION_backend = 0.31
-VERSION_mail    = 0.9
+VERSION_mail    = 0.10
 VERSION_parser  = 0.3
 VERSION_solver  = 0.2
 
