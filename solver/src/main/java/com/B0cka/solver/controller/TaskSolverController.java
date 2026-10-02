@@ -26,4 +26,10 @@ public class TaskSolverController {
         return taskClassifier.classifier(tasks);
     }
 
+    @PostMapping("/transcribe")
+    public List<FipiTaskDto> transcribeTasks(@RequestBody List<FipiTaskDto> tasks)
+    {
+        return taskSolver.transcribeTasks(tasks);
+    }
+
 }

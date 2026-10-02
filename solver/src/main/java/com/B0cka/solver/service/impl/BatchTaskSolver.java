@@ -87,6 +87,19 @@ public class BatchTaskSolver implements TaskSolver {
         });
     }
 
+    @Override
+    public List<FipiTaskDto> transcribeTasks(List<FipiTaskDto> tasks) {
+
+        List<FipiTaskDto> prepared = tasks.stream()
+                .map(this::inlineFormulas)
+                .toList();
+
+        log.info("Транскрибированно {} задач", prepared.size());
+
+        return prepared;
+
+    }
+
     /**
      * Расшифровывает изображения формул (только FORMULA) через Ollama VL
      * и вставляет результат в текст задания.

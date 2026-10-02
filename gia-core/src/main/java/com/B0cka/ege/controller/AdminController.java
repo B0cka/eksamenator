@@ -1,5 +1,6 @@
 package com.B0cka.ege.controller;
 
+import com.B0cka.common.dto.FipiImageKind;
 import com.B0cka.common.dto.ImageTransferDto;
 import com.B0cka.ege.dto.request.LoadLinkDto;
 
@@ -57,9 +58,9 @@ public class AdminController {
     @PreAuthorize("hasRole('GOD_MODE')")
     @GetMapping("/export/images")
     public ResponseEntity<List<ImageTransferDto>> exportImages(
-            @RequestParam(defaultValue = "1000") int batchSize
+            @RequestParam(defaultValue = "1000") int batchSize, @RequestParam FipiImageKind kind
     ) {
-        List<ImageTransferDto> images = imageExportService.exportImages(batchSize);
+        List<ImageTransferDto> images = imageExportService.exportImages(batchSize, kind);
         return ResponseEntity.ok(images);
 
     }

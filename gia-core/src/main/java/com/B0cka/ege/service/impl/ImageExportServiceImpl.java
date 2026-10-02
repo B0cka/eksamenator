@@ -35,23 +35,23 @@ public class ImageExportServiceImpl implements ImageExportService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<ImageTransferDto> exportImages(int batchSize) {
+    public List<ImageTransferDto> exportImages(int batchSize, FipiImageKind kind) {
         int page = 0;
         log.info("Экспорт FIGURE images: page={}, batchSize={}", page, batchSize);
 
         Page<ImageEntity> pageResult = imageRepository.findByKind(
-                FipiImageKind.FIGURE,
+                kind,
                 PageRequest.of(page, batchSize)
         );
 
         List<ImageEntity> entities = pageResult.getContent();
 
-        log.info("Найдено {} картинок FIGURE на странице {} (всего страниц: {}, всего записей: {})",
-                entities.size(), page, pageResult.getTotalPages(), pageResult.getTotalElements());
+        log.info("Найдено {} картинок {} на странице {} (всего страниц: {}, всего записей: {})",
+                entities.size(), kind.name() , page, pageResult.getTotalPages(), pageResult.getTotalElements());
 
         return entities.stream()
                 .map(this::toTransferDto)
-                .filter(Objects::nonNull) // Пропускаем файлы, которые не удалось прочитать
+                .filter(Objects::nonNull)
                 .toList();
     }
 
