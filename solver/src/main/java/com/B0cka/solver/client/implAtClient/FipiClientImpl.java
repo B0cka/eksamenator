@@ -34,6 +34,8 @@ public class FipiClientImpl implements FipiClient {
             return Collections.emptyList();
         }
 
+        log.info("SUBJECT FIRST " + batchDtos.getFirst().getSubject());
+
         // 1. Подготовка данных для отправки
         // Берем только те задачи, у которых есть ID и ответ от AI
         List<AnswerCheckDto> requestList = batchDtos.stream()
@@ -58,7 +60,7 @@ public class FipiClientImpl implements FipiClient {
             // 3. Отправка запроса
             // Используем exchange для более гибкой обработки ответа
             ResponseEntity<List<AnswerCheckedDto>> response = fipiRestTemplate.exchange(
-                    VERIFICATION_URL,
+                    VERIFICATION_URL + "/" + batchDtos.getFirst().getSubject() ,
                     org.springframework.http.HttpMethod.POST,
                     entity,
                     new ParameterizedTypeReference<List<AnswerCheckedDto>>() {}

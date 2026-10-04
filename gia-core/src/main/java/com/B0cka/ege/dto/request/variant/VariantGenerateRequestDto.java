@@ -28,4 +28,8 @@ public class VariantGenerateRequestDto {
             requiredMode = Schema.RequiredMode.REQUIRED
     )
     private String subject;
+
+    @Schema(description = "Источник задач (RESHU, FIPI). Если null — берём все",
+            example = "RESHU")
+    private String source;
 }

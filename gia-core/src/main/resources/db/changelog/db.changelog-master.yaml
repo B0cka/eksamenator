@@ -564,3 +564,266 @@ databaseChangeLog:
                     nullable: true
 
 
+  - changeSet:
+      id: create-task-images-table
+      author: b0cka
+      changes:
+        - createTable:
+            tableName: task_images
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: kind
+                  type: varchar(50)
+              - column:
+                  name: url
+                  type: varchar(1024)
+              - column:
+                  name: position
+                  type: integer
+              - column:
+                  name: task_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_task_images_task
+                    references: ege_tasks(id)
+
+        - createIndex:
+            indexName: idx_task_images_task
+            tableName: task_images
+            columns:
+              - column:
+                  name: task_id
+
+  - changeSet:
+      id: add-answer-type-to-tasks
+      author: b0cka
+      changes:
+        - addColumn:
+            tableName: ege_tasks
+            columns:
+              - column:
+                  name: answer_type
+                  type: varchar(50)
+                  constraints:
+                    nullable: true
+
+  - changeSet:
+      id: create-payment-checkout-attempt
+      author: your-name
+      changes:
+        - createTable:
+            tableName: payment_checkout_attempt
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  defaultValueComputed: gen_random_uuid()
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: user_external_id
+                  type: varchar(64)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: plan_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+              - column:
+                  name: public_idempotency_key
+                  type: varchar(128)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: service_idempotency_key
+                  type: varchar(128)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: payment_id
+                  type: uuid
+              - column:
+                  name: created_at
+                  type: timestamp
+                  defaultValueComputed: now()
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: timestamp
+                  defaultValueComputed: now()
+                  constraints:
+                    nullable: false
+        - addUniqueConstraint:
+            tableName: payment_checkout_attempt
+            columnNames: user_external_id, public_idempotency_key
+            constraintName: payment_checkout_public_unique
+        - addUniqueConstraint:
+            tableName: payment_checkout_attempt
+            columnNames: service_idempotency_key
+            constraintName: payment_checkout_service_key_unique
+        - sql:
+            sql: |
+              ALTER TABLE payment_checkout_attempt
+              ADD CONSTRAINT payment_checkout_plan_positive CHECK (plan_id > 0);
+
+  - changeSet:
+      id: create-payment-callback-inbox
+      author: b0cka
+      changes:
+        - createTable:
+            tableName: payment_callback_inbox
+            columns:
+              - column:
+                  name: event_id
+                  type: uuid
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: payment_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+              - column:
+                  name: event_type
+                  type: varchar(64)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: uid
+                  type: varchar(64)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: plan_id
+                  type: bigint
+                  constraints:
+                    nullable: false
+              - column:
+                  name: plan_code
+                  type: varchar(64)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: duration_days
+                  type: integer
+                  constraints:
+                    nullable: false
+              - column:
+                  name: paid_at
+                  type: timestamptz
+                  constraints:
+                    nullable: false
+              - column:
+                  name: payload_sha256
+                  type: bytea
+                  constraints:
+                    nullable: false
+              - column:
+                  name: received_at
+                  type: timestamptz
+                  defaultValueComputed: now()
+                  constraints:
+                    nullable: false
+        - addUniqueConstraint:
+            tableName: payment_callback_inbox
+            columnNames: payment_id, event_type
+            constraintName: payment_callback_inbox_payment_event_unique
+        - sql:
+            sql: |
+              ALTER TABLE payment_callback_inbox
+              ADD CONSTRAINT payment_callback_inbox_duration_positive CHECK (duration_days > 0);
+        - sql:
+            sql: |
+              ALTER TABLE payment_callback_inbox
+              ADD CONSTRAINT payment_callback_inbox_plan_positive CHECK (plan_id > 0);
+
+  - changeSet:
+      id: create-entitlements-table
+      author: b0cka
+      changes:
+        - createTable:
+            tableName: entitlements
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: user_external_id
+                  type: varchar(64)
+                  constraints:
+                    nullable: false
+                    unique: true
+              - column:
+                  name: plan_code
+                  type: varchar(64)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: expires_at
+                  type: timestamptz
+                  constraints:
+                    nullable: false
+              - column:
+                  name: source_payment_id
+                  type: uuid
+                  constraints:
+                    unique: true
+              - column:
+                  name: created_at
+                  type: timestamptz
+                  defaultValueComputed: now()
+
+  - changeSet:
+      id: flow-v0-data
+      author: codex
+      changes:
+        - addColumn:
+            tableName: solved_tasks
+            columns:
+              - column:
+                  name: mode
+                  type: varchar(8)
+                  defaultValue: BANK
+                  constraints:
+                    nullable: false
+              - column:
+                  name: recommendation_reason
+                  type: varchar(16)
+        - sql:
+            sql: |
+              ALTER TABLE solved_tasks
+              ADD CONSTRAINT ck_solved_tasks_mode CHECK (mode IN ('BANK', 'FLOW'));
+        - addColumn:
+            tableName: app_events
+            columns:
+              - column:
+                  name: properties
+                  type: TEXT
+      rollback:
+        - dropColumn:
+            tableName: app_events
+            columnName: properties
+        - sql:
+            sql: ALTER TABLE solved_tasks DROP CONSTRAINT ck_solved_tasks_mode;
+        - dropColumn:
+            tableName: solved_tasks
+            columnName: recommendation_reason
+        - dropColumn:
+            tableName: solved_tasks
+            columnName: mode

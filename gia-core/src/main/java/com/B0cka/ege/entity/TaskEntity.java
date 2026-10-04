@@ -1,7 +1,12 @@
 package com.B0cka.ege.entity;
 
+import com.B0cka.common.dto.FipiAnswerType;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.Fetch;
+
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "ege_tasks")
@@ -44,6 +49,16 @@ public class TaskEntity {
 
     private String source;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "answer_type")
+    @Builder.Default
+    private FipiAnswerType answerType = FipiAnswerType.SHORT_ANSWER;
+
+    @OneToMany(mappedBy = "task", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("position ASC")
+    @Builder.Default
+    private List<ImageEntity> images = new ArrayList<>();
+
     @Override
     public String toString() {
         return "TaskEntity{" +
@@ -59,6 +74,7 @@ public class TaskEntity {
                 ", taskType='" + taskType + '\'' +
                 ", solutionHtml='" + solutionHtml + '\'' +
                 ", source='" + source + '\'' +
+                ", images=" + images +
                 '}';
     }
 }

@@ -1,4 +1,4 @@
-package com.B0cka.dto;
+package com.B0cka.common.dto;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -34,5 +34,7 @@ public class FipiTaskImageDto {
 
     /** true — картинка скачана и лежит в нашем хранилище */
     private boolean mirrored;
+
+    private int position;
 }
 

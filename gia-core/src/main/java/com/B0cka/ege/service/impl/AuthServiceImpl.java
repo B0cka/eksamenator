@@ -2,6 +2,7 @@ package com.B0cka.ege.service.impl;
 
 import com.B0cka.common.dto.EmailRequest;
 import com.B0cka.ege.aspect.TrackEvent;
+import com.B0cka.ege.component.cache.EntitlementCache;
 import com.B0cka.ege.component.security.CredentialGenerator;
 import com.B0cka.ege.component.security.EmailVerify;
 import com.B0cka.ege.component.security.JwtService;
@@ -43,6 +44,7 @@ public class AuthServiceImpl implements AuthService {
     private final RefreshTokenService refreshTokenService;
     private final EmailVerify emailVerify;
     private final MailService mailService;
+    private final EntitlementCache entitlementCache;
 
     @Value("${site.path}")
     private String SITE_PATH;
@@ -145,12 +147,22 @@ public class AuthServiceImpl implements AuthService {
         refreshTokenService.deleteRefreshToken(refreshToken);
         String newRefresh = refreshTokenService.createRefreshToken(userId);
 
-        String newAccess = jwtService.generateToken(user.getExternalId(), user.getRoles());
+        List<String> roles = new ArrayList<>(user.getRoles());
+
+        String paymentRole = entitlementCache.getPaymentRole(user.getExternalId());
+        if (paymentRole != null) {
+            if (!roles.contains(paymentRole)) {
+                roles.add(paymentRole);
+                log.debug("Added payment role {} to JWT for user {}", paymentRole, user.getExternalId());
+            }
+        }
+
+        String newAccess = jwtService.generateToken(user.getExternalId(), roles);
 
         return AuthResponseDtoWithDetails.builder()
                 .userId(user.getExternalId())
                 .username(user.getUsername())
-                .roles(user.getRoles())
+                .roles(roles)
                 .accessToken(newAccess)
                 .refreshToken(newRefresh)
                 .build();
@@ -281,13 +293,20 @@ public class AuthServiceImpl implements AuthService {
 
     private AuthResponseDtoWithDetails buildAuthResponse(UserEntity user, String rawPassword) {
 
-        String access = jwtService.generateToken(user.getExternalId(), user.getRoles());
+        List<String> roles = new ArrayList<>(user.getRoles());
+        String paymentRole = entitlementCache.getPaymentRole(user.getExternalId());
+
+        if (paymentRole != null && !roles.contains(paymentRole)) {
+            roles.add(paymentRole);
+        }
+
         String refresh = refreshTokenService.createRefreshToken(user.getExternalId());
+        String access = jwtService.generateToken(user.getExternalId(), roles);
 
         return AuthResponseDtoWithDetails.builder()
                 .userId(user.getExternalId())
                 .accessToken(access)
-                .roles(user.getRoles())
+                .roles(roles)
                 .refreshToken(refresh)
                 .username(user.getUsername())
                 .password(rawPassword)

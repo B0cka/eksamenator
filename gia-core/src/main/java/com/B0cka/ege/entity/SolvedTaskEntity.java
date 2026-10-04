@@ -1,5 +1,6 @@
 package com.B0cka.ege.entity;
 
+import com.B0cka.ege.enums.TaskMode;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -34,6 +35,14 @@ public class SolvedTaskEntity {
     private boolean myself;
 
     private Boolean correct;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "mode", nullable = false, length = 8)
+    @Builder.Default
+    private TaskMode mode = TaskMode.BANK;
+
+    @Column(name = "recommendation_reason", length = 16)
+    private String recommendationReason;
 
     @Column(name = "solved_at", nullable = false)
     private LocalDateTime answeredAt;

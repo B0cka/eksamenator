@@ -1,14 +1,17 @@
 package com.B0cka.ege.ex.handler;
 
+import com.B0cka.ege.dto.error.PaymentError;
 import com.B0cka.ege.dto.response.ErrorResponse;
 import com.B0cka.ege.ex.ExistEmailException;
 import com.B0cka.ege.ex.NotFoundException;
+import com.B0cka.ege.ex.PaymentServiceException;
 import com.B0cka.ege.ex.UnauthorizedException;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingRequestCookieException;
@@ -16,6 +19,8 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.web.server.ResponseStatusException;
+
 import java.time.LocalDateTime;
 import java.util.stream.Collectors;
 
@@ -70,6 +75,21 @@ public class GlobalExceptionHandler {
                         "Недостаточно прав для доступа",
                         request.getRequestURI()
                 ));
+    }
+
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<ErrorResponse> handleResponseStatusException(
+            ResponseStatusException ex, HttpServletRequest request) {
+
+        ErrorResponse error = new ErrorResponse(
+                LocalDateTime.now(),
+                ex.getStatusCode().value(),
+                ex.getStatusCode().toString(),
+                ex.getReason() != null ? ex.getReason() : "Bad Request",
+                request.getRequestURI()
+        );
+
+        return new ResponseEntity<>(error, ex.getStatusCode());
     }
 
     @ExceptionHandler(DataAccessException.class)
@@ -155,6 +175,43 @@ public class GlobalExceptionHandler {
                         request.getRequestURI()
                 ));
     }
+
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ErrorResponse> handleHttpMessageNotReadable(
+            HttpMessageNotReadableException ex,
+            HttpServletRequest request) {
+        log.warn("JSON parse error path={}: {}", request.getRequestURI(), ex.getMessage());
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(new ErrorResponse(
+                        LocalDateTime.now(),
+                        HttpStatus.BAD_REQUEST.value(),
+                        "VALIDATION_ERROR",
+                        "Некорректный формат JSON или неизвестные поля",
+                        request.getRequestURI()
+                ));
+    }
+
+    @ExceptionHandler(PaymentServiceException.class)
+    public ResponseEntity<PaymentError> handlePaymentServiceException(PaymentServiceException ex) {
+        int downstreamStatus = ex.status();
+
+        if (downstreamStatus == 409) {
+            return ResponseEntity.status(409).body(ex.getError());
+        }
+
+        if (downstreamStatus == 404) {
+            return ResponseEntity.status(404).body(ex.getError());
+        }
+
+        if (downstreamStatus == 503) {
+            return ResponseEntity.status(503).body(ex.getError());
+        }
+
+        PaymentError safeError = new PaymentError("payment service error", ex.paymentId());
+        return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(safeError);
+    }
+
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleGeneric(

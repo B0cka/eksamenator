@@ -1,6 +1,7 @@
 package service;
 
 import com.B0cka.common.dto.EmailRequest;
+import com.B0cka.ege.component.cache.EntitlementCache;
 import com.B0cka.ege.component.security.CredentialGenerator;
 import com.B0cka.ege.component.security.EmailVerify;
 import com.B0cka.ege.component.security.JwtService;
@@ -10,6 +11,7 @@ import com.B0cka.ege.dto.request.user.LoginRequestDto;
 import com.B0cka.ege.dto.response.AuthResponseDtoWithDetails;
 import com.B0cka.ege.enums.AuthProvider;
 import com.B0cka.ege.entity.UserEntity;
+import com.B0cka.ege.enums.PaymentRoleEnum;
 import com.B0cka.ege.ex.UnauthorizedException;
 import com.B0cka.ege.repository.UserRepository;
 import com.B0cka.ege.service.MailService;
@@ -27,6 +29,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -50,6 +53,9 @@ class AuthServiceImplTests {
     private EmailVerify emailVerify;
     @Mock
     private MailService mailService;
+
+    @Mock
+    private EntitlementCache entitlementCache;
 
     @InjectMocks
     private AuthServiceImpl authService;
@@ -308,6 +314,48 @@ class AuthServiceImplTests {
         assertThat(response.getUsername()).isEqualTo(user.getUsername());
         assertThat(response.getUserId()).isEqualTo(userId);
         assertThat(response.getRoles()).containsExactly("ROLE_USER");
+        assertThat(response.getRefreshToken()).isEqualTo("new-fake-refresh");
+        assertThat(response.getAccessToken()).isEqualTo("new-access-token");
+    }
+
+
+    @Test
+    void refresh_new_payment_role_successful_test() {
+
+        String fakeRefreshToken = "fake-refresh";
+        String userId = "123-id";
+        String role = PaymentRoleEnum.ROLE_SWAGA_PAYMENT.name();
+
+        List<String> roles = List.of("ROLE_USER", role);
+
+        UserEntity user = UserEntity.builder()
+                .roles(List.of("ROLE_USER"))
+                .username("name")
+                .email("testEmail@gmai.com")
+                .passwordHash("blablabla")
+                .externalId(userId)
+                .enabled(true)
+                .build();
+
+
+
+        when(refreshTokenService.validateRefreshToken(fakeRefreshToken)).thenReturn(userId);
+        when(userRepository.findByExternalId(userId)).thenReturn(Optional.of(user));
+        when(refreshTokenService.createRefreshToken(userId)).thenReturn("new-fake-refresh");
+        when(entitlementCache.getPaymentRole(user.getExternalId())).thenReturn(role);
+        when(jwtService.generateToken(user.getExternalId(), roles)).thenReturn("new-access-token");
+
+        AuthResponseDtoWithDetails response = authService.refresh(fakeRefreshToken);
+
+        verify(userRepository).findByExternalId(userId);
+        verify(refreshTokenService).validateRefreshToken(fakeRefreshToken);
+        verify(refreshTokenService).deleteRefreshToken(fakeRefreshToken);
+        verify(refreshTokenService).createRefreshToken(userId);
+        verify(entitlementCache).getPaymentRole(user.getExternalId());
+
+        assertThat(response.getUsername()).isEqualTo(user.getUsername());
+        assertThat(response.getUserId()).isEqualTo(userId);
+        assertThat(response.getRoles()).containsExactly("ROLE_USER", role);
         assertThat(response.getRefreshToken()).isEqualTo("new-fake-refresh");
         assertThat(response.getAccessToken()).isEqualTo("new-access-token");
     }

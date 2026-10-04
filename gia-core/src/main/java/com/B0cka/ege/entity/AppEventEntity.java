@@ -36,4 +36,7 @@ public class AppEventEntity {
 
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
+
+    @Column(name = "properties", columnDefinition = "TEXT")
+    private String properties;
 }

@@ -2,6 +2,7 @@ package com.B0cka.serviceInterfase.impl;
 
 import com.B0cka.common.dto.AnswerCheckDto;
 import com.B0cka.common.dto.AnswerCheckedDto;
+import com.B0cka.config.FipiParserProperties;
 import com.B0cka.serviceInterfase.FipiAnswerCheckService;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
@@ -22,8 +23,7 @@ import java.util.concurrent.locks.ReentrantLock;
 @RequiredArgsConstructor
 public class FipiAnswerCheckServiceImpl implements FipiAnswerCheckService {
 
-    private static final String FIPI_URL =
-            "https://ege.fipi.ru/bank/index.php?proj=AF0ED3F2557F8FFC4C06F80B6803FD26";
+    private final FipiParserProperties fipiParserProperties;
 
     private static final long DELAY_MS = 500;
 
@@ -52,8 +52,20 @@ public class FipiAnswerCheckServiceImpl implements FipiAnswerCheckService {
 
     private void startBrowser() {
         driver = driverFactory.create();
-        wait = new WebDriverWait(driver, Duration.ofSeconds(20));
+        wait = new WebDriverWait(driver, Duration.ofSeconds(30));
         log.info("🌐 Firefox запущен");
+        
+        // Переходим на страницу сразу после запуска для инициализации
+        String mathUrl = fipiParserProperties.getLinks().get("math");
+        if (mathUrl != null && !mathUrl.isEmpty()) {
+            try {
+                driver.get(mathUrl);
+                sleep(2000);
+                log.info("📄 Страница математики загружена для инициализации");
+            } catch (Exception e) {
+                log.warn("⚠️ Не удалось загрузить страницу при инициализации: {}", e.getMessage());
+            }
+        }
     }
 
     private void quitBrowser() {
@@ -76,6 +88,19 @@ public class FipiAnswerCheckServiceImpl implements FipiAnswerCheckService {
         try {
             startBrowser();
             log.info("✅ Браузер перезапущен");
+            
+            // После перезапуска также загружаем страницу
+            String mathUrl = fipiParserProperties.getLinks().get("math");
+            if (mathUrl != null && !mathUrl.isEmpty()) {
+                try {
+                    driver.get(mathUrl);
+                    sleep(2000);
+                    log.info("📄 Страница математики загружена после перезапуска");
+                } catch (Exception e) {
+                    log.warn("⚠️ Не удалось загрузить страницу после перезапуска: {}", e.getMessage());
+                }
+            }
+            
             return true;
         } catch (Exception e) {
             log.error("❌ Не удалось перезапустить браузер", e);
@@ -100,7 +125,7 @@ public class FipiAnswerCheckServiceImpl implements FipiAnswerCheckService {
     // ─────────────────────────────────────────────
 
     @Override
-    public List<AnswerCheckedDto> check(List<AnswerCheckDto> answerCheckDtos) {
+    public List<AnswerCheckedDto> check(List<AnswerCheckDto> answerCheckDtos, String subject) {
         if (answerCheckDtos == null || answerCheckDtos.isEmpty()) {
             return List.of();
         }
@@ -110,7 +135,7 @@ public class FipiAnswerCheckServiceImpl implements FipiAnswerCheckService {
             List<AnswerCheckedDto> results = new ArrayList<>();
 
             for (AnswerCheckDto dto : answerCheckDtos) {
-                AnswerCheckedDto result = checkWithRetry(dto);
+                AnswerCheckedDto result = checkWithRetry(dto, subject);
                 results.add(result);
 
                 log.info(
@@ -128,7 +153,7 @@ public class FipiAnswerCheckServiceImpl implements FipiAnswerCheckService {
         }
     }
 
-    private AnswerCheckedDto checkWithRetry(AnswerCheckDto dto) {
+    private AnswerCheckedDto checkWithRetry(AnswerCheckDto dto, String subject) {
         int maxAttempts = 2;
 
         for (int attempt = 1; attempt <= maxAttempts; attempt++) {
@@ -140,7 +165,9 @@ public class FipiAnswerCheckServiceImpl implements FipiAnswerCheckService {
                     }
                 }
 
-                boolean ok = doCheck(dto.getExternalId(), dto.getAnswer());
+                String fipiUrl = fipiParserProperties.getLinks().get(subject);
+
+                boolean ok = doCheck(dto.getExternalId(), dto.getAnswer(), fipiUrl);
 
                 return AnswerCheckedDto.builder()
                         .externalId(dto.getExternalId())
@@ -186,23 +213,55 @@ public class FipiAnswerCheckServiceImpl implements FipiAnswerCheckService {
     //  Selenium логика
     // ─────────────────────────────────────────────
 
-    private boolean doCheck(String externalId, String rawAnswer) {
+    private boolean doCheck(String externalId, String rawAnswer, String fipiUrl) {
         JavascriptExecutor js = (JavascriptExecutor) driver;
 
         // ── 1. Открываем страницу ──
         driver.switchTo().defaultContent();
-        driver.get(FIPI_URL);
+        
+        // Всегда переходим на нужную страницу для предмета
+        String currentUrl = driver.getCurrentUrl();
+        boolean needNavigate = true;
+        
+        if (currentUrl != null && currentUrl.contains("proj=")) {
+            // Извлекаем proj из текущего URL и сравниваем
+            if (fipiUrl != null && !fipiUrl.isEmpty()) {
+                String currentProj = extractProj(currentUrl);
+                String targetProj = extractProj(fipiUrl);
+                if (currentProj != null && currentProj.equals(targetProj)) {
+                    needNavigate = false;
+                }
+            }
+        }
+        
+        if (needNavigate) {
+            log.info("📄 Переходим на страницу: {}", fipiUrl);
+            driver.get(fipiUrl);
+            sleep(2500);
+        } else {
+            log.info("📄 Уже на правильной странице, обновляем для чистоты состояния");
+            driver.navigate().refresh();
+            sleep(2000);
+        }
 
         // ── 2. Разворачиваем фильтры ──
         try {
+            wait.until(ExpectedConditions.presenceOfElementLocated(By.id("filters_request")));
             js.executeScript("if (typeof toggleFilters === 'function') toggleFilters();");
-        } catch (Exception ignored) {
+        } catch (Exception e) {
+            log.warn("⚠️ Не удалось развернуть фильтры: {}", e.getMessage());
         }
 
-        sleep(300);
+        sleep(500);
 
         // ── 3. Сабмитим filters_request с qid ──
-        wait.until(ExpectedConditions.presenceOfElementLocated(By.id("filters_request")));
+        WebElement filtersForm;
+        try {
+            filtersForm = wait.until(ExpectedConditions.presenceOfElementLocated(By.id("filters_request")));
+        } catch (TimeoutException e) {
+            log.error("❌ Форма filters_request не найдена, возможно страница не загрузилась");
+            return false;
+        }
 
         js.executeScript(
                 "var requestForm = document.getElementById('filters_request');" +
@@ -220,12 +279,18 @@ public class FipiAnswerCheckServiceImpl implements FipiAnswerCheckService {
 
         log.info("🚀 Отправили запрос с qid={}", externalId);
 
-        sleep(2000);
+        sleep(2500);
 
         // ── 4. Переходим в iframe ──
-        wait.until(ExpectedConditions.frameToBeAvailableAndSwitchToIt(
-                By.id("questions_container")
-        ));
+        try {
+            wait.until(ExpectedConditions.frameToBeAvailableAndSwitchToIt(
+                    By.id("questions_container")
+            ));
+            log.info("✅ Переключились в iframe questions_container");
+        } catch (TimeoutException e) {
+            log.error("❌ iframe questions_container не найден");
+            return false;
+        }
 
         // ── 5. Ждём блок задания ──
         String blockId = "q" + externalId;
@@ -233,10 +298,12 @@ public class FipiAnswerCheckServiceImpl implements FipiAnswerCheckService {
         String formId = "checkform" + externalId;
 
         try {
-            wait.until(ExpectedConditions.presenceOfElementLocated(By.id(blockId)));
+            // Увеличиваем таймаут ожидания задания
+            new WebDriverWait(driver, Duration.ofSeconds(20))
+                    .until(ExpectedConditions.presenceOfElementLocated(By.id(blockId)));
             log.info("✅ Загружено задание #{}", blockId);
         } catch (TimeoutException e) {
-            log.error("❌ Задание {} не загрузилось", externalId);
+            log.error("❌ Задание {} не загрузилось за 20 секунд", externalId);
             return false;
         }
 
@@ -470,6 +537,30 @@ public class FipiAnswerCheckServiceImpl implements FipiAnswerCheckService {
 
         log.warn("⚠️ Неоднозначный статус '{}' для {}", newStatus, externalId);
         return false;
+    }
+
+    /**
+     * Извлекает значение proj из URL
+     */
+    private String extractProj(String url) {
+        if (url == null || url.isEmpty()) {
+            return null;
+        }
+        try {
+            int projIndex = url.indexOf("proj=");
+            if (projIndex == -1) {
+                return null;
+            }
+            String afterProj = url.substring(projIndex + 5);
+            int endIndex = afterProj.indexOf('&');
+            if (endIndex == -1) {
+                return afterProj.trim();
+            }
+            return afterProj.substring(0, endIndex).trim();
+        } catch (Exception e) {
+            log.warn("⚠️ Не удалось извлечь proj из URL: {}", e.getMessage());
+            return null;
+        }
     }
 
     /**

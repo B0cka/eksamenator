@@ -7,8 +7,10 @@ services:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     restart: unless-stopped
+
     ports:
-      - "${POSTGRES_PORT:-5433}:5432"
+      - "5433:5432"
+
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -21,24 +23,29 @@ services:
     image: redis:alpine
     container_name: ege-redis
     restart: unless-stopped
-    ports:
-      - "${REDIS_PORT:-6379}:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 10s
       timeout: 5s
       retries: 5
+    ports:
+      - "6379:6379"
 
   mail:
     build:
       context: .
       dockerfile: Dockerfile.mail
-    image: b0cka/ege-mail-service:${MAIL_VERSION:-0.7}
+    image: b0cka/ege-mail-service:${MAIL_VERSION:-0.10}
     container_name: ege-mail-service
     restart: always
     environment:
       MAIL_USERNAME: ${MAIL_USERNAME}
       MAIL_PASSWORD: ${MAIL_PASSWORD}
+      MAIL_FROM: ${MAIL_FROM:-noreply@eksamenator.ru}
+      SPRING_MAIL_HOST: ${MAIL_HOST}
+      SPRING_MAIL_PORT: ${MAIL_PORT:-1127}
+      SPRING_MAIL_PROTOCOL: ${MAIL_PROTOCOL:-smtps}
+      TZ: Europe/Moscow
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:8081/actuator/health || exit 1"]
       interval: 30s
@@ -46,41 +53,18 @@ services:
       retries: 3
 
   parser:
-#    build:
-#      context: .
-#      dockerfile: Dockerfile.parser
     image: b0cka/ege-parser-service:${PARSER_VERSION:-0.3}
     container_name: ege-parser-service
     restart: always
     environment:
       HEADLESS: ${HEADLESS:-true}
       application.COOK.name: ${PARSER_COOKIES}
-    # Firefox нужен для Selenium (см. FirefoxDriverFactory)
-    # Chrome больше НЕ нужен — убираем из Dockerfile
-
-#  solver:
-#    build:
-#      context: .
-#      dockerfile: Dockerfile.solver
-#    image: b0cka/ege-solver:${SOLVER_VERSION:-0.1}
-#    container_name: ege-solver
-#    restart: always
-#    environment:
-#      SOLVER_AI_PROVIDER: ${SOLVER_AI_PROVIDER:-openai-compat}
-#      SOLVER_AI_BASE_URL: ${SOLVER_AI_BASE_URL}
-#      SOLVER_AI_MODEL: ${SOLVER_AI_MODEL}
-#      SOLVER_AI_API_KEY: ${SOLVER_AI_API_KEY}
-#      FIPI_CLIENT_BASE_URL: http://parser:8082
-#    depends_on:
-#      - parser
-#    ports:
-#      - "9999:9999"
 
   app:
     build:
       context: .
       dockerfile: Dockerfile.backend
-    image: b0cka/ege-backend-security:${BACKEND_VERSION:-0.21}
+    image: b0cka/ege-backend-security:${BACKEND_VERSION:-0.30}
     container_name: ege-backend
     restart: always
     depends_on:
@@ -90,6 +74,8 @@ services:
         condition: service_healthy
       mail:
         condition: service_started
+      payment:
+        condition: service_healthy
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${POSTGRES_DB}
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
@@ -104,6 +90,10 @@ services:
       SITE_PATH: ${SITE_PATH}
       FRONTEND_SITE_PATH: ${FRONTEND_SITE_PATH}
       PARSER_SERVICE_PATH: http://parser:8082
+      MANAGEMENT_ENDPOINT_HEALTH_PROBES_ENABLED: "true"
+      MANAGEMENT_HEALTH_READINESSSTATE_ENABLED: "true"
+      MANAGEMENT_ENDPOINT_HEALTH_SHOW_DETAILS: never
+      SPRINGDOC_SWAGGERUI_ENABLED: true
       PARSER_SERVICE_PATH_CONTROLLER_EGE: /parser/ege/rus/resh
       PARSER_SERVICE_PATH_CONTROLLER_OGE: /parser/oge/rus/resh
       FIPI_TASK_EGE_PARSER_LINK: http://parser:8082/parser/fipi/load
@@ -120,8 +110,82 @@ services:
       VK_FRONTEND_ERROR_URL: ${VK_FRONTEND_ERROR_URL}
       VK_SERVICETOKEN: ${VK_SERVICETOKEN}
       VK_IP: ${VK_IP}
+      PAYMENT_SERVICE_URL: ${PAYMENT_SERVICE_URL:-http://payment:8083}
+      PAYMENT_INTERNAL_TOKEN: ${PAYMENT_INTERNAL_TOKEN}
+      PAYMENT_CONNECT_TIMEOUT: ${PAYMENT_CONNECT_TIMEOUT:-2s}
+      PAYMENT_READ_TIMEOUT: ${PAYMENT_READ_TIMEOUT:-15s}
+      PAYMENT_CALLBACK_SECRET: ${PAYMENT_CALLBACK_SECRET}
+      PAYMENT_CALLBACK_MAX_AGE: ${PAYMENT_CALLBACK_MAX_AGE:-5m}
+      SILO_SERVER_URL: http://silo:9000
+      SILO_PUBLIC_URL: ${SILO_PUBLIC_URL:-http://localhost:9000}
+      SILO_ACCESS_KEY: ${SILO_ACCESS_KEY}
+      SILO_SECRET_KEY: ${SILO_SECRET_KEY}
+      SILO_BUCKET_NAME: swaga-images
+    healthcheck:
+      test: [ "CMD", "wget", "-qO-", "http://127.0.0.1:8080/actuator/health/readiness" ]
+      start_period: 30s
+      interval: 10s
+      timeout: 3s
+      retries: 18
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
+
+  payment:
+    image: nnbor/eks-payment-module:0.2.0-test
+    pull_policy: missing
+    restart: unless-stopped
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PAYMENT_PORT: "8083"
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_SSLMODE: disable
+      YOOKASSA_SHOP_ID: ${YOOKASSA_SHOP_ID}
+      YOOKASSA_SECRET_KEY: ${YOOKASSA_SECRET_KEY}
+      YOOKASSA_RETURN_URL: ${YOOKASSA_RETURN_URL}
+      YOOKASSA_API_URL: https://api.yookassa.ru/v3
+      PAYMENT_ALLOW_TEST_PAYMENTS: "false"
+      PAYMENT_INTERNAL_TOKEN: ${PAYMENT_INTERNAL_TOKEN}
+      BACKEND_PAYMENT_CALLBACK_URL: http://app:8080/api/internal/payments/callback
+      BACKEND_PAYMENT_CALLBACK_SECRET: ${PAYMENT_CALLBACK_SECRET}
+      PAYMENT_RECEIPT_MODE: disabled
+
+
+    ports:
+      - "127.0.0.1:8083:8083"
+    healthcheck:
+      test: [ "CMD", "wget", "-qO-", "http://127.0.0.1:8083/ready" ]
+      start_period: 15s
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  silo:
+    image: docker.io/pgsty/silo:latest
+    container_name: silo
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      - MINIO_ROOT_USER=${SILO_ROOT_USER}
+      - MINIO_ROOT_PASSWORD=${SILO_ROOT_PASSWORD}
+    volumes:
+      - ./data:/data
+    command: server /data --console-address ":9001"
+    restart: unless-stopped
 
 volumes:
   pgdata:

@@ -2,9 +2,9 @@ package com.B0cka.ege.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
-
-import java.util.ArrayList;
-import java.util.List;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.Set;
 
 @Entity
 @Table(name = "variants")
@@ -14,13 +14,10 @@ import java.util.List;
 @AllArgsConstructor
 @Builder
 public class VariantEntity {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-
     private Long grade;
-
     private String subject;
 
     @ManyToMany
@@ -29,5 +26,6 @@ public class VariantEntity {
             joinColumns = @JoinColumn(name = "variant_id"),
             inverseJoinColumns = @JoinColumn(name = "task_id")
     )
-    private List<TaskEntity> taskEntities = new ArrayList<>();
+    @Builder.Default
+    private Set<TaskEntity> taskEntities = new LinkedHashSet<>();
 }

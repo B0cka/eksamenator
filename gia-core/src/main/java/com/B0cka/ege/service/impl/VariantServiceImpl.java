@@ -29,6 +29,8 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 
 @Service
@@ -57,7 +59,8 @@ public class VariantServiceImpl implements VariantService {
                     request.getGrade(),
                     variantTaskRequestDto.getTaskType(),
                     variantTaskRequestDto.getCount(),
-                    request.getSubject()
+                    request.getSubject(),
+                    request.getSource()
             );
 
             for (TaskDto dto : generated) {
@@ -74,7 +77,7 @@ public class VariantServiceImpl implements VariantService {
                 VariantEntity.builder()
                         .grade(request.getGrade())
                         .subject(request.getSubject())
-                        .taskEntities(entities)
+                        .taskEntities(new LinkedHashSet<>(entities))
                         .build()
         );
 
@@ -86,13 +89,11 @@ public class VariantServiceImpl implements VariantService {
 
     @Override
     public VariantResponseDto getVariantById(Long variantId) {
-        VariantEntity variant = variantRepository.findById(variantId)
+        VariantEntity variant = variantRepository.findByIdWithTasks(variantId)
                 .orElseThrow(() -> new NotFoundException("Вариант не найден"));
-
         List<TaskDto> tasks = variant.getTaskEntities().stream()
                 .map(TaskDtoMapper::fromEntity)
                 .toList();
-
         return VariantResponseDto.builder()
                 .id(variant.getId())
                 .taskDtos(tasks)

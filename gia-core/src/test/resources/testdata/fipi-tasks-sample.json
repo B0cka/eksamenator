@@ -1,0 +1,41 @@
+[
+  {
+    "id": null,
+    "grade": 11,
+    "subject": "math",
+    "externalId": "A33A46",
+    "questionHtml": "<table class=\"MsoTableGrid\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\">\n <tbody>\n  <tr>\n   <td width=\"367\" valign=\"top\">\n    <p class=\"MsoNormal\">В треугольнике\n     <math>\n      <mstyle displaystyle=\"true\">\n       <semantics>\n        <mrow> <mi>A</mi><mi>B</mi><mi>C</mi> </mrow>\n       </semantics>\n      </mstyle>\n     </math>\n     &nbsp;угол\n     <math>\n      <mstyle displaystyle=\"true\">\n       <semantics> <mi>C</mi> </semantics>\n      </mstyle>\n     </math>\n     &nbsp;равен\n     <math>\n      <mstyle displaystyle=\"true\">\n       <semantics>\n        <mrow> <mn>90</mn><mi>°</mi> </mrow>\n       </semantics>\n      </mstyle>\n     </math>\n     . Найдите\n     <math>\n      <mstyle displaystyle=\"true\">\n       <semantics>\n        <mrow> <mi>cos</mi><mi>A</mi> </mrow>\n       </semantics>\n      </mstyle>\n     </math>\n     .</p>\n   </td>\n   <td width=\"262\" valign=\"top\">\n    <p class=\"MsoNormal\" align=\"right\"><img src=\"fipi_c9803c9140d4077a92a8.png\" align=\"ABSMIDDLE\" alt=\"undefined\" border=\"0\"></p>\n   </td>\n  </tr>\n </tbody>\n</table>",
+    "formulation": "<table class=\"MsoTableGrid\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\"> <tbody> <tr> <td width=\"367\" valign=\"top\">В треугольнике <math><mstyle displaystyle=\"true\"> <semantics> <mrow> <mi>A</mi><mi>B</mi><mi>C</mi> </mrow> </semantics> </mstyle></math> угол <math><mstyle displaystyle=\"true\"> <semantics> <mi>C</mi> </semantics> </mstyle></math> равен <math><mstyle displaystyle=\"true\"> <semantics> <mrow> <mn>90</mn><mi>°</mi> </mrow> </semantics> </mstyle></math>. Найдите <math><mstyle displaystyle=\"true\"> <semantics> <mrow> <mi>cos</mi><mi>A</mi> </mrow> </semantics> </mstyle></math>.</td> <td width=\"262\" valign=\"top\"> [РИС 1] </td> </tr> </tbody> </table>",
+    "taskText": "",
+    "questions": "",
+    "answer": "0.9",
+    "taskType": "1",
+    "solutionHtml": "В прямоугольном треугольнике ABC (∠C = 90°) гипотенуза AB = 10, катет BC = √19.",
+    "source": "FIPI",
+    "answerType": "SHORT_ANSWER",
+    "images": [
+      {
+        "id": 3,
+        "kind": "FIGURE",
+        "url": "/fipi-images/fipi_c9803c9140d4077a92a8.png",
+        "position": 1
+      }
+    ]
+  },
+  {
+    "id": null,
+    "grade": 11,
+    "subject": "math",
+    "externalId": "151689",
+    "questionHtml": "<p class=\"MsoNormal\">Стрелок стреляет по одному разу в каждую из четырёх мишеней. Вероятность попадания в мишень при каждом отдельном выстреле равна 0,6.</p>",
+    "formulation": "Стрелок стреляет по одному разу в каждую из четырёх мишеней. Вероятность попадания в мишень при каждом отдельном выстреле равна 0,6.",
+    "taskText": "",
+    "questions": "",
+    "answer": "0.0189",
+    "taskType": "5",
+    "solutionHtml": "Вероятность попадания 0.6, промаха 0.4.",
+    "source": "FIPI",
+    "answerType": "SHORT_ANSWER",
+    "images": []
+  }
+]

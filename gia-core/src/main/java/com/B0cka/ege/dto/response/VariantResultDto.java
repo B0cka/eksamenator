@@ -1,15 +1,14 @@
 package com.B0cka.ege.dto.response;
 
 import com.B0cka.ege.dto.request.variant.VariantTaskResultDto;
-import lombok.Builder;
-import lombok.Data;
-
+import lombok.*;
 import java.util.List;
 
 @Data
 @Builder
+@NoArgsConstructor
+@AllArgsConstructor
 public class VariantResultDto {
-
     private Long variantId;
     private Long submissionId;
     private Integer total;
