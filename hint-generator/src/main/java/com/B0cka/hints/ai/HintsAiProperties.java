@@ -16,11 +16,6 @@ public class HintsAiProperties {
 
     private ProviderProperties solver = new ProviderProperties();
     private ProviderProperties critic = new ProviderProperties();
-
-    /**
-     * Только для пробных прогонов: критик той же моделью ловит спойлеры хуже —
-     * он разделяет слепые пятна решателя.
-     */
     private boolean allowSameModel = false;
 
     @PostConstruct

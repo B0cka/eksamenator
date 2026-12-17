@@ -9,10 +9,6 @@ import org.springframework.stereotype.Component;
 
 import java.util.*;
 
-/**
- * Разбор JSON-блоков из ответов моделей. Всё, что не соответствует контракту промпта,
- * — {@link ModelOutputException}: задание уходит в ERROR и берётся в следующий прогон.
- */
 @Component
 @RequiredArgsConstructor
 public class ModelOutputParser {
@@ -28,8 +24,6 @@ public class ModelOutputParser {
         }
         return new SolveOutput(out.solution().trim(), out.answer().trim());
     }
-
-    /** Ровно три подсказки уровней 1–3, по одной на уровень, в порядке уровней. */
     public List<HintDraft> parseHints(String content) {
         HintsOutput out = read(content, HintsOutput.class);
         if (out.hints() == null) {
@@ -54,7 +48,6 @@ public class ModelOutputParser {
         return List.copyOf(byLevel.values());
     }
 
-    /** Вердикты по уровням; уровни с неизвестным вердиктом просто отсутствуют в результате. */
     public Map<Integer, Verdict> parseVerdicts(String content) {
         VerdictsOutput out = read(content, VerdictsOutput.class);
         if (out.verdicts() == null) {

@@ -16,20 +16,11 @@ import java.util.List;
 @RequiredArgsConstructor
 public class HintRepository {
 
-    /**
-     * Отпечаток версии задания. Меняется formulation/question_html/answer (реимпорт) —
-     * задание снова становится кандидатом, старые подсказки перезаписываются.
-     */
     static final String TASK_HASH_SQL = """
             encode(sha256(convert_to(
                 coalesce(t.formulation, '') || '|' || coalesce(t.question_html, '') || '|' || coalesce(t.answer, ''),
                 'UTF8')), 'hex')""";
 
-    /**
-     * Кандидаты по убыванию «сколько людей застряло»: users × (1 − accuracy) по заданию,
-     * для заданий без попыток — ошибаемость по их типу. Уже обработанные с тем же task_hash
-     * пропускаем, кроме ERROR и прогона с hints.run.regenerate.
-     */
     private static final String FIND_CANDIDATES = """
             WITH attempts AS (
                 SELECT st.task_id, st.user_id, st.correct
@@ -82,10 +73,6 @@ public class HintRepository {
             LIMIT :limit
             """.formatted(TASK_HASH_SQL);
 
-    /**
-     * VERIFIED с тем же task_hash не трогаем: его мог одобрить или поправить человек.
-     * Исключение — явная перегенерация (hints.run.regenerate) после смены промптов.
-     */
     private static final String UPSERT_HINT = """
             INSERT INTO task_hints (task_id, level, body, status, critic_note, task_hash,
                                     solver_model, critic_model, prompt_version)
@@ -103,10 +90,6 @@ public class HintRepository {
             WHERE :regenerate OR NOT (task_hints.status = 'VERIFIED' AND task_hints.task_hash = EXCLUDED.task_hash)
             """;
 
-    /**
-     * Задание изменилось (другой task_hash), а новых подсказок нет (ответ не сошёлся / ошибка) —
-     * старые не должны оставаться VERIFIED. Удаление роли не выдано, поэтому помечаем.
-     */
     private static final String FLAG_STALE_HINTS = """
             UPDATE task_hints
             SET status = 'FLAGGED',
@@ -145,8 +128,6 @@ public class HintRepository {
                 rs.getString("answer"),
                 rs.getString("task_hash")));
     }
-
-    /** @param regenerate перезаписать и VERIFIED с тем же task_hash (hints.run.regenerate) */
     public void saveHints(TaskForHints task, List<GeneratedHint> hints, String solverModel, String promptVersion,
                           boolean regenerate) {
         SqlParameterSource[] batch = hints.stream()
@@ -165,7 +146,6 @@ public class HintRepository {
         jdbc.batchUpdate(UPSERT_HINT, batch);
     }
 
-    /** @return сколько подсказок помечено устаревшими */
     public int flagStaleHints(TaskForHints task) {
         return jdbc.update(FLAG_STALE_HINTS, new MapSqlParameterSource()
                 .addValue("taskId", task.id())

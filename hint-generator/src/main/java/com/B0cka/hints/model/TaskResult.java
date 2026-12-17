@@ -2,10 +2,6 @@ package com.B0cka.hints.model;
 
 import java.util.List;
 
-/**
- * Итог обработки одного задания. Для ERROR в solutionText — текст ошибки
- * (в hint_generation_log нет отдельной колонки под неё).
- */
 public record TaskResult(
         GenerationOutcome outcome,
         String modelAnswer,

@@ -4,10 +4,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
 
-/**
- * Фронт показывает подсказку как текст: LaTeX и «^» не рендерятся, математика — только символами Юникода
- * (x², 2³, √, ≤). Нарушение уводит подсказку в FLAGGED до того, как критик мог бы её одобрить.
- */
 public final class FormatGuard {
 
     private static final Pattern CARET = Pattern.compile("\\^");
@@ -17,7 +13,6 @@ public final class FormatGuard {
     private FormatGuard() {
     }
 
-    /** @return пусто, если формат допустим; иначе причины для critic_note */
     public static List<String> violations(String hintText) {
         List<String> problems = new ArrayList<>();
         if (hintText == null) {

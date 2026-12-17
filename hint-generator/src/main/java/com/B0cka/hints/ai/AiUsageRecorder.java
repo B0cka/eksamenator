@@ -40,7 +40,6 @@ public class AiUsageRecorder {
         if(u.cached()==null && cachedRate.compareTo(input)!=0) return null;
         long cached=u.cached()==null ? 0 : u.cached();
         if(cached>u.input()) return null;
-        // Reasoning is a subset of completion_tokens, never add it a second time.
         return input.multiply(BigDecimal.valueOf(u.input()-cached))
                 .add(cachedRate.multiply(BigDecimal.valueOf(cached)))
                 .add(output.multiply(BigDecimal.valueOf(u.output())))

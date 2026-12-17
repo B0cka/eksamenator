@@ -3,10 +3,6 @@ package com.B0cka.hints.ai;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * JSON из ответа модели: блок ```json```, затем любой ``` ``` с JSON внутри,
- * затем первый сбалансированный {..}/[..] в тексте (кавычки и экранирование учитываются).
- */
 public final class ModelJson {
 
     private static final Pattern FENCED = Pattern.compile("```(?:json)?\\s*([\\s\\S]*?)\\s*```", Pattern.CASE_INSENSITIVE);
@@ -14,7 +10,6 @@ public final class ModelJson {
     private ModelJson() {
     }
 
-    /** @return JSON-фрагмент или null */
     public static String extract(String content) {
         if (content == null || content.isBlank()) {
             return null;

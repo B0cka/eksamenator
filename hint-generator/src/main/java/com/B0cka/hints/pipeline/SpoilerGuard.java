@@ -6,11 +6,6 @@ import java.math.BigDecimal;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * Детерминированная страховка поверх критика: подсказка, где правильный ответ встречается
- * отдельным числом, уходит в FLAGGED. Знак не учитываем («x − 12» при ответе 12 или −12 — тоже сигнал).
- * Однозначные целые ответы (0–9) не проверяем: такие числа есть почти в любой подсказке.
- */
 public final class SpoilerGuard {
 
     private static final Pattern NUMBER = Pattern.compile("(?<![\\d.,])\\d+(?:[.,]\\d+)?(?![\\d.,]*\\d)");

@@ -18,10 +18,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
-/**
- * Один прогон: кандидаты → пайплайн по каждому → запись (подсказки + журнал в одной транзакции на задание).
- * Ошибка БД останавливает прогон; ошибка модели по одному заданию — нет.
- */
 @Slf4j
 @Component
 @RequiredArgsConstructor

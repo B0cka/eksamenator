@@ -39,7 +39,6 @@ public class HintPipeline {
                         @Qualifier("criticModel") ChatModel critic,
                         HintPrompts prompts,
                         ModelOutputParser parser) {
-        // что critic — другая модель, проверяет HintsAiProperties при старте
         this.solver = solver;
         this.critic = critic;
         this.prompts = prompts;
@@ -81,8 +80,6 @@ public class HintPipeline {
 
     private GeneratedHint decide(TaskForHints task, HintDraft draft, Verdict verdict) {
         String criticModel = verdict != null ? critic.model() : null;
-
-        // Программные проверки важнее вердикта критика: их нарушение не может стать VERIFIED
         List<String> problems = new ArrayList<>();
         if (SpoilerGuard.containsAnswer(task.subject(), task.answer(), draft.text())) {
             problems.add("Содержит правильный ответ " + task.answer());

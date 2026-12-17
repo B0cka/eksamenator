@@ -15,10 +15,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * POST {base-url}{endpoint} в формате OpenAI chat completions, ретраи 408/425/429/5xx и сетевых сбоев
- * с удвоением паузы. Ключ в логи не попадает.
- */
 @Slf4j
 public class OpenAiCompatibleChatModel implements ChatModel {
 
@@ -129,7 +125,6 @@ public class OpenAiCompatibleChatModel implements ChatModel {
         return headers;
     }
 
-    /** choices[0].message.content; рассуждения reasoning-моделей (reasoning_content) не нужны. */
     private String content(String raw) {
         if (raw == null || raw.isBlank()) {
             throw new ModelCallException("пустой ответ", -1, true, null);
@@ -144,7 +139,6 @@ public class OpenAiCompatibleChatModel implements ChatModel {
         String content = choice.path("message").path("content").asText("");
         if (content.isBlank()) {
             String finish = choice.path("finish_reason").asText("?");
-            // finish_reason=length у reasoning-модели — рассуждения съели max-tokens
             throw new ModelCallException("пустой content (finish_reason=" + finish + ")", -1, false, null);
         }
         return content;

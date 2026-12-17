@@ -2,11 +2,9 @@ package com.B0cka.hints.ai;
 
 import lombok.Getter;
 
-/** Вызов модели не удался: сеть, HTTP-ошибка или ответ без content. */
 @Getter
 public class ModelCallException extends RuntimeException {
 
-    /** -1 — не HTTP-ошибка. */
     private final int statusCode;
     private final boolean retryable;
 
