@@ -33,11 +33,6 @@ public class FipiAnswerCheckServiceImpl implements FipiAnswerCheckService {
     private WebDriverWait wait;
 
     private final ReentrantLock lock = new ReentrantLock();
-
-    // ─────────────────────────────────────────────
-    //  Жизненный цикл браузера
-    // ─────────────────────────────────────────────
-
     @PostConstruct
     public void init() {
         startBrowser();
@@ -54,8 +49,7 @@ public class FipiAnswerCheckServiceImpl implements FipiAnswerCheckService {
         driver = driverFactory.create();
         wait = new WebDriverWait(driver, Duration.ofSeconds(30));
         log.info("🌐 Firefox запущен");
-        
-        // Переходим на страницу сразу после запуска для инициализации
+
         String mathUrl = fipiParserProperties.getLinks().get("math");
         if (mathUrl != null && !mathUrl.isEmpty()) {
             try {
@@ -88,8 +82,7 @@ public class FipiAnswerCheckServiceImpl implements FipiAnswerCheckService {
         try {
             startBrowser();
             log.info("✅ Браузер перезапущен");
-            
-            // После перезапуска также загружаем страницу
+
             String mathUrl = fipiParserProperties.getLinks().get("math");
             if (mathUrl != null && !mathUrl.isEmpty()) {
                 try {
@@ -119,11 +112,6 @@ public class FipiAnswerCheckServiceImpl implements FipiAnswerCheckService {
             return false;
         }
     }
-
-    // ─────────────────────────────────────────────
-    //  Основная логика
-    // ─────────────────────────────────────────────
-
     @Override
     public List<AnswerCheckedDto> check(List<AnswerCheckDto> answerCheckDtos, String subject) {
         if (answerCheckDtos == null || answerCheckDtos.isEmpty()) {
