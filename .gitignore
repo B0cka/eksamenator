@@ -22,7 +22,7 @@ mvn-status/
 # Environment
 .env
 .env.local
-*.env.*
+*.env
 
 # OS generated files
 .DS_Store
