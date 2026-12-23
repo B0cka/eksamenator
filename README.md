@@ -1,32 +1,61 @@
+<div align="center">
+
 # Eksamenator
-> Тренажёр ЕГЭ/ОГЭ по русскому и математике
 
-![last commit](https://img.shields.io/github/last-commit/B0cka/eksamenator)
-![license](https://img.shields.io/github/license/B0cka/eksamenator)
+**Тренажёр ЕГЭ/ОГЭ по русскому и математике**
 
-## Содержание
-- [История](#история) · [Возможности](#возможности) · [Запуск](#запуск)
-- [Как это работает](#как-это-работает) · [Структура](#структура-проекта)
-- [Данные](#данные) · [Тесты](#тесты) · [Roadmap](#roadmap) · [Лицензия](#лицензия)
+[![last commit](https://img.shields.io/github/last-commit/B0cka/eksamenator?style=for-the-badge&color=2ea44f)](https://github.com/B0cka/eksamenator/commits)
+[![license](https://img.shields.io/github/license/B0cka/eksamenator?style=for-the-badge&color=blue)](LICENSE)
+![Java](https://img.shields.io/badge/Java_21-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white)
+![Spring](https://img.shields.io/badge/Spring_Boot_3-6DB33F?style=for-the-badge&logo=springboot&logoColor=white)
+![Postgres](https://img.shields.io/badge/PostgreSQL_16-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)
+![Redis](https://img.shields.io/badge/Redis-DC382D?style=for-the-badge&logo=redis&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white)
 
+[История](#история) · [Возможности](#возможности) · [Запуск](#запуск) · [Как это работает](#как-это-работает) · [Структура](#структура-проекта)<br>
+[Данные](#данные) · [Тесты](#тесты) · [Roadmap](#roadmap) · [Лицензия](#лицензия)
+
+
+</div>
+
+---
+
+<a id="история"></a>
 ## История
 
-Этот проект создавался как решение, в противовес аналогам по типу "Решу егэ". У проекта есть собственная философия: не мешать юзеру решать задания, чтобы ничего его не отвлекало от этого.
-Проект с этим справился ...
+Eksamenator появился как противовес аналогам вроде «Решу ЕГЭ»: слишком много всего мешает просто решать задания. Отсюда философия проекта — **не мешать ученику**: ничего лишнего между ним и задачей.
 
+---
 
+<a id="возможности"></a>
 ## Возможности
-Вход через OAuth VK ID, через почту, режим потока, решение различных заданий и предметов, проверка тестовой части, поток для отработки ошибок, Payment блок.
 
+-  **Гостевой режим без регистрации** — решение, чтобы не заставлять регистироваться, прогресс сохраняется автоматически. → [AuthServiceImpl](gia-core/src/main/java/com/B0cka/ege/service/impl/AuthServiceImpl.java)
+-  **VK ID (PKCE) + вход через почту** с подтверждением. → [VkOAuthServiceImpl](gia-core/src/main/java/com/B0cka/ege/service/impl/VkOAuthServiceImpl.java) · [SMTP_Service](SMTP_Service/)
+- **Ротация refresh-токенов** — короткий access, долгий refresh в httpOnly-cookie. → [RefreshTokenService](gia-core/src/main/java/com/B0cka/ege/component/security/RefreshTokenService.java)
+- **Банк заданий ФИПИ** — русский и математика, ЕГЭ и ОГЭ, фильтр по источнику. → [TaskController](gia-core/src/main/java/com/B0cka/ege/controller/TaskController.java) · [parser-service](parser-service/)
+- **Flow — поток, который решает, что лучше решать сейчас** — сам выбирает тип задания (слабые темы / новые / повторение) и объясняет почему. → [FlowPolicy](gia-core/src/main/java/com/B0cka/ege/service/flow/FlowPolicy.java)
+- **Генератор вариантов + серверная проверка** с нормализацией ответов («0,9» = «0.9» для математики). → [VariantController](gia-core/src/main/java/com/B0cka/ege/controller/VariantController.java) · [AnswerMatcher](common/src/main/java/com/B0cka/common/answer/AnswerMatcher.java)
+- **Аналитика прогресса** — слабые места, кривая забывания, огонек и освоенные типы, карта нарешашанных заданий. → [AnalyticsController](gia-core/src/main/java/com/B0cka/ege/controller/AnalyticsController.java)
+- **Формулы и чертежи не теряются** — MathML + зеркалирование картинок в своё S3. → [FipiMathParserServiceImpl](parser-service/src/main/java/com/B0cka/serviceInterfase/impl/FipiMathParserServiceImpl.java) · [ImageImportServiceImpl](gia-core/src/main/java/com/B0cka/ege/service/impl/ImageImportServiceImpl.java)
+---
+
+<a id="запуск"></a>
 ## Запуск
 
+```bash
 git clone https://github.com/B0cka/eksamenator.git && cd eksamenator
-cp .env.example .env   <!-- заполнить -->
+cp .env.example .env
 docker compose up -d --build
+```
 
+---
+
+<a id="как-это-работает"></a>
 ## Как это работает
 
-*VK OAuth (PKCE)*
+<details>
+<summary><i>VK OAuth (PKCE)</i></summary>
 
 ```mermaid
 %%{init: {'themeVariables': {'fontSize': '12px'}, 'sequence': {'actorMargin': 30, 'messageMargin': 25, 'boxMargin': 5, 'width': 120}}}%%
@@ -59,9 +88,14 @@ participant P as Postgres
         B-->>U: 302 → фронт + Set-Cookie refreshToken<br/>(httpOnly, Secure, SameSite=None)
     end
 ```
-*Получение пачки заданий*
 
-```mariadb
+</details>
+
+<details>
+<summary><i>Получение пачки заданий</i></summary>
+
+```mermaid
+%%{init: {'themeVariables': {'fontSize': '12px'}, 'sequence': {'actorMargin': 30, 'messageMargin': 25, 'boxMargin': 5, 'width': 120}}}%%
 sequenceDiagram
     autonumber
     participant F as Фронтенд
@@ -86,16 +120,20 @@ sequenceDiagram
     alt всё выдано, круг закончен
         B->>P: DELETE выданные BANK-строки
         B->>R: DEL ключ прогресса → начинаем заново
-        end
+    end
     B->>R: SADD выбранные в прогресс
     B-->>F: 200 [TaskDto] (картинки → S3 URL)
     B--)P: @Async: solved_tasks (myself=false, mode=BANK)
     B--)P: @TrackEvent: app_events (TASK_BATCH_REQUEST)
 ```
 
-*Refresh (ротация):*
+</details>
 
-```mariadb
+<details>
+<summary><i>Refresh (ротация)</i></summary>
+
+```mermaid
+%%{init: {'themeVariables': {'fontSize': '12px'}, 'sequence': {'actorMargin': 30, 'messageMargin': 25, 'boxMargin': 5, 'width': 120}}}%%
 sequenceDiagram
     autonumber
     participant F as Фронтенд
@@ -106,23 +144,29 @@ sequenceDiagram
     F->>B: POST /api/auth/refresh (Cookie: refreshToken)
     B->>R: GET refresh:{token}
     alt не найден / истёк
-    B-->>F: 401 → нужен новый логин
+        B-->>F: 401 → нужен новый логин
     else валиден
-    B->>P: юзер по externalId
-    B->>R: DEL старый refresh (ротация!)
-    B->>R: SET новый refresh (TTL 60 дней)
-    B->>R: GET payment:role:{id}
-    alt кэш роли пуст
-    B->>P: entitlements: expires_at > now?
-    B->>R: роль или NONE-маркер (TTL 2 ч)
-    end
-    B->>B: JWT = HS256(userId, roles + Pro?) (TTL 15 мин)
-    B-->>F: 200 {accessToken, roles} + Set-Cookie новый refresh
+        B->>P: юзер по externalId
+        B->>R: DEL старый refresh (ротация!)
+        B->>R: SET новый refresh (TTL 60 дней)
+        B->>R: GET payment:role:{id}
+        alt кэш роли пуст
+            B->>P: entitlements: expires_at > now?
+            B->>R: роль или NONE-маркер (TTL 2 ч)
+        end
+        B->>B: JWT = HS256(userId, roles + Pro?) (TTL 15 мин)
+        B-->>F: 200 {accessToken, roles} + Set-Cookie новый refresh
     end
 ```
 
+</details>
+
+---
+
+<a id="структура-проекта"></a>
 ## Структура проекта
 
+```text
 eksamenator/
 ├── common/
 ├── data/
@@ -133,19 +177,68 @@ eksamenator/
 ├── parser-service/
 ├── SMTP_Service/
 └── solver/
+```
 
+---
 
+<a id="данные"></a>
 ## Данные
+-- Пополнение банка через банк фипи, а также добавление авторских заданий
+---
 
-
+<a id="статус-модулей"></a>
 ## Статус модулей
 
-## Тесты
-mvn test
+ Модуль                    | Роль                     |     Статус      |
+|--------------------------|--------------------------|:---------------:|
+| `gia-core`               | ядро продукта            |      прод       |
+| `SMTP_Service`           | почта                    |      прод       |
+| `parser-service`         | наполнение банка         |    локально     |
+| `solver`                 | решение + транскрибация  |    локально     |
+| `hint-generator`         | AI-подсказки             |   эксперимент   |
+| `payment`                | внешний платёжный модуль | отключён в демо |
+| postgres / redis / silo  | инфраструктура           |      прод       |
 
+---
+<a id="тесты"></a>
+## Тесты
+
+```bash
+mvn test
+```
+
+Пирамида: быстрые юниты без Spring → HTTP-контракты → полные интеграционные прогоны. Интеграционные тесты поднимают **настоящие Postgres и Redis через Testcontainers** и прогоняют миграции Liquibase. Внешние HTTP-сервисы подменяются локально: платёжный шлюз — WireMock / MockRestServiceServer, AI-провайдеры — MockRestServiceServer, поэтому прогон не ходит в сеть и не требует ключей.
+
+### Уровни
+
+| Уровень | Инструменты | Что проверяет | Примеры |
+|---|---|---|---|
+| Юнит | JUnit 5 + Mockito + AssertJ, без Spring | чистая логика: нормализация ответов, политика Flow, квоты, идемпотентность чекаутов, продление подписки | `AnswerMatcherTest`, `FlowPolicyTest`, `VariantServiceImplTest`, `CheckoutAttemptsTest`
+| API + реальная Security | MockMvc + Spring-контекст + security-цепочка | роли, 401/403, контракты состояний Flow, GET/HEAD не тратят квоту | `FlowApiContractTest` |
+| Репозиторий | `@DataJpaTest` / JDBC + Testcontainers Postgres | нативные SQL-проекции, хэш-матчинг подсказок на живой БД | `AnalyticsRepositoryTest`, `TaskHintReadRepositoryTest` |
+| Полная интеграция | `@SpringBootTest` + WebTestClient / MockMvc + Testcontainers (Postgres+Redis) + Liquibase | сквозные сценарии: генерация→сабмит→история, колбэк→разблокировка Flow, аналитика, конкурентные квоты | `VariantFullAppTest`, `FlowPaymentJourneyIntegrationTest`, `PaymentCallbackIntegrationTest`, `HintQuotaDatabaseTest` |
+| Opt-in (не в `mvn test`) | `-Dflow.perf=true` / env-переменная | перф-проба p50/p95 + `EXPLAIN ANALYZE`; БД-тест ledger'а AI-вызовов | `FlowPerformanceProbe`, `AiUsageDatabaseTest` |
+
+### Покрытие
+
+- `gia-core`: **27 тестовых классов** — 16 юнит/сервисных + 11 интеграционных/БД.
+- `common`: `AnswerMatcherTest` (параметризованные кейсы нормализации).
+- `hint-generator` (эксперимент): ~10 юнит-тестов — анти-спойлер/формат-гарды, парсер вывода модели, пайплайн, промпты, HTTP-клиент.
+- `parser-service` (Selenium) и `solver` (AI): **автоматических тестов нет** — логика проверяется прогонами и импортом реального датасета. Осознанный пробел, см. Roadmap.
+
+---
+
+<a id="roadmap"></a>
 ## Roadmap
 
+---
 
+<a id="лицензия"></a>
 ## Лицензия
+
+<div align="center">
+
 MIT — см. [LICENSE](LICENSE).
 Автор: B0cka · timurbockarev069@gmail.com · @B0cka
+
+</div>
