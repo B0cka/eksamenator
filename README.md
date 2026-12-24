@@ -204,33 +204,34 @@ eksamenator/
 ## Тесты
 
 ```bash
-mvn test
+mvn test 
 ```
 
-Пирамида: быстрые юниты без Spring → HTTP-контракты → полные интеграционные прогоны. Интеграционные тесты поднимают **настоящие Postgres и Redis через Testcontainers** и прогоняют миграции Liquibase. Внешние HTTP-сервисы подменяются локально: платёжный шлюз — WireMock / MockRestServiceServer, AI-провайдеры — MockRestServiceServer, поэтому прогон не ходит в сеть и не требует ключей.
+~300 тестов: 28 классов в `gia-core` + `AnswerMatcherTest` в `common` + ~10 в `hint-generator`. Пирамида: юнит (Mockito) → HTTP-контракты (MockMvc) → полная интеграция (Testcontainers: Postgres+Redis, Liquibase). Внешние HTTP мокятся локально (WireMock / MockRestServiceServer)
 
-### Уровни
+### Опись по направлениям
 
-| Уровень | Инструменты | Что проверяет | Примеры |
-|---|---|---|---|
-| Юнит | JUnit 5 + Mockito + AssertJ, без Spring | чистая логика: нормализация ответов, политика Flow, квоты, идемпотентность чекаутов, продление подписки | `AnswerMatcherTest`, `FlowPolicyTest`, `VariantServiceImplTest`, `CheckoutAttemptsTest`
-| API + реальная Security | MockMvc + Spring-контекст + security-цепочка | роли, 401/403, контракты состояний Flow, GET/HEAD не тратят квоту | `FlowApiContractTest` |
-| Репозиторий | `@DataJpaTest` / JDBC + Testcontainers Postgres | нативные SQL-проекции, хэш-матчинг подсказок на живой БД | `AnalyticsRepositoryTest`, `TaskHintReadRepositoryTest` |
-| Полная интеграция | `@SpringBootTest` + WebTestClient / MockMvc + Testcontainers (Postgres+Redis) + Liquibase | сквозные сценарии: генерация→сабмит→история, колбэк→разблокировка Flow, аналитика, конкурентные квоты | `VariantFullAppTest`, `FlowPaymentJourneyIntegrationTest`, `PaymentCallbackIntegrationTest`, `HintQuotaDatabaseTest` |
-| Opt-in (не в `mvn test`) | `-Dflow.perf=true` / env-переменная | перф-проба p50/p95 + `EXPLAIN ANALYZE`; БД-тест ledger'а AI-вызовов | `FlowPerformanceProbe`, `AiUsageDatabaseTest` |
-
-### Покрытие
-
-- `gia-core`: **27 тестовых классов** — 16 юнит/сервисных + 11 интеграционных/БД.
-- `common`: `AnswerMatcherTest` (параметризованные кейсы нормализации).
-- `hint-generator` (эксперимент): ~10 юнит-тестов — анти-спойлер/формат-гарды, парсер вывода модели, пайплайн, промпты, HTTP-клиент.
-- `parser-service` (Selenium) и `solver` (AI): **автоматических тестов нет** — логика проверяется прогонами и импортом реального датасета. Осознанный пробел, см. Roadmap.
-
----
+| Направление | Классы | Что проверяют |
+|---|---|---|
+| **Банк заданий** | `TaskServiceImplTest`, `TasksFullAppTest`, `TaskImportServiceImplTest`, `QuestionsNormalizerTest` | выдача пачки без повторов, cache-miss→DB, сброс круга когда всё выдано, fallback по источнику; EGE/OGE endpoints, 401/404; импорт реального датасета ФИПИ (MathML, подмена картинок на S3); нормализация нумерованных строк на реальных заданиях (4C639E, 309691, 231649) |
+| **Flow** | `FlowPolicyTest`, `FlowTaskServiceTest`, `FlowApiContractTest`, `FlowPaymentJourneyIntegrationTest`, `FlowPerformanceProbe` | классификация WEAK/EXPLORE/REVIEW/NORMAL по точным границам, детерминизм и ротация; дневной лимит и границы продуктового дня, fallback между типами, строгий source без траты квоты; контракты и роли; сквозной путь «лимит→чекаут→колбэк→разблокировка тем же JWT»; перф p50/p95 (opt-in) |
+| **Варианты** | `VariantServiceImplTest`, `VariantFullAppTest` | генерация с дедупликацией, серверная проверка с нормализацией (« 4 2 »=«42», регистр), история и фильтры; полный цикл generate→submit→result→history, 401 на всех эндпоинтах |
+| **Аналитика** | `AnalyticsServiceImplTest`, `AnalyticsRepositoryTest`, `AnalyticsFullAppTest` | кривая забывания 0.95^(days/7), слабость с порогом ≥5 попыток, mastering; нативные SQL-проекции на живой БД; изоляция по юзеру/grade; endpoints + 401 |
+| **Авторизация** | `AuthServiceImplTests` | гость, вход по почте/username, неверный пароль, disabled, OAuth-provider mismatch, refresh+ротация+payment-роль, подтверждение почты |
+| **Платежи / entitlements** | `CheckoutAttemptsTest`, `PaymentServiceImplTest`, `PaymentCallbackProcessorTest`, `EntitlementServiceImplTest`, `EntitlementCacheTest`, `EntitlementCacheIntegrationTest`, `PaymentServiceClientTest`, `PaymentCheckoutIntegrationTest`, `PaymentCallbackIntegrationTest` | идемпотентность чекаутов и колбэков, коллизия event_id, продление от expires_at, NONE-маркер и TTL кэша; HMAC колбэка (valid/invalid/stale), параллельные колбэки, чужой платёж 404; WireMock-коды 200/201/409/503, запрет редиректов |
+| **Подсказки / квоты** | `TaskHintServiceTest`, `TaskHintLimitsTest`, `HintQuotaDatabaseTest`, `TaskHintReadRepositoryTest` | paywall по уровням, god-mode бесплатно, списание один раз, откат при лимите; 20 потоков в лимит 8 → ровно 8 CHARGED; хэш-матчинг подсказок и «отвеченность» на живой БД |
+| **Нормализация ответов** | `AnswerMatcherTest` (common) | математика: «0,9»=«0.9», nbsp/тонкий пробел/минус; остальные предметы строго; пустые/null |
+| **hint-generator** (эксперимент) | ~10 юнит-тестов | анти-спойлер/формат-гарды, парсер вывода модели, пайплайн, промпты, HTTP-клиент |
 
 <a id="roadmap"></a>
 ## Roadmap
+### Ближайшее
+- [ ] Словарные слова
+- [ ] Разбор ошибок по строкам
 
+### Дальше
+- [ ] Новые предметы(информатика к примеру)
+- [ ] Дашборд метрик
 ---
 
 <a id="лицензия"></a>
