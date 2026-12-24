@@ -5,7 +5,7 @@
 **Тренажёр ЕГЭ/ОГЭ по русскому и математике**
 
 [![last commit](https://img.shields.io/github/last-commit/B0cka/eksamenator?style=for-the-badge&color=2ea44f)](https://github.com/B0cka/eksamenator/commits)
-[![license](https://img.shields.io/github/license/B0cka/eksamenator?style=for-the-badge&color=blue)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue?style=for-the-badge)](LICENSE)
 ![Java](https://img.shields.io/badge/Java_21-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white)
 ![Spring](https://img.shields.io/badge/Spring_Boot_3-6DB33F?style=for-the-badge&logo=springboot&logoColor=white)
 ![Postgres](https://img.shields.io/badge/PostgreSQL_16-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)
